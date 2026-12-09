@@ -1,0 +1,5 @@
+dist/
+shots/
+build/
+*.love
+.superpowers/
