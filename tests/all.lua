@@ -6,4 +6,5 @@ return {
   "tests.test_rng",
   "tests.test_mano",
   "tests.test_scoring",
+  "tests.test_bot",
 }
