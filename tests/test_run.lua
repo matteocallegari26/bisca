@@ -122,4 +122,9 @@ T.it("un giro nuovo chiude il negozio", function()
   r:startGiro(); r:openShop(); T.ok(r.shop ~= nil)
   r:startGiro(); T.eq(r.shop, nil)
 end)
+T.it("salvataggio con lo stato di un jolly rovinato: niente crash, partita scartata o ripulita", function()
+  local t = Run.new{seed = 4}:serialize(); t.jokers = {{id = "serie", state = 5}, {id = "avido", state = "x"}}
+  local ok, r = pcall(Run.deserialize, t); T.ok(ok)
+  if r then for _, j in ipairs(r.jokers) do T.eq(type(j.state), "table") end end
+end)
 end)

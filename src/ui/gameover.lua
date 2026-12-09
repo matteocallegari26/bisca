@@ -25,9 +25,7 @@ function GameOver:enter(params)
   self.abandoned = params.abandoned or false
   self.tourHold = nil
   if G.display then G.display.setTheme("title") end
-  local old = Save.read("record")
-  if type(old) ~= "table" then old = nil end
-  local rec, isNew = Record.apply(old, run)
+  local rec, isNew = Record.apply(Record.sanitize(Save.read("record")), run)
   self.record, self.isNew = rec, isNew and (run.score or 0) > 0
   Save.write("record", rec)
   Save.remove("run")

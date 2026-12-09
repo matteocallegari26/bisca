@@ -19,4 +19,8 @@ return {
   "tests.test_scoring_anim",
   "tests.test_shop_ui",
   "tests.test_icon",
+  "tests.test_record",
+  "tests.test_installer",
+  "tests.test_joker_info",
+  "tests.test_title",
 }

@@ -1,0 +1,8 @@
+local T = require("tests.runner"); local Record = require("src.core.record")
+T.describe("record", function()
+T.it("un record letto da disco viene ripulito prima dell'uso", function()
+  T.eq(Record.sanitize(nil), Record.default()); T.eq(Record.sanitize(42), Record.default())
+  T.eq(Record.sanitize({bestScore = "x", bestGiro = -3, runs = 2, sorsi = 7}), {bestScore = 0, bestGiro = 0, runs = 2, sorsi = 7})
+  local rec = Record.apply(Record.sanitize({bestScore = {}}), {score = 10, giro = 2, sorsi = 1}); T.eq(rec.bestScore, 10)
+end)
+end)

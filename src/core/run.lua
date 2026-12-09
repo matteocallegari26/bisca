@@ -320,7 +320,8 @@ end
 
 local function copyState(state)
   local out = {}
-  for k, v in pairs(state or {}) do
+  if type(state) ~= "table" then return out end
+  for k, v in pairs(state) do
     local tv = type(v)
     if k ~= "usedMano" and (tv == "number" or tv == "string" or tv == "boolean") then out[k] = v end
   end
@@ -347,7 +348,18 @@ function Run:serialize()
   }
 end
 
+-- Ricostruisce una partita salvata; nil se il salvataggio non è valido.
+-- Un salvataggio strano non deve mai far cadere il gioco: ogni errore
+-- imprevisto vale come "salvataggio non valido".
+local decodeRun
+
 function Run.deserialize(t)
+  local ok, r = pcall(decodeRun, t)
+  if ok then return r end
+  return nil
+end
+
+decodeRun = function(t)
   if type(t) ~= "table" or t.version ~= Run.VERSION then return nil end
   for _, k in ipairs({"seed", "giro", "manoIndex", "lives", "coins", "score", "sorsi", "nBots",
                       "hitsThisGiro", "lifePurchases"}) do

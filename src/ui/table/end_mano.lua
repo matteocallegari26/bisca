@@ -16,12 +16,7 @@ local GREEN_LIGHT = {0.56, 0.85, 0.54, 1}
 local function clamp01(v) return math.max(0, math.min(1, v)) end
 local function snap(v) return math.floor(v * 2 + 0.5) / 2 end
 
--- "×1,5" all'italiana; gli interi senza decimali.
-local function num(v)
-  if v == math.floor(v) then return Fmt.int(v) end
-  local s = string.format("%.2f", v):gsub("0+$", ""):gsub("%.$", "")
-  return (s:gsub("%.", ","))
-end
+local num = Fmt.num
 
 local function effectText(eff)
   local parts, col = {}, CHIPS_LIGHT

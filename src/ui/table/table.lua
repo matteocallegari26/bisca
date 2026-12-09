@@ -9,6 +9,7 @@ local Fmt = require("src.core.fmt")
 local Config = require("src.core.config")
 local Cards = require("src.core.cards")
 local Jokers = require("src.core.jokers")
+local JokerInfo = require("src.ui.joker_info")
 local Sfx = require("src.audio.sfx")
 local Ease = require("src.gfx.tween").ease
 
@@ -518,7 +519,7 @@ function Table:drawLeftPanel()
     if pulse > 0 then
       lg.setColor(1, 1, 1, pulse * 0.35); W.roundRect(cx - 18, y + 2, 36, 16)
     end
-    W.text(Fmt.int(value), cx, W.textY(F.big, y + 2, 16), {font = F.big, color = P.white, align = "center"})
+    W.text(Fmt.num(value), cx, W.textY(F.big, y + 2, 16), {font = F.big, color = P.white, align = "center"})
     lg.pop()
   end
   box(28, P.chips, self.chips, bx.chips.v)
@@ -544,11 +545,30 @@ function Table:drawJokers()
       local k = 1 + (b and b.v or 0) * 0.25
       local bob = math.sin(self.t * 1.8 + i * 1.3) * 1
       drawCardImg(img, s.x, s.y + bob, math.sin(self.t * 1.2 + i) * 0.02 + (b and b.v or 0) * 0.08, k)
+      if i == 1 and self.run:rules().disableLeftJoker then
+        -- il Ladro lo ha disattivato: velo scuro e croce rossa
+        lg.setColor(0, 0, 0, 0.55)
+        W.roundRect(s.x - 15, s.y + bob - 21, 30, 42)
+        lg.setColor(P.red)
+        lg.setLineWidth(2)
+        lg.line(s.x - 8, s.y + bob - 8, s.x + 8, s.y + bob + 8)
+        lg.line(s.x + 8, s.y + bob - 8, s.x - 8, s.y + bob + 8)
+        lg.setLineWidth(1)
+        lg.setColor(1, 1, 1, 1)
+      end
     else
       lg.setColor(1, 1, 1, 0.08)
       W.roundRect(s.x - 15, s.y - 21, 30, 42)
       lg.setColor(1, 1, 1, 1)
     end
+  end
+end
+
+-- Jolly della colonna sotto il punto (x, y): indice e istanza.
+function Table:jokerAt(x, y)
+  for i, inst in ipairs(self.run.jokers) do
+    local s = Layout.jokerSlot(i)
+    if math.abs(x - s.x) <= 15 and math.abs(y - s.y) <= 21 then return i, inst end
   end
 end
 
@@ -832,6 +852,11 @@ function Table:drawTooltip()
   end
   if card then
     W.tooltip(Cards.name(card) .. " — " .. Cards.strengthLabel(card, self.run:rules()), self.mouse.x, self.mouse.y)
+    return
+  end
+  local ji, inst = self:jokerAt(self.mouse.x, self.mouse.y)
+  if inst then
+    W.tooltip(JokerInfo.text(inst, ji, self.run), self.mouse.x, self.mouse.y, {width = 130})
   end
 end
 

@@ -7,6 +7,7 @@ local Layout = require("src.ui.table.layout")
 local Fmt = require("src.core.fmt")
 local Config = require("src.core.config")
 local Jokers = require("src.core.jokers")
+local JokerInfo = require("src.ui.joker_info")
 local Run = require("src.core.run")
 local Save = require("src.save")
 local Sfx = require("src.audio.sfx")
@@ -62,11 +63,10 @@ function ShopUI:enter(params)
   self.sellIndex = nil
   self.flying = nil
   self.coinPulse = {v = 0}
+  self.lifeLock = 0
   self.offerVis = {}
-  for i = 1, Config.shopOffers do
-    self.offerVis[i] = {pop = 0, hk = 0}
-    self:after(0.08 + i * 0.07, function() tween(self.offerVis[i], 0.35, {pop = 1}, "backOut") end)
-  end
+  for i = 1, Config.shopOffers do self.offerVis[i] = {pop = 0, hk = 0, ready = false} end
+  self:popOffers(0.08)
   self.jokerVis = {}
   for i, inst in ipairs(run.jokers) do self.jokerVis[inst] = {y = Layout.jokerSlot(i).y} end
   self.nextBoss = run:isBossGiro(run.giro + 1) and run:peekBoss() or nil
@@ -106,7 +106,7 @@ function ShopUI:refresh()
   for i, b in ipairs(self.buyButtons) do
     local id = shop.offers[i]
     b.visible = id and true or false
-    b.enabled = id and not full and run.coins >= Run.jokerPrice(id) and not self.flying
+    b.enabled = id and not full and run.coins >= Run.jokerPrice(id) and not self.flying and self.offerVis[i].ready
     b.label = (id and full) and "Pieno" or "Compra"
   end
   self.lifeButton.label = "+1 vita (¤" .. shop.lifePrice .. ")"
@@ -117,7 +117,7 @@ function ShopUI:refresh()
   self.sellButton.visible = si ~= nil and run.jokers[si] ~= nil and not self.drag
   if self.sellButton.visible then
     local s = Layout.jokerSlot(si)
-    self.sellButton.x, self.sellButton.y = s.x - 15 - 4 - SELL_W, s.y - 7
+    self.sellButton.x, self.sellButton.y = s.x - 15 - SELL_W, s.y - 7
     self.sellButton.label = "Vendi (¤" .. run:sellPrice(si) .. ")"
   end
 end
@@ -140,10 +140,28 @@ function ShopUI:spend(amount)
   tween(self.coinPulse, 0.3, {v = 0}, "quadOut")
 end
 
+-- Le offerte sono tutte al loro posto (non stanno comparendo dopo un Rimescola).
+function ShopUI:offersReady()
+  for _, v in ipairs(self.offerVis) do
+    if not v.ready then return false end
+  end
+  return true
+end
+
+-- Fa comparire le offerte una dopo l'altra; si possono comprare solo a fine animazione.
+function ShopUI:popOffers(delay)
+  for i, v in ipairs(self.offerVis) do
+    v.pop, v.ready = 0, false
+    self:after(delay + i * 0.06, function()
+      tween(v, 0.3, {pop = 1}, "backOut", function() v.ready = true end)
+    end)
+  end
+end
+
 function ShopUI:buy(i)
   local run = self.run
   local id = run.shop.offers[i]
-  if not id or self.flying then return end
+  if not id or self.flying or not self.offerVis[i].ready then return end
   local price = Run.jokerPrice(id)
   if not run:buyOffer(i) then return end
   local inst = run.jokers[#run.jokers]
@@ -156,9 +174,14 @@ function ShopUI:buy(i)
   self:save()
 end
 
+-- Un doppio clic su +1 vita o Rimescola vale un clic solo.
+local REPEAT_LOCK = 0.3
+
 function ShopUI:buyLife()
+  if self.lifeLock > 0 then return end
   local price = self.run.shop.lifePrice
   if not self.run:buyLife() then return end
+  self.lifeLock = REPEAT_LOCK
   Sfx.play("buy")
   self:spend(price)
   if G.fx then G.fx:popText("+1 ♥", 52, 72, P.red, {dur = 0.9}) end
@@ -166,14 +189,12 @@ function ShopUI:buyLife()
 end
 
 function ShopUI:reroll()
+  if not self:offersReady() then return end
   local price = self.run.shop.rerollCost
   if not self.run:reroll() then return end
   Sfx.play("deal")
   self:spend(price)
-  for i, v in ipairs(self.offerVis) do
-    v.pop = 0
-    self:after(i * 0.06, function() tween(v, 0.3, {pop = 1}, "backOut") end)
-  end
+  self:popOffers(0)
   self:save()
 end
 
@@ -221,12 +242,20 @@ function ShopUI:jokerAt(x, y)
     local s = Layout.jokerSlot(i)
     local v = self.jokerVis[inst]
     local vy = v and v.y or s.y
-    if math.abs(x - s.x) <= 15 and math.abs(y - vy) <= 21 then return i, inst end
+    -- un jolly ancora in volo dall'offerta non si prende né si vende
+    if not (v and v.hidden) and math.abs(x - s.x) <= 15 and math.abs(y - vy) <= 21 then return i, inst end
   end
+end
+
+-- Zona che tiene aperto Vendi: il jolly, il pulsante accanto e lo spazio tra i due.
+function ShopUI:inSellZone(i, x, y)
+  local s = Layout.jokerSlot(i)
+  return x >= s.x - 15 - SELL_W - 2 and x <= s.x + 15 and math.abs(y - s.y) <= 21
 end
 
 function ShopUI:update(dt)
   self.t = self.t + dt
+  self.lifeLock = math.max(0, self.lifeLock - dt)
   local i = 1
   while i <= #self.timers do
     local tm = self.timers[i]
@@ -257,7 +286,7 @@ function ShopUI:update(dt)
   local ji = self:jokerAt(mx, my)
   if ji then
     self.sellIndex = ji
-  elseif self.sellIndex and not (self.sellButton.visible and W.hit(self.sellButton, mx, my)) then
+  elseif self.sellIndex and not self:inSellZone(self.sellIndex, mx, my) then
     self.sellIndex = nil
   end
   -- carte offerte: si sollevano al passaggio del mouse
@@ -386,14 +415,14 @@ function ShopUI:drawTooltip()
   for i, v in ipairs(self.offerVis) do
     if v.hover then id = self.run.shop.offers[i] end
   end
-  if not id then
-    local _, inst = self:jokerAt(mx, my)
-    id = inst and inst.id
-  end
   if id then
     local def = Jokers.byId[id]
     W.tooltip(def.name .. "\n" .. def.desc, mx, my, {width = 130})
+    return
   end
+  -- jolly posseduto: anche il contatore (nel negozio nessun boss è attivo)
+  local ji, inst = self:jokerAt(mx, my)
+  if inst then W.tooltip(JokerInfo.text(inst, ji, nil), mx, my, {width = 130}) end
 end
 
 function ShopUI:draw()
@@ -442,7 +471,9 @@ end
 function ShopUI:key(k)
   if k == "escape" then
     Scenes.push("pause", {onAbandon = function() Scenes.go("gameOver", {run = self.run, abandoned = true}) end})
-  elseif k == "return" then
+  elseif k == "return" and self.t >= 0.6 then
+    -- appena entrati Invio non vale: chi lo ha premuto per chiudere la fine
+    -- del giro non deve saltare il negozio per sbaglio
     self:nextGiro()
   end
 end

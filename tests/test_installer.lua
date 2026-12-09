@@ -1,0 +1,8 @@
+local T = require("tests.runner")
+T.describe("installer", function()
+T.it("per tutti gli utenti installa in Program Files a 64 bit, solo su Windows a 64 bit", function()
+  local iss = love.filesystem.read("installer/bisca.iss"); T.ok(iss ~= nil)
+  T.ok(iss:find("\nArchitecturesAllowed=x64compatible", 1, true) ~= nil)
+  T.ok(iss:find("\nArchitecturesInstallIn64BitMode=x64compatible", 1, true) ~= nil)
+end)
+end)

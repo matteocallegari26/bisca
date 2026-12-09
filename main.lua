@@ -157,10 +157,12 @@ function love.keypressed(key)
   if G.scenes then G.scenes.key(key) end
 end
 
+-- Movimento e rilascio fuori dall'immagine arrivano sul bordo più vicino:
+-- un trascinamento che esce dallo schermo si chiude comunque.
 function love.mousemoved(x, y)
   if not G.scenes then return end
-  local gx, gy = G.display.toGame(x, y)
-  if gx then G.scenes.pointer(gx, gy) end
+  local gx, gy = G.display.toGame(x, y, true)
+  G.scenes.pointer(gx, gy)
 end
 
 function love.mousepressed(x, y, button)
@@ -171,6 +173,6 @@ end
 
 function love.mousereleased(x, y, button)
   if not G.scenes or button ~= 1 then return end
-  local gx, gy = G.display.toGame(x, y)
-  if gx then G.scenes.release(gx, gy) end
+  local gx, gy = G.display.toGame(x, y, true)
+  G.scenes.release(gx, gy)
 end

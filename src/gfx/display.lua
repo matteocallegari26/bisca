@@ -48,14 +48,25 @@ local function currentCurvature()
   return Display.curvatureFor(Display.crt)
 end
 
-function Display.toGame(sx, sy)
+-- Da coordinate della finestra a coordinate di gioco. Fuori dall'immagine
+-- (bande nere, bordi curvati) restituisce nil, oppure con clamp = true il
+-- punto più vicino sul bordo: serve a non perdere il rilascio di un trascinamento.
+local function clamp01(x) return math.max(0, math.min(1, x)) end
+
+function Display.toGame(sx, sy, clamp)
   local w, h = windowSize()
   local l = Display.layout(w, h)
   local u = (sx - l.ox) / l.w
   local v = (sy - l.oy) / l.h
-  if u < 0 or u > 1 or v < 0 or v > 1 then return nil end
+  if u < 0 or u > 1 or v < 0 or v > 1 then
+    if not clamp then return nil end
+    u, v = clamp01(u), clamp01(v)
+  end
   u, v = Display.barrel(u, v, currentCurvature())
-  if u < 0 or u > 1 or v < 0 or v > 1 then return nil end
+  if u < 0 or u > 1 or v < 0 or v > 1 then
+    if not clamp then return nil end
+    u, v = clamp01(u), clamp01(v)
+  end
   return u * Display.W, v * Display.H
 end
 

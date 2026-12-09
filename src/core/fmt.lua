@@ -25,4 +25,17 @@ function Fmt.int(n)
   return sign .. ms:gsub("%.", ",") .. "e" .. exp
 end
 
+-- Numero con al più due decimali ("4,5", "6,75"); gli interi e i numeri
+-- enormi come Fmt.int.
+function Fmt.num(v)
+  v = v or 0
+  if v == math.floor(v) or math.abs(v) >= 1e15 then return Fmt.int(v) end
+  local s = string.format("%.2f", v):gsub("0+$", ""):gsub("%.$", "")
+  local int, dec = s:match("^(-?%d+)%.?(%d*)$")
+  local out = Fmt.int(tonumber(int))
+  if tonumber(int) == 0 and v < 0 then out = "-0" end
+  if dec ~= "" then out = out .. "," .. dec end
+  return out
+end
+
 return Fmt

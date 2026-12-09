@@ -271,6 +271,25 @@ function Tour.defineSteps()
       return false
     end}
   end)
+  Tour.add("44_jolly_ladro", function()
+    local run = Run.new{seed = 15}
+    run.giro, run.bossQueue = 2, {"ladro"}
+    local serie = J.newInstance("serie"); serie.state.streak = 3
+    local coll = J.newInstance("collezionista"); coll.state.bonus = 12
+    run.jokers = {J.newInstance("avido"), serie, coll}
+    G.scenes.switch("table", {run = run, speed = 1})
+    local hold
+    return {max = 900, done = function()
+      local sc = tableScene()
+      if not hold and not sc.intro and sc.mano and sc.mano.phase == "predict" then
+        local s = require("src.ui.table.layout").jokerSlot(1)
+        sc:pointer(s.x, s.y)
+        hold = 20
+      end
+      if hold then hold = hold - 1 end
+      return hold ~= nil and hold <= 0
+    end}
+  end)
   Tour.add("50_fine_partita", function()
     Save.remove("record")
     local run = Run.new{seed = 1234}
@@ -301,6 +320,7 @@ function Tour.defineSteps()
       elseif sc == G.scenes.registry.shop then
         if shopGiro ~= sc.run.giro then shopGiro, bought = sc.run.giro, false; giros = giros + 1 end
         if not bought then
+          if not sc:offersReady() then return false end   -- le offerte stanno comparendo
           bought = true
           for i, b in ipairs(sc.buyButtons) do
             if b.visible and b.enabled then sc:buy(i); break end

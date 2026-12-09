@@ -20,13 +20,7 @@ function Title.hasSavedRun()
 end
 
 function Title.loadRecord()
-  local rec = Save.read("record")
-  local d = Record.default()
-  if type(rec) ~= "table" then return d end
-  for k, v in pairs(d) do
-    if type(rec[k]) ~= "number" or rec[k] < 0 then rec[k] = v end
-  end
-  return rec
+  return Record.sanitize(Save.read("record"))
 end
 
 function Title:enter()
@@ -40,7 +34,9 @@ function Title:enter()
       ph = rng:random() * 6.28, s = rng:random() < 0.25 and 1 or 0.5, gold = rng:random() < 0.6}
   end
   self.showRecord = false
+  self.confirmNew = false
   self.canContinue = Title.hasSavedRun()
+  local function newGame() if G.startGame then G.startGame(false) end end
   local bx, bw, bh, y = 190, 100, 16, 104
   local function add(label, style, fn, visible)
     local b = W.button{x = bx, y = y, w = bw, h = bh, label = label, style = style, onClick = fn, visible = visible}
@@ -48,7 +44,10 @@ function Title:enter()
     return b
   end
   self.buttons = {
-    add("Gioca", "primary", function() if G.startGame then G.startGame(false) end end),
+    -- con una partita salvata, Gioca chiede conferma prima di cancellarla
+    add("Gioca", "primary", function()
+      if self.canContinue then self.confirmNew = true else newGame() end
+    end),
     add("Continua", "secondary", function()
       -- se il salvataggio non regge, Continua sparisce
       if G.startGame and G.startGame(true) == false then self:enter() end
@@ -62,6 +61,19 @@ function Title:enter()
     W.button{x = 205, y = 192, w = 70, h = 14, label = "Chiudi", style = "secondary",
              onClick = function() self.showRecord = false end},
   }
+  self.confirmButtons = {
+    W.button{x = 150, y = 150, w = 86, h = 16, label = "Sì, nuova partita", style = "danger",
+             onClick = function() self.confirmNew = false; newGame() end},
+    W.button{x = 244, y = 150, w = 86, h = 16, label = "No", style = "secondary",
+             onClick = function() self.confirmNew = false end},
+  }
+end
+
+-- Pulsanti che ricevono l'input in questo momento.
+function Title:activeButtons()
+  if self.confirmNew then return self.confirmButtons end
+  if self.showRecord then return self.recordButtons end
+  return self.buttons
 end
 
 function Title:openRecord()
@@ -172,18 +184,26 @@ function Title:draw(isTop)
     end
     W.drawButtons(self.recordButtons)
   end
+  if self.confirmNew then
+    W.dim(0.6)
+    W.panel(140, 100, 200, 76, "boss")
+    W.text("Iniziare una nuova partita?", 240, 110, {font = F.small, color = P.white, align = "center"})
+    W.text("La partita salvata andrà persa.", 240, 124, {font = F.small, color = P.textDim, align = "center"})
+    W.drawButtons(self.confirmButtons)
+  end
 end
 
 function Title:pointer(x, y)
-  if self.showRecord then W.updateButtons(self.recordButtons, x, y) else W.updateButtons(self.buttons, x, y) end
+  W.updateButtons(self:activeButtons(), x, y)
 end
 
 function Title:press(x, y)
-  if self.showRecord then W.pressButtons(self.recordButtons, x, y) else W.pressButtons(self.buttons, x, y) end
+  W.pressButtons(self:activeButtons(), x, y)
 end
 
 function Title:key(k)
-  if k == "escape" and self.showRecord then self.showRecord = false end
+  if k ~= "escape" then return end
+  if self.confirmNew then self.confirmNew = false elseif self.showRecord then self.showRecord = false end
 end
 
 return Title
