@@ -42,7 +42,7 @@ Italiano, English, Français, Español e Deutsch. La lingua si sceglie al primo 
 
 Serve Windows 10 o 11 a 64 bit.
 
-**Senza installare:** scarica [`Bisca-1.0.0-portatile.zip`](https://github.com/matteocallegari26/bisca/releases/latest), estrai la cartella dove vuoi e avvia `Bisca.exe`.
+**Senza installare:** scarica [`Bisca-1.0-portatile.zip`](https://github.com/matteocallegari26/bisca/releases/latest), estrai la cartella dove vuoi e avvia `Bisca.exe`.
 
 > L'installer non è firmato digitalmente: al primo avvio Windows SmartScreen può mostrare "Windows ha protetto il PC". Clicca **Ulteriori informazioni → Esegui comunque**.
 
