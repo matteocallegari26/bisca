@@ -5,4 +5,5 @@ return {
   "tests.test_fmt",
   "tests.test_rng",
   "tests.test_mano",
+  "tests.test_scoring",
 }
