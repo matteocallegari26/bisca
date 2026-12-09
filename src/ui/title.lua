@@ -13,8 +13,10 @@ local Title = {}
 -- direttamente oppure sotto la chiave "run").
 function Title.hasSavedRun()
   local t = Save.read("run")
-  if type(t) ~= "table" then return false end
-  return Run.deserialize(t.run or t) ~= nil
+  if t == nil then return false end
+  local ok = type(t) == "table" and Run.deserialize(t.run or t) ~= nil
+  if not ok then Save.remove("run") end   -- salvataggio rovinato: via
+  return ok
 end
 
 function Title.loadRecord()
@@ -47,7 +49,10 @@ function Title:enter()
   end
   self.buttons = {
     add("Gioca", "primary", function() if G.startGame then G.startGame(false) end end),
-    add("Continua", "secondary", function() if G.startGame then G.startGame(true) end end, self.canContinue),
+    add("Continua", "secondary", function()
+      -- se il salvataggio non regge, Continua sparisce
+      if G.startGame and G.startGame(true) == false then self:enter() end
+    end, self.canContinue),
     add("Regole", "secondary", function() Scenes.push("rules") end),
     add("Opzioni", "secondary", function() Scenes.push("options") end),
     add("Record", "secondary", function() self:openRecord() end),

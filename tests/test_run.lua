@@ -110,4 +110,10 @@ T.it("L'Indovino suggerisce una previsione fissa, solo se attivo e non col Buio"
   r.boss = Bosses.byId.buio; T.eq(r:indovinoHint(m), nil)
   r.boss = Bosses.byId.ladro; T.eq(r:indovinoHint(m), nil)
 end)
+T.it("peekBoss mostra il boss che uscirà davvero, senza consumarlo", function()
+  local Run = require("src.core.run")
+  local r = Run.new{seed = 9}
+  local a = r:peekBoss(); T.eq(r:peekBoss(), a); T.eq(r:nextBoss(), a)
+  local b = r:peekBoss(); T.eq(r:nextBoss(), b)
+end)
 end)

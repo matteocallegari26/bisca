@@ -163,7 +163,10 @@ function Tour.defineSteps()
   end)
   Tour.add("26_auto", function()
     G.scenes.switch("table", {run = Run.new{seed = 3}, speed = 4, autoHuman = true})
-    return {max = 9000, done = function() return tableScene().girosCompleted >= 1 end}
+    return {max = 9000, done = function()
+      local sc = tableScene()
+      return sc == G.scenes.registry.giroEnd or (sc.girosCompleted or 0) >= 1
+    end}
   end)
 
   Tour.add("29_riepilogo", function()
@@ -195,10 +198,85 @@ function Tour.defineSteps()
       return false
     end}
   end)
+  local Bosses = require("src.core.bosses")
+  local Save = require("src.save")
+  Tour.add("40_boss", function()
+    local run = Run.new{seed = 11}
+    run.giro = 2
+    G.scenes.switch("table", {run = run, speed = 1})
+    local hold
+    return {max = 600, done = function()
+      local it = tableScene().intro
+      if not hold and it and it.sign > 0.98 then hold = 12 end
+      if hold then hold = hold - 1 end
+      return hold ~= nil and hold <= 0
+    end}
+  end)
+  Tour.add("41_fine_giro", function()
+    local run = Run.new{seed = 12}
+    run.giro, run.boss, run.hitsThisGiro, run.coins = 3, Bosses.byId.nebbia, 3, 12
+    local b = run:endGiro()
+    G.scenes.switch("giroEnd", {run = run, breakdown = b})
+    local hold
+    return {max = 600, done = function()
+      local sc = G.scenes.current()
+      if not hold and sc.continueButton.visible then hold = 20 end
+      if hold then hold = hold - 1 end
+      return hold ~= nil and hold <= 0
+    end}
+  end)
+  Tour.add("42_negozio", function()
+    local run = Run.new{seed = 13}
+    run.giro, run.coins, run.lives, run.score = 2, 11, 3, 1840
+    run.jokers = {J.newInstance("tesoriere"), J.newInstance("baro"), J.newInstance("serie")}
+    G.scenes.switch("shop", {run = run})
+    local sc = G.scenes.current()
+    local s = require("src.ui.table.layout").jokerSlot(2)
+    sc:pointer(s.x, s.y)
+    return 60
+  end)
+  Tour.add("43_continua", function()
+    local run = Run.new{seed = 14}
+    run.giro, run.coins = 4, 9
+    run.jokers = {J.newInstance("ritrattista"), J.newInstance("avido"), J.newInstance("cappotto")}
+    run:openShop()
+    local offers = {}
+    for i, o in ipairs(run.shop.offers) do offers[i] = o end
+    assert(Save.write("run", run:serialize()), "43_continua: salvataggio non scritto")
+    G.scenes.switch("title")
+    local clicked, frames = false, 0
+    return {max = 400, done = function()
+      frames = frames + 1
+      local sc = G.scenes.current()
+      if not clicked then
+        local btn
+        for _, b in ipairs(sc.buttons or {}) do if b.label == "Continua" then btn = b end end
+        if not (btn and btn.visible) then error("43_continua: Continua non visibile nel titolo") end
+        require("src.ui.widgets").click(btn)
+        clicked = true
+        return false
+      end
+      if sc == G.scenes.registry.shop and not G.scenes.going then
+        local got = {}
+        for i, inst in ipairs(sc.run.jokers) do got[i] = inst.id end
+        if table.concat(got, ",") ~= "ritrattista,avido,cappotto" then error("43_continua: jolly diversi: " .. table.concat(got, ",")) end
+        for i = 1, #offers do
+          if sc.run.shop.offers[i] ~= offers[i] then error("43_continua: offerte del negozio diverse") end
+        end
+        if sc.run.giro ~= 4 or sc.run.coins ~= 9 then error("43_continua: giro o monete diversi") end
+        print("43_continua: ok (negozio con gli stessi jolly)")
+        return true
+      end
+      if frames > 300 then error("43_continua: Continua non porta al negozio") end
+      return false
+    end}
+  end)
   if Tour.extraSteps then Tour.extraSteps(Tour.add) end
 end
 
 function Tour.run(dir)
+  -- i salvataggi del tour non toccano quelli del giocatore
+  require("src.save").prefix = "tour-"
   Tour.dir = dir or "shots"
   ensureDir(Tour.dir)
   Tour.defineSteps()
@@ -211,6 +289,8 @@ function Tour.next()
   Tour.idx = Tour.idx + 1
   G.debugDraw = nil
   if G.scenes then G.scenes.clear() end
+  -- particelle e scritte della tappa prima non devono finire nello screenshot dopo
+  if G.fx then G.fx = require("src.gfx.fx").new() end
   if Tour.idx > #Tour.steps then
     print("Tour completato: " .. #Tour.steps .. " screenshot in " .. Tour.dir)
     Tour.active = false

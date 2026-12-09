@@ -17,4 +17,5 @@ return {
   "tests.test_widgets",
   "tests.test_layout",
   "tests.test_scoring_anim",
+  "tests.test_shop_ui",
 }

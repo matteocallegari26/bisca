@@ -39,15 +39,24 @@ end
 G.toggleFullscreen = toggleFullscreen
 
 -- Nuova partita o ripresa di quella salvata.
+-- Nuova partita al tavolo, oppure la partita salvata che riprende dal negozio.
+-- Restituisce false se il salvataggio non è valido (e lo cancella).
 function G.startGame(continueSaved)
   local Run = require("src.core.run")
-  local run
+  local Save = require("src.save")
   if continueSaved then
-    local t = require("src.save").read("run")
-    if type(t) == "table" then run = Run.deserialize(t.run or t) end
+    local t = Save.read("run")
+    local run = type(t) == "table" and Run.deserialize(t.run or t) or nil
+    if not run then
+      Save.remove("run")
+      return false
+    end
+    G.scenes.go("shop", {run = run})
+    return true
   end
-  run = run or Run.new{seed = os.time()}
-  G.scenes.go("table", {run = run})
+  Save.remove("run")   -- una nuova partita prende il posto di quella salvata
+  G.scenes.go("table", {run = Run.new{seed = os.time()}})
+  return true
 end
 
 function love.load(argv)
@@ -82,6 +91,8 @@ function love.load(argv)
     G.scenes.register(name, require("src.ui." .. name))
   end
   G.scenes.register("table", require("src.ui.table.table"))
+  G.scenes.register("giroEnd", require("src.ui.giro_end"))
+  G.scenes.register("shop", require("src.ui.shop"))
 
   if mode == "screenshot" then
     G.tour = require("src.debug.tour")

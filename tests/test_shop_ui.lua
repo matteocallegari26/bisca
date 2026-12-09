@@ -1,0 +1,10 @@
+local T = require("tests.runner"); local Layout = require("src.ui.table.layout"); local ShopUI = require("src.ui.shop")
+T.describe("negozio", function()
+T.it("indice di rilascio durante il trascinamento", function()
+  local y1 = Layout.jokerSlot(1).y; local y5 = Layout.jokerSlot(5).y
+  T.eq(ShopUI.dropIndex(y1 - 50, 5), 1); T.eq(ShopUI.dropIndex(y5 + 50, 5), 5); T.eq(ShopUI.dropIndex(Layout.jokerSlot(3).y, 5), 3)
+end)
+T.it("il rilascio non supera il numero di jolly posseduti", function()
+  T.eq(ShopUI.dropIndex(Layout.jokerSlot(5).y, 3), 3); T.eq(ShopUI.dropIndex(Layout.jokerSlot(2).y + 20, 3), 2)
+end)
+end)

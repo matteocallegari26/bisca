@@ -188,11 +188,6 @@ function Table:onEvent(ev, done)
   if h then h(self, ev, done) else done() end
 end
 
-function Table:on_giroStart(ev, done)
-  G.display.setTheme(ev.boss and "boss" or "normal")
-  done()
-end
-
 function Table:on_deal(ev, done)
   local spd = self:speed()
   local fl = {card = ev.card, player = ev.player, t = 0, dur = 0.3 / spd,
@@ -361,6 +356,7 @@ function Table:update(dt)
     end
   end
   self:updateEndMano(dt)
+  self:updateIntro(dt)
   for _, tc in ipairs(self.trick) do
     tc.t = tc.t + dt
     if tc.flash then tc.flash = tc.flash + dt * self:speed() end
@@ -396,8 +392,9 @@ function Table:update(dt)
   W.updateButtons(self.ripButtons, mx, my)
 
   if self.flow.finished == "giroEnd" then
+    self.flow.finished = "handled"
     self.girosCompleted = self.girosCompleted + 1
-    self:newFlow()      -- il negozio arriva con il task del fine giro
+    Scenes.go("giroEnd", {run = self.run, breakdown = self.flow.lastBreakdown})
   elseif self.flow.finished == "gameOver" then
     self.flow.finished = "handled"
     Scenes.go("title")
@@ -819,6 +816,7 @@ end
 
 -- Tooltip: carta della mano o della presa sotto il cursore.
 function Table:drawTooltip()
+  if self:bossTooltip() then return end
   local card
   if self.hovered and not self:humanHidden() then card = self.hovered.card end
   if not card then
@@ -848,6 +846,7 @@ function Table:draw()
   self:drawPredict()
   self:drawFlying()
   self:drawEndMano(drawCardImg)
+  self:drawIntro()
   self:drawTooltip()
 end
 
@@ -858,6 +857,7 @@ function Table:pointer(x, y)
 end
 
 function Table:press(x, y)
+  if self:skipIntro() then return end
   if self:skipEndMano() then return end
   if self.predictButtons and W.pressButtons(self.predictButtons, x, y) then return end
   if W.pressButtons(self.buttons, x, y) then return end
@@ -888,5 +888,6 @@ function Table:key(k)
 end
 
 require("src.ui.table.end_mano")(Table)
+require("src.ui.table.intro")(Table)
 
 return Table

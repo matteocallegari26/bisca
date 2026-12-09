@@ -38,4 +38,8 @@ T.it("immagini dei semi: sfondo bianco tolto dai bordi, bianco interno conservat
   local f = Sprites.fitSuit(c, 8)
   T.eq({f:getWidth(), f:getHeight()}, {8, 8}); T.eq(select(4, f:getPixel(0, 0)), 0); T.ok(select(4, f:getPixel(4, 4)) > 0)
 end)
+T.it("il font ha la lineetta lunga usata nei testi dell'interfaccia", function()
+  local Font = require("src.gfx.font")
+  T.ok(Font.CHARSET:find("—", 1, true) ~= nil)
+end)
 end)

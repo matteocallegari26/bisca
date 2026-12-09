@@ -56,13 +56,23 @@ function Run:botName(p)
   return Config.botNames[p - 1] or ("Bot " .. (p - 1))
 end
 
-function Run:nextBoss()
+local function fillBossQueue(self)
   if #self.bossQueue == 0 then
     for i, b in ipairs(Bosses.defs) do self.bossQueue[i] = b.id end
     Rng.shuffle(self.bossQueue, self.rng)
   end
+end
+
+function Run:nextBoss()
+  fillBossQueue(self)
   local id = table.remove(self.bossQueue, 1)
   return Bosses.byId[id]
+end
+
+-- Il prossimo boss senza toglierlo dalla coda (per l'avviso nel negozio).
+function Run:peekBoss()
+  fillBossQueue(self)
+  return Bosses.byId[self.bossQueue[1]]
 end
 
 function Run:isBossGiro(g)
