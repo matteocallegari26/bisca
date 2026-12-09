@@ -4,4 +4,5 @@ return {
   "tests.test_cards",
   "tests.test_fmt",
   "tests.test_rng",
+  "tests.test_mano",
 }
