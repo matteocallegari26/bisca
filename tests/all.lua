@@ -15,4 +15,5 @@ return {
   "tests.test_tween",
   "tests.test_sfx",
   "tests.test_widgets",
+  "tests.test_layout",
 }

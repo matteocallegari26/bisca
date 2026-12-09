@@ -38,6 +38,18 @@ local function toggleFullscreen()
 end
 G.toggleFullscreen = toggleFullscreen
 
+-- Nuova partita o ripresa di quella salvata.
+function G.startGame(continueSaved)
+  local Run = require("src.core.run")
+  local run
+  if continueSaved then
+    local t = require("src.save").read("run")
+    if type(t) == "table" then run = Run.deserialize(t.run or t) end
+  end
+  run = run or Run.new{seed = os.time()}
+  G.scenes.go("table", {run = run})
+end
+
 function love.load(argv)
   local a = Args.parse(argv or {})
   mode = a.mode
@@ -69,6 +81,7 @@ function love.load(argv)
   for _, name in ipairs({"title", "options", "rules", "pause"}) do
     G.scenes.register(name, require("src.ui." .. name))
   end
+  G.scenes.register("table", require("src.ui.table.table"))
 
   if mode == "screenshot" then
     G.tour = require("src.debug.tour")

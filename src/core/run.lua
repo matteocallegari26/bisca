@@ -373,4 +373,17 @@ function Run.deserialize(t)
   return r
 end
 
+-- L'Indovino: la previsione che farebbe un bot esperto (senza errori) con la
+-- mano del giocatore. nil se il jolly non è attivo, fuori dalla previsione o
+-- con Il Buio (si prevede senza vedere le carte).
+function Run:indovinoHint(mano)
+  local rules = self:rules()
+  if rules.blindPredict or not mano or mano.phase ~= "predict" then return nil end
+  if not Jokers.passive(self.jokers, rules, "indovino") then return nil end
+  local level = {}
+  for k, v in pairs(Bot.level("esperto")) do level[k] = v end
+  level.noise = 0
+  return Bot.predict(mano:viewFor(1), level, self.rng, mano:legalPredictions(1))
+end
+
 return Run

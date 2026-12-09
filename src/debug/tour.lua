@@ -110,6 +110,24 @@ function Tour.defineSteps()
     titleDone(); G.scenes.push("pause", {confirm = true}); return 70
   end)
 
+  local Run = require("src.core.run")
+  local J = require("src.core.jokers")
+  Tour.add("20_distribuzione", function()
+    G.scenes.switch("table", {run = Run.new{seed = 42}, speed = 1}); return 75
+  end)
+  Tour.add("21_previsione", function()
+    local run = Run.new{seed = 42}
+    run.dealer = 2   -- il primo a prevedere è un bot, poi il giocatore
+    G.scenes.switch("table", {run = run, speed = 4}); return 90
+  end)
+  Tour.add("22_tavolo_pieno", function()
+    local run = Run.new{seed = 7}
+    run.nBots, run.dealer = 7, 6
+    run.jokers = {J.newInstance("indovino"), J.newInstance("baro"), J.newInstance("banchiere")}
+    run.score, run.coins, run.lives, run.sorsi = 12480, 7, 4, 3
+    G.scenes.switch("table", {run = run, speed = 4}); return 130
+  end)
+
   if Tour.extraSteps then Tour.extraSteps(Tour.add) end
 end
 

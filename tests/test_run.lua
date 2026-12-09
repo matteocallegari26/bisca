@@ -101,4 +101,13 @@ T.it("partita automatica fino alla fine senza errori", function()
     if not r.gameOver then r:endGiro() end
   end
 end)
+T.it("L'Indovino suggerisce una previsione fissa, solo se attivo e non col Buio", function()
+  local r = Run.new{seed = 5}; r:startGiro(); local m = r:newMano(); m:deal()
+  T.eq(r:indovinoHint(m), nil)
+  r.jokers = {J.newInstance("indovino")}
+  local h = r:indovinoHint(m); T.ok(type(h) == "number" and h >= 0 and h <= 5)
+  T.eq(r:indovinoHint(m), h)
+  r.boss = Bosses.byId.buio; T.eq(r:indovinoHint(m), nil)
+  r.boss = Bosses.byId.ladro; T.eq(r:indovinoHint(m), nil)
+end)
 end)
