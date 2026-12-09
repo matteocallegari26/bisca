@@ -7,6 +7,8 @@ local Layout = require("src.ui.table.layout")
 local Flow = require("src.flow.flow")
 local Fmt = require("src.core.fmt")
 local Config = require("src.core.config")
+local Cards = require("src.core.cards")
+local Jokers = require("src.core.jokers")
 local Sfx = require("src.audio.sfx")
 local Ease = require("src.gfx.tween").ease
 
@@ -14,8 +16,10 @@ local Table = {}
 
 local HALF_W, HALF_H = 17, 26
 local BACK_SCALE = 0.3
+local FRONT_SCALE = 0.6     -- carte dei bot scoperte nella mano da una carta
 
 local function snap(v) return math.floor(v * 2 + 0.5) / 2 end
+local function clamp01(v) return math.max(0, math.min(1, v)) end
 
 ---------------------------------------------------------------- stato
 
@@ -31,12 +35,23 @@ end
 function Table:enter(params)
   self.run = params.run
   self.speedOverride = params.speed
+  self.autoHuman = params.autoHuman or false
   self.t = 0
   self.timers = {}
   self.mouse = {x = -100, y = -100}
   self.chips, self.mult = 0, 0
+  self.girosCompleted = 0
+  local info = Layout.INFO
   self.buttons = {
     W.button{x = 12, y = 246, w = 80, h = 14, label = "Pausa", style = "ghost", onClick = function() self:openPause() end},
+  }
+  self.playButton = W.button{x = info.x, y = info.y + 42, w = info.w, h = 16, label = "Gioca", style = "primary",
+    visible = false, onClick = function() self:playSelected() end}
+  self.ripButtons = {
+    W.button{x = info.x, y = info.y - 16, w = 27, h = 13, label = "-1", style = "secondary", visible = false,
+      onClick = function() self:ripensa(-1) end},
+    W.button{x = info.x + 31, y = info.y - 16, w = 27, h = 13, label = "+1", style = "secondary", visible = false,
+      onClick = function() self:ripensa(1) end},
   }
   self:resetMano(nil)
   self:newFlow()
@@ -46,6 +61,7 @@ function Table:newFlow()
   local scene = self
   self.flow = Flow.new(self.run, {
     onEvent = function(ev, done) scene:onEvent(ev, done) end,
+    autoHuman = self.autoHuman,
     botDelay = function()
       local a, b = Config.botDelay[1], Config.botDelay[2]
       return (a + love.math.random() * (b - a)) / scene:speed()
@@ -59,34 +75,72 @@ function Table:resetMano(mano)
   self.mano = mano
   self.flying = {}
   self.botCards = {}
-  self.hand = {}        -- carte del giocatore arrivate o in volo
+  self.hand = {}        -- carte del giocatore: {card, arrived, x, y, r, lift, tilt}
+  self.trick = {}       -- carte della presa in corso
   self.tokens = {}      -- gettoni delle previsioni
+  self.bounce = {}      -- rimbalzo dei contatori delle prese
+  self.revealed = {}    -- carte svelate dal Baro, per bot
   self.dealt = 0
   self.predictButtons = nil
   self.hovered = nil
+  self.selected = nil
+  self.autoPlayPending = false
+  self.pendingWinner = nil
 end
 
----------------------------------------------------------------- eventi
-
-function Table:onEvent(ev, done)
-  local mano = self.flow.mano
-  if mano ~= self.mano then self:resetMano(mano) end
-  local h = self["on_" .. ev.type]
-  if h then h(self, ev, done) else done() end
+-- Prese mostrate: quella in volo verso il vincitore non conta ancora.
+function Table:shownTricks(p)
+  local m = self.mano
+  local n = m and m.tricksWon[p] or 0
+  if self.pendingWinner == p then n = n - 1 end
+  return math.max(0, n)
 end
 
-function Table:on_giroStart(ev, done)
-  G.display.setTheme(ev.boss and "boss" or "normal")
-  done()
+---------------------------------------------------------------- regole di visibilità
+
+function Table:passive(name)
+  return Jokers.passive(self.run.jokers, self.run:rules(), name)
 end
 
--- Le carte coperte per il giocatore: mano da una carta (sulla fronte) e,
--- con Il Buio, finché non ha fatto la previsione.
+-- La propria carta è coperta nella mano da una carta (salvo Lo Specchietto)
+-- e, con Il Buio, finché non si è fatta la previsione.
 function Table:humanHidden()
   local m = self.mano
   if not m then return false end
-  if m.handSize == 1 then return true end
-  return self.run:rules().blindPredict and m.predictions[1] == nil
+  if self.run:rules().blindPredict and m.predictions[1] == nil then return true end
+  return m.handSize == 1 and not self:passive("specchietto")
+end
+
+function Table:canBaro()
+  local m = self.mano
+  if not m or (m.phase ~= "predict" and m.phase ~= "play") or self.autoHuman then return false end
+  local inst = self:passive("baro")
+  return inst ~= nil and inst.state.usedMano ~= m
+end
+
+function Table:canRipensamento()
+  local m = self.mano
+  if not m or m.phase ~= "play" or #m.trickLog < 1 or m.predictions[1] == nil or self.autoHuman then return false end
+  local inst = self:passive("ripensamento")
+  return inst ~= nil and not inst.state.used
+end
+
+---------------------------------------------------------------- posizioni
+
+function Table:totalCards()
+  local m = self.mano
+  return m and m.handSize * m.nPlayers or 0
+end
+
+function Table:dealing()
+  return self.dealt < self:totalCards() or #self.flying > 0
+end
+
+-- Posti della mano: durante la distribuzione si usa la misura piena,
+-- poi il ventaglio si stringe sulle carte rimaste.
+function Table:handSlots()
+  local n = self:dealing() and self.mano.handSize or #self.hand
+  return Layout.hand(math.max(1, n))
 end
 
 function Table:backPos(p, i)
@@ -94,6 +148,43 @@ function Table:backPos(p, i)
   local n = self.mano and self.mano.handSize or 5
   local x0 = s.x - ((n - 1) * 5) / 2
   return x0 + (i - 1) * 5, s.y + 33
+end
+
+-- Dove si mostra la carta scoperta di un bot (mano da una carta).
+function Table:frontPos(p)
+  local s = Layout.seats(self.run.nBots)[p]
+  return s.x, s.y + 40
+end
+
+-- Dove si mostra la carta svelata dal Baro: verso il centro del tavolo.
+function Table:revealPos(p)
+  local s = Layout.seats(self.run.nBots)[p]
+  local dx = s.x > 300 and -40 or 40
+  return s.x + dx, s.y + 2
+end
+
+-- Dove vanno le carte vinte.
+function Table:winnerPos(p)
+  if p == 1 then
+    local info = Layout.INFO
+    return info.x + info.w / 2, info.y + 19
+  end
+  local s = Layout.seats(self.run.nBots)[p]
+  return s.x, s.y
+end
+
+---------------------------------------------------------------- eventi
+
+function Table:onEvent(ev, done)
+  local mano = self.flow.mano
+  if mano ~= self.mano and ev.type == "deal" then self:resetMano(mano) end
+  local h = self["on_" .. ev.type]
+  if h then h(self, ev, done) else done() end
+end
+
+function Table:on_giroStart(ev, done)
+  G.display.setTheme(ev.boss and "boss" or "normal")
+  done()
 end
 
 function Table:on_deal(ev, done)
@@ -106,10 +197,8 @@ function Table:on_deal(ev, done)
     self.hand[#self.hand + 1] = vis
     fl.vis = vis
   else
-    self.botCards[ev.player] = self.botCards[ev.player] or 0
-    fl.slot = self.botCards[ev.player] + 1
-    self.botCards[ev.player] = fl.slot    -- posto prenotato; la carta compare all'arrivo
-    fl.reserved = true
+    self.botCards[ev.player] = (self.botCards[ev.player] or 0) + 1
+    fl.slot = self.botCards[ev.player]   -- posto prenotato; la carta compare all'arrivo
   end
   self.flying[#self.flying + 1] = fl
   Sfx.play("deal", 0.9 + love.math.random() * 0.2)
@@ -126,13 +215,121 @@ function Table:on_predict(ev, done)
   self:after(0.25 / spd, done)
 end
 
+function Table:on_play(ev, done)
+  local spd = self:speed()
+  local m = self.mano
+  local x0, y0, r0, s0, faceDown
+  if ev.player == 1 then
+    local idx
+    for i, v in ipairs(self.hand) do if v.card.id == ev.card.id then idx = i end end
+    local v = idx and table.remove(self.hand, idx)
+    if v then x0, y0, r0, s0 = v.x or 268, (v.y or 232) - v.lift, v.r or 0, 1 else x0, y0, r0, s0 = 268, 232, 0, 1 end
+    faceDown = self:humanHidden()
+    if self.selected == v then self.selected = nil end
+  else
+    local n = self.botCards[ev.player] or 1
+    if m.handSize == 1 then
+      x0, y0 = self:frontPos(ev.player); s0 = FRONT_SCALE
+    else
+      x0, y0 = self:backPos(ev.player, n); s0 = BACK_SCALE
+    end
+    r0 = 0
+    faceDown = m.handSize ~= 1
+    self.botCards[ev.player] = math.max(0, n - 1)
+    if self.revealed[ev.player] and self.revealed[ev.player].id == ev.card.id then self.revealed[ev.player] = nil end
+  end
+  local slot = Layout.trickSlot(m.nPlayers, #self.trick + 1)
+  local tc = {card = ev.card, player = ev.player, x0 = x0, y0 = y0, r0 = r0, s0 = s0,
+              tx = slot.x, ty = slot.y, tr = slot.r, t = 0, dur = 0.25 / spd, faceDown = faceDown}
+  self.trick[#self.trick + 1] = tc
+  Sfx.play("play", 0.95 + love.math.random() * 0.1)
+  self:after(tc.dur + (faceDown and 0.05 / spd or 0), done)
+end
+
+function Table:on_trick(ev, done)
+  local spd = self:speed()
+  local win
+  for _, tc in ipairs(self.trick) do
+    if tc.card.id == ev.winningCard.id then win = tc end
+  end
+  if win then win.flash = 0 end
+  self.pendingWinner = ev.winner   -- il contatore sale quando arrivano le carte
+  self:after(0.4 / spd, function()
+    Sfx.play("trick")
+    if win and G.fx then G.fx:burst(win.tx, win.ty, "spark", 12) end
+    if ev.winner == 1 and G.fx then G.fx:shake(1.5, 0.15) end
+    local wx, wy = self:winnerPos(ev.winner)
+    for i, tc in ipairs(self.trick) do
+      tc.slide = {t = -0.03 * (i - 1) / spd, dur = 0.3 / spd, x = wx, y = wy}
+    end
+    self:after(0.3 / spd + 0.03 * #self.trick / spd, function()
+      self.trick = {}
+      self.pendingWinner = nil
+      local b = {v = 1}
+      self.bounce[ev.winner] = b
+      if G.tween then G.tween:to(b, 0.4 / spd, {v = 0}, "quadOut") else b.v = 0 end
+      done()
+    end)
+  end)
+end
+
+function Table:on_manoEnd(ev, done)
+  self.selected = nil
+  self:after(0.6 / self:speed(), done)
+end
+
+---------------------------------------------------------------- azioni del giocatore
+
+function Table:playSelected()
+  if self.selected and self.flow:waitingHuman() == "play" then
+    self.flow:play(self.selected.card.id)
+  end
+end
+
+function Table:clickHand(v)
+  if self.flow:waitingHuman() ~= "play" then return end
+  if self.selected == v then
+    self.flow:play(v.card.id)
+  else
+    self.selected = v
+    Sfx.play("click")
+  end
+end
+
+function Table:useBaro(p)
+  if not self:canBaro() then return false end
+  local card = self.flow:useBaro(p)
+  if not card then return false end
+  self.revealed[p] = card
+  Sfx.play("joker")
+  local x, y = self:revealPos(p)
+  if G.fx then G.fx:burst(x, y, "spark", 8) end
+  return true
+end
+
+function Table:ripensa(delta)
+  if not self:canRipensamento() then return end
+  if self.flow:useRipensamento(delta) then
+    local tok = self.tokens[1]
+    if tok then
+      tok.value = self.mano.predictions[1]
+      tok.pop = 0.4
+      if G.tween then G.tween:to(tok, 0.3, {pop = 1}, "backOut") else tok.pop = 1 end
+    end
+    Sfx.play("joker")
+  end
+end
+
 ---------------------------------------------------------------- aggiornamento
 
 function Table:flightTarget(fl)
   if fl.player == 1 then
-    local slots = Layout.hand(self.mano.handSize)
-    local s = slots[fl.vis.slot]
+    local s = Layout.hand(self.mano.handSize)[fl.vis.slot]
     return s.x, s.y, s.r, 1
+  end
+  if self.mano.handSize == 1 then
+    local x, y = self:frontPos(fl.player)
+    return x, y, 0, FRONT_SCALE
   end
   local x, y = self:backPos(fl.player, fl.slot)
   return x, y, 0, BACK_SCALE
@@ -153,34 +350,67 @@ function Table:update(dt)
     local fl = self.flying[i]
     fl.t = fl.t + dt
     if fl.t >= fl.dur then
-      if fl.vis then fl.vis.arrived = true end
+      if fl.vis then
+        local x, y, r = self:flightTarget(fl)
+        fl.vis.arrived, fl.vis.x, fl.vis.y, fl.vis.r = true, x, y, r
+      end
       table.remove(self.flying, i)
     else
       i = i + 1
     end
   end
+  for _, tc in ipairs(self.trick) do
+    tc.t = tc.t + dt
+    if tc.flash then tc.flash = tc.flash + dt * self:speed() end
+    if tc.slide then tc.slide.t = tc.slide.t + dt end
+  end
   self:updateHand(dt)
   self.flow:update(dt)
-  if self.flow:waitingHuman() == "predict" and not self.predictButtons then self:buildPredictButtons() end
-  if self.predictButtons then W.updateButtons(self.predictButtons, self.mouse.x, self.mouse.y) end
-  W.updateButtons(self.buttons, self.mouse.x, self.mouse.y)
+
+  local waiting = self.flow:waitingHuman()
+  if waiting == "predict" and not self.predictButtons then self:buildPredictButtons() end
+  if waiting ~= "predict" then self.predictButtons = nil end
+  -- con una sola carta non c'è nulla da scegliere: si gioca da sola
+  if waiting == "play" and #self.hand == 1 and not self.autoPlayPending then
+    self.autoPlayPending = true
+    local card = self.hand[1].card
+    self:after(0.35 / self:speed(), function()
+      self.autoPlayPending = false
+      if self.flow:waitingHuman() == "play" then self.flow:play(card.id) end
+    end)
+  end
+  self.playButton.visible = waiting == "play" and #self.hand > 1
+  self.playButton.enabled = self.selected ~= nil
+  local rip = self:canRipensamento()
+  local pred = self.mano and self.mano.predictions[1]
+  self.ripButtons[1].visible, self.ripButtons[2].visible = rip, rip
+  self.ripButtons[1].enabled = rip and pred ~= nil and pred > 0
+  self.ripButtons[2].enabled = rip and pred ~= nil and pred < self.mano.handSize
+
+  local mx, my = self.mouse.x, self.mouse.y
+  if self.predictButtons then W.updateButtons(self.predictButtons, mx, my) end
+  W.updateButtons(self.buttons, mx, my)
+  W.updateButtons({self.playButton}, mx, my)
+  W.updateButtons(self.ripButtons, mx, my)
+
   if self.flow.finished == "giroEnd" then
+    self.girosCompleted = self.girosCompleted + 1
     self:newFlow()      -- il negozio arriva con il task del fine giro
   elseif self.flow.finished == "gameOver" then
+    self.flow.finished = "handled"
     Scenes.go("title")
   end
 end
 
--- Ondeggio, sollevamento e inclinazione verso il cursore.
+-- Posizione, ondeggio, sollevamento e inclinazione verso il cursore.
 function Table:updateHand(dt)
   if not self.mano then return end
-  local slots = Layout.hand(self.mano.handSize)
+  local slots = self:handSlots()
   local hov
   for idx = #self.hand, 1, -1 do
     local v = self.hand[idx]
-    local s = slots[v.slot]
-    if v.arrived and s and not hov and math.abs(self.mouse.x - s.x) <= HALF_W
-       and math.abs(self.mouse.y - (s.y - v.lift)) <= HALF_H then
+    if v.arrived and not hov and v.x and math.abs(self.mouse.x - v.x) <= HALF_W
+       and math.abs(self.mouse.y - (v.y - v.lift)) <= HALF_H then
       hov = v
     end
   end
@@ -189,12 +419,19 @@ function Table:updateHand(dt)
     self.hovered = hov
   end
   local k = math.min(1, dt * 14)
-  for _, v in ipairs(self.hand) do
-    local s = slots[v.slot]
+  local kp = math.min(1, dt * 10)
+  for idx, v in ipairs(self.hand) do
+    local s = slots[idx]
+    if v.arrived and s then
+      v.x = v.x + (s.x - v.x) * kp
+      v.y = v.y + (s.y - v.y) * kp
+      v.r = v.r + (s.r - v.r) * kp
+    end
     local tl, tt = 0, 0
-    if v == hov and s then
-      tl = 6
-      tt = math.max(-1, math.min(1, (self.mouse.x - s.x) / HALF_W)) * 0.12
+    if v == self.selected then tl = 12 end
+    if v == hov then
+      tl = math.max(tl, 6)
+      tt = math.max(-1, math.min(1, (self.mouse.x - (v.x or 0)) / HALF_W)) * 0.12
     end
     v.lift = v.lift + (tl - v.lift) * k
     v.tilt = v.tilt + (tt - v.tilt) * k
@@ -223,13 +460,14 @@ end
 
 ---------------------------------------------------------------- disegno
 
-local function drawCardImg(img, x, y, r, s, alpha)
+local function drawCardImg(img, x, y, r, sx, alpha, sy)
   local lg = love.graphics
-  s = s or 1
+  sx = sx or 1
+  sy = sy or sx
   lg.setColor(0, 0, 0, 0.35 * (alpha or 1))
-  lg.draw(img, snap(x + 1.5 * s), snap(y + 2.5 * s), r or 0, s, s, HALF_W, HALF_H)
+  lg.draw(img, snap(x + 1.5 * sy), snap(y + 2.5 * sy), r or 0, sx, sy, HALF_W, HALF_H)
   lg.setColor(1, 1, 1, alpha or 1)
-  lg.draw(img, snap(x), snap(y), r or 0, s, s, HALF_W, HALF_H)
+  lg.draw(img, snap(x), snap(y), r or 0, sx, sy, HALF_W, HALF_H)
   lg.setColor(1, 1, 1, 1)
 end
 
@@ -316,17 +554,47 @@ local function token(x, y, text, fill, pop)
   end
 end
 
+-- Contatore delle prese (rimbalza quando cresce).
+function Table:trickCounter(p, x, y, value, ok)
+  local lg = love.graphics
+  local b = self.bounce[p]
+  local k = 1 + (b and b.v or 0) * 0.6
+  lg.push()
+  lg.translate(x, y); lg.scale(k, k)
+  lg.setColor(P.ink); W.roundRect(-7, -5.5, 14, 11)
+  lg.setColor(ok and P.greenDark or P.panelLight); lg.rectangle("fill", -6, -4.5, 12, 9)
+  lg.setColor(1, 1, 1, 1)
+  W.text(tostring(value), 0, W.textY(G.fonts.small, -4.5, 9), {font = G.fonts.small, color = P.white, align = "center"})
+  lg.pop()
+end
+
+-- Occhio sopra la carta svelata dal Baro.
+local function eye(x, y)
+  local lg = love.graphics
+  lg.setColor(P.ink); lg.ellipse("fill", x, y, 6, 3.5)
+  lg.setColor(P.white); lg.ellipse("fill", x, y, 5, 2.5)
+  lg.setColor(P.purple); lg.circle("fill", x, y, 2)
+  lg.setColor(P.ink); lg.circle("fill", x, y, 1)
+  lg.setColor(1, 1, 1, 1)
+end
+
 function Table:drawBots()
   local lg = love.graphics
   local F, S, run, m = G.fonts, G.sprites, self.run, self.mano
   local seats = Layout.seats(run.nBots)
   local hidePred = run:rules().hidePredictions and m and m.phase ~= "done"
+  local baro = self:canBaro()
   for p = 2, run.nBots + 1 do
     local s = seats[p]
     local x, y = s.x, s.y
     local active = m and m.turn == p and (m.phase == "predict" or m.phase == "play")
     -- piastra e ritratto
-    if active then
+    if baro then
+      local hov = math.abs(self.mouse.x - x) <= 14 and math.abs(self.mouse.y - y) <= 14
+      local a = (hov and 0.9 or 0.45) + 0.3 * math.sin(self.t * 5 + p)
+      lg.setColor(P.purple[1], P.purple[2], P.purple[3], a)
+      W.roundRect(x - 17, y - 17, 34, 34)
+    elseif active then
       local a = 0.55 + 0.45 * math.sin(self.t * 6)
       lg.setColor(P.gold[1], P.gold[2], P.gold[3], a)
       W.roundRect(x - 16, y - 16, 32, 32)
@@ -336,21 +604,14 @@ function Table:drawBots()
     lg.setColor(1, 1, 1, 1)
     lg.draw(S.bot[p - 1], x - 12, y - 12)
     W.text(run:botName(p), x, y + 15, {font = F.small, color = P.cream, align = "center"})
-    -- mazziere
     if m and m.dealer == p then token(x - 20, y - 9, "M", P.white, 1) end
-    -- previsione e prese
     local tok = self.tokens[p]
-    if tok then
-      token(x + 20, y - 9, hidePred and "?" or tostring(tok.value), P.gold, tok.pop)
-    end
+    if tok then token(x + 20, y - 9, hidePred and "?" or tostring(tok.value), P.gold, tok.pop) end
     if m and m.phase ~= "predict" and m.phase ~= "deal" then
-      local tw = m.tricksWon[p] or 0
-      local ok = tok and not hidePred and tw == tok.value
-      lg.setColor(P.ink); W.roundRect(x + 13, y + 1, 14, 11)
-      lg.setColor(ok and P.greenDark or P.panelLight); lg.rectangle("fill", x + 14, y + 2, 12, 9)
-      W.text(tostring(tw), x + 20, W.textY(F.small, y + 2, 9), {font = F.small, color = P.white, align = "center"})
+      local tw = self:shownTricks(p)
+      self:trickCounter(p, x + 20, y + 6, tw, tok and not hidePred and tw == tok.value)
     end
-    -- carte in mano: dorsi piccoli, o scoperte nella mano da una carta
+    -- carte in mano: dorsi piccoli, o la carta scoperta nella mano da una carta
     local n = self.botCards[p] or 0
     for i = 1, n do
       local landed = true
@@ -358,13 +619,21 @@ function Table:drawBots()
         if fl.player == p and fl.slot == i then landed = false end
       end
       if landed then
-        local bx, by = self:backPos(p, i)
         if m and m.handSize == 1 and m.hands[p][1] then
-          drawCardImg(S.card[m.hands[p][1].id], x, by + 4, 0, 0.5)
+          local fx, fy = self:frontPos(p)
+          drawCardImg(S.card[m.hands[p][1].id], fx, fy, math.sin(self.t * 1.5 + p) * 0.03, FRONT_SCALE)
         else
+          local bx, by = self:backPos(p, i)
           drawCardImg(S.back, bx, by, (i - (n + 1) / 2) * 0.08, BACK_SCALE)
         end
       end
+    end
+    -- carta svelata dal Baro
+    local rc = self.revealed[p]
+    if rc then
+      local rx, ry = self:revealPos(p)
+      drawCardImg(S.card[rc.id], rx, ry, 0, 0.55)
+      eye(rx, ry - 19 + math.sin(self.t * 3) * 1)
     end
   end
 end
@@ -372,26 +641,82 @@ end
 function Table:drawDeck()
   local m = self.mano
   if not m then return end
-  local remaining = m.handSize * m.nPlayers - self.dealt
+  local remaining = self:totalCards() - self.dealt
   if remaining <= 0 then return end
   local d = Layout.DECK
   local layers = math.min(6, math.ceil(remaining / 4))
   for i = 1, layers do drawCardImg(G.sprites.back, d.x, d.y - i * 1, 0) end
 end
 
+function Table:drawTrick()
+  local lg = love.graphics
+  for _, tc in ipairs(self.trick) do
+    local k = Ease.backOut(clamp01(tc.t / tc.dur))
+    local x = tc.x0 + (tc.tx - tc.x0) * k
+    local y = tc.y0 + (tc.ty - tc.y0) * k
+    local r = tc.r0 + (tc.tr - tc.r0) * k
+    local s = tc.s0 + (1 - tc.s0) * clamp01(tc.t / tc.dur)
+    local alpha = 1
+    local sx = s
+    local faceUp = true
+    if tc.faceDown then
+      -- si scopre girando: scala x 1 -> 0 -> 1
+      local f = clamp01(tc.t / tc.dur)
+      sx = s * math.abs(math.cos(math.pi * f))
+      faceUp = f >= 0.5
+    end
+    if tc.flash and tc.flash < 0.4 then
+      x = x + math.sin(tc.flash * 70) * 1.5 * (1 - tc.flash / 0.4)
+    end
+    if tc.slide and tc.slide.t > 0 then
+      local q = Ease.quadOut(clamp01(tc.slide.t / tc.slide.dur))
+      x = x + (tc.slide.x - x) * q
+      y = y + (tc.slide.y - y) * q
+      s = s * (1 - 0.6 * q); sx = s
+      alpha = 1 - q
+    end
+    local img = self:cardImage(tc.card, faceUp)
+    if tc.flash then
+      -- alone dorato dietro la carta vincente
+      local a = (tc.flash < 0.4 and (0.6 + 0.4 * math.sin(tc.flash * 30)) or 0.8) * alpha
+      lg.push()
+      lg.translate(snap(x), snap(y)); lg.rotate(r); lg.scale(sx, s)
+      lg.setColor(P.gold[1], P.gold[2], P.gold[3], a * 0.45)
+      W.roundRect(-HALF_W - 4, -HALF_H - 4, HALF_W * 2 + 8, HALF_H * 2 + 8)
+      lg.setColor(P.gold[1], P.gold[2], P.gold[3], a)
+      W.roundRect(-HALF_W - 2, -HALF_H - 2, HALF_W * 2 + 4, HALF_H * 2 + 4)
+      lg.pop()
+      lg.setColor(1, 1, 1, 1)
+    end
+    drawCardImg(img, x, y, r, sx, alpha, s)
+    if tc.flash and tc.flash < 0.4 then
+      local a = 0.6 * (0.5 + 0.5 * math.cos(tc.flash * 40))
+      lg.setBlendMode("add")
+      lg.setColor(1, 1, 1, a)
+      lg.draw(img, snap(x), snap(y), r, sx, s, HALF_W, HALF_H)
+      lg.setBlendMode("alpha")
+      lg.setColor(1, 1, 1, 1)
+    end
+    tc.drawX, tc.drawY = x, y
+  end
+end
+
 function Table:drawHand()
   local m = self.mano
   if not m then return end
-  local slots = Layout.hand(m.handSize)
   local hidden = self:humanHidden()
   for idx, v in ipairs(self.hand) do
-    local s = slots[v.slot]
-    if v.arrived and s then
+    if v.arrived and v.x then
       local wob = math.sin(self.t * 2 + idx * 1.7) * 1
-      local rot = s.r + v.tilt + math.sin(self.t * 1.5 + idx) * 0.015
-      drawCardImg(self:cardImage(v.card, not hidden), s.x, s.y + wob - v.lift, rot)
+      local rot = v.r + v.tilt + math.sin(self.t * 1.5 + idx) * 0.015
+      drawCardImg(self:cardImage(v.card, not hidden), v.x, v.y + wob - v.lift, rot)
+      if v == self.selected then
+        love.graphics.setColor(P.gold[1], P.gold[2], P.gold[3], 0.6 + 0.4 * math.sin(self.t * 8))
+        love.graphics.rectangle("fill", v.x - 8, v.y - v.lift + HALF_H + 3, 16, 2)
+        love.graphics.setColor(1, 1, 1, 1)
+      end
       if hidden and m.handSize == 1 then
-        W.text("?", s.x, s.y - HALF_H - 14 + math.sin(self.t * 3) * 1.5,
+        W.text("?", v.x, v.y - HALF_H - 16 + math.sin(self.t * 3) * 2,
           {font = G.fonts.big, color = P.gold, align = "center"})
       end
     end
@@ -422,8 +747,43 @@ function Table:drawInfo()
   W.text("PREV", box.x + 6, box.y + 6, {font = F.small, color = P.textDim})
   W.text(tok and tostring(tok.value) or "-", box.x + box.w - 6, box.y + 4, {font = F.big, color = P.gold, align = "right"})
   W.text("PRESE", box.x + 6, box.y + 21, {font = F.small, color = P.textDim})
-  W.text(tostring(m.tricksWon[1] or 0), box.x + box.w - 6, box.y + 19, {font = F.big, color = P.white, align = "right"})
+  local tw = self:shownTricks(1)
+  local b = self.bounce[1]
+  local k = 1 + (b and b.v or 0) * 0.6
+  local cx, cy = box.x + box.w - 10, box.y + 26
+  love.graphics.push()
+  love.graphics.translate(cx, cy); love.graphics.scale(k, k)
+  W.text(tostring(tw), 4, -7, {font = F.big, color = (tok and tw == tok.value) and P.green or P.white, align = "right"})
+  love.graphics.pop()
   if m.dealer == 1 then token(box.x - 2, box.y - 2, "M", P.white, 1) end
+  if self.flow:waitingHuman() == "play" then
+    W.text("Tocca a te", box.x + box.w / 2, box.y - 28, {font = F.small, color = P.gold, align = "center",
+      alpha = 0.6 + 0.4 * math.sin(self.t * 5)})
+  end
+  W.drawButtons(self.ripButtons)
+  W.drawButton(self.playButton)
+end
+
+-- Barra del tempo con La Fretta: rossa sotto i 3 secondi.
+function Table:drawTimer()
+  local left = self.flow:timeLeft()
+  if not left then return end
+  local limit = self.run:rules().timer or 8
+  local lg = love.graphics
+  local x, y, w = 196, 148, 144
+  local f = clamp01(left / limit)
+  lg.setColor(P.ink); W.roundRect(x - 1, y - 1, w + 2, 6)
+  lg.setColor(P.panel); lg.rectangle("fill", x, y, w, 4)
+  local col = left < 3 and P.red or P.gold
+  if left < 3 then
+    local a = 0.7 + 0.3 * math.sin(self.t * 14)
+    lg.setColor(col[1], col[2], col[3], a)
+  else
+    lg.setColor(col)
+  end
+  lg.rectangle("fill", x, y, w * f, 4)
+  lg.setColor(1, 1, 1, 1)
+  W.text(string.format("%d", math.ceil(left)), x + w + 6, y - 3, {font = G.fonts.small, color = col})
 end
 
 function Table:drawPredict()
@@ -431,10 +791,6 @@ function Table:drawPredict()
   local F = G.fonts
   local a = 0.75 + 0.25 * math.sin(self.t * 4)
   W.text("Quante prese farai?", 268, 158, {font = F.small, color = P.cream, align = "center", alpha = a})
-  local left = self.flow:timeLeft()
-  if left then
-    W.text(string.format("%d", math.ceil(left)), 340, 175, {font = F.big, color = P.red})
-  end
   W.drawButtons(self.predictButtons)
   if self.hint then
     local txt = "L'Indovino dice: " .. self.hint
@@ -445,15 +801,37 @@ function Table:drawPredict()
   end
 end
 
+-- Tooltip: carta della mano o della presa sotto il cursore.
+function Table:drawTooltip()
+  local card
+  if self.hovered and not self:humanHidden() then card = self.hovered.card end
+  if not card then
+    for i = #self.trick, 1, -1 do
+      local tc = self.trick[i]
+      if tc.drawX and not tc.slide and math.abs(self.mouse.x - tc.drawX) <= HALF_W
+         and math.abs(self.mouse.y - tc.drawY) <= HALF_H then
+        card = tc.card
+        break
+      end
+    end
+  end
+  if card then
+    W.tooltip(Cards.name(card) .. " — " .. Cards.strengthLabel(card, self.run:rules()), self.mouse.x, self.mouse.y)
+  end
+end
+
 function Table:draw()
   self:drawLeftPanel()
   self:drawJokers()
   self:drawBots()
   self:drawDeck()
+  self:drawTrick()
+  self:drawTimer()
   self:drawInfo()
   self:drawHand()
   self:drawPredict()
   self:drawFlying()
+  self:drawTooltip()
 end
 
 ---------------------------------------------------------------- input
@@ -463,8 +841,18 @@ function Table:pointer(x, y)
 end
 
 function Table:press(x, y)
-  if self.predictButtons then W.pressButtons(self.predictButtons, x, y) end
-  W.pressButtons(self.buttons, x, y)
+  if self.predictButtons and W.pressButtons(self.predictButtons, x, y) then return end
+  if W.pressButtons(self.buttons, x, y) then return end
+  if W.pressButtons({self.playButton}, x, y) then return end
+  if W.pressButtons(self.ripButtons, x, y) then return end
+  if self:canBaro() then
+    local seats = Layout.seats(self.run.nBots)
+    for p = 2, self.run.nBots + 1 do
+      local s = seats[p]
+      if math.abs(x - s.x) <= 14 and math.abs(y - s.y) <= 14 then self:useBaro(p); return end
+    end
+  end
+  if self.hovered then self:clickHand(self.hovered) end
 end
 
 function Table:openPause()
@@ -473,9 +861,9 @@ end
 
 function Table:key(k)
   if k == "escape" then self:openPause(); return end
-  local n = tonumber(k)
-  if n and self.flow:waitingHuman() == "predict" then
-    for _, b in ipairs(self.predictButtons or {}) do
+  if k == "return" or k == "space" then self:playSelected(); return end
+  if tonumber(k) and self.predictButtons then
+    for _, b in ipairs(self.predictButtons) do
       if b.label == k and b.enabled then W.click(b) end
     end
   end

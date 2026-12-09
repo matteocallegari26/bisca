@@ -128,6 +128,44 @@ function Tour.defineSteps()
     G.scenes.switch("table", {run = run, speed = 4}); return 130
   end)
 
+  local function tableScene() return G.scenes.current() end
+  Tour.add("23_presa", function()
+    G.scenes.switch("table", {run = Run.new{seed = 42}, speed = 2, autoHuman = true})
+    return {max = 2400, done = function()
+      for _, tc in ipairs(tableScene().trick) do
+        if tc.flash and tc.flash > 0.08 and tc.flash < 0.25 then return true end
+      end
+      return false
+    end}
+  end)
+  Tour.add("24_fronte", function()
+    G.scenes.switch("table", {run = Run.new{seed = 42}, speed = 4, autoHuman = true})
+    return {max = 6000, done = function()
+      local sc = tableScene()
+      local m = sc.mano
+      if not m or m.handSize ~= 1 or sc:dealing() then return false end
+      local n = 0
+      for _, tok in pairs(sc.tokens) do if tok.pop >= 0.99 then n = n + 1 end end
+      return n >= 2
+    end}
+  end)
+  Tour.add("25_baro", function()
+    local run = Run.new{seed = 42}
+    run.jokers = {J.newInstance("baro")}
+    G.scenes.switch("table", {run = run, speed = 4})
+    local shown = 0
+    return {max = 900, done = function()
+      local sc = tableScene()
+      if sc.flow:waitingHuman() == "predict" and not sc.revealed[3] then sc:useBaro(3) end
+      if sc.revealed[3] then shown = shown + 1 end
+      return shown > 20
+    end}
+  end)
+  Tour.add("26_auto", function()
+    G.scenes.switch("table", {run = Run.new{seed = 3}, speed = 4, autoHuman = true})
+    return {max = 9000, done = function() return tableScene().girosCompleted >= 1 end}
+  end)
+
   if Tour.extraSteps then Tour.extraSteps(Tour.add) end
 end
 
@@ -151,7 +189,11 @@ function Tour.next()
     return
   end
   local step = Tour.steps[Tour.idx]
-  Tour.frames = step.setup() or 30
+  -- setup restituisce i fotogrammi da attendere, oppure {max = N, done = fn}:
+  -- lo screenshot scatta appena done() è vero (o dopo N fotogrammi).
+  local r = step.setup()
+  Tour.waitUntil = nil
+  if type(r) == "table" then Tour.frames, Tour.waitUntil = r.max, r.done else Tour.frames = r or 30 end
   Tour.capturing = false
   Tour.pendingNext = false
 end
@@ -164,6 +206,7 @@ function Tour.update()
   end
   if Tour.capturing then return end
   Tour.frames = Tour.frames - 1
+  if Tour.waitUntil and Tour.waitUntil() then Tour.frames = 0 end
   if Tour.frames <= 0 then
     Tour.capturing = true
     local name = Tour.steps[Tour.idx].name
