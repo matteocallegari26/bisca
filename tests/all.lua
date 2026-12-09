@@ -12,4 +12,6 @@ return {
   "tests.test_flow",
   "tests.test_display",
   "tests.test_font",
+  "tests.test_tween",
+  "tests.test_sfx",
 }

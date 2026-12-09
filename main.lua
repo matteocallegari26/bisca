@@ -61,6 +61,8 @@ function love.load(argv)
   G.fonts = require("src.gfx.font").build()
   love.graphics.setFont(G.fonts.small)
   G.sprites = require("src.gfx.sprites").build()
+  G.sfx = require("src.audio.sfx")
+  G.sfx.init()
 
   if mode == "screenshot" then
     G.tour = require("src.debug.tour")
@@ -79,7 +81,7 @@ function love.update(dt)
   if mode == "smoke" then
     smokeFrames = smokeFrames - 1
     if smokeFrames <= 0 then
-      print("smoke ok")
+      print("smoke ok (audio: " .. tostring(G.sfx.enabled) .. ")")
       love.event.quit(0)
     end
   end
