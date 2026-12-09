@@ -7,4 +7,6 @@ return {
   "tests.test_mano",
   "tests.test_scoring",
   "tests.test_bot",
+  "tests.test_serialize",
+  "tests.test_run",
 }
