@@ -14,4 +14,5 @@ return {
   "tests.test_font",
   "tests.test_tween",
   "tests.test_sfx",
+  "tests.test_widgets",
 }

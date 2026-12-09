@@ -63,12 +63,19 @@ function love.load(argv)
   G.sprites = require("src.gfx.sprites").build()
   G.sfx = require("src.audio.sfx")
   G.sfx.init()
+  G.tween = require("src.gfx.tween").new()
+  G.fx = require("src.gfx.fx").new()
+  G.scenes = require("src.ui.scenes")
+  for _, name in ipairs({"title", "options", "rules", "pause"}) do
+    G.scenes.register(name, require("src.ui." .. name))
+  end
 
   if mode == "screenshot" then
     G.tour = require("src.debug.tour")
     G.tour.run(a.dir)
-  elseif mode == "smoke" then
-    smokeFrames = 60
+  else
+    G.scenes.switch("title")
+    if mode == "smoke" then smokeFrames = 60 end
   end
 end
 
@@ -76,6 +83,8 @@ function love.update(dt)
   if mode == "test" then return end
   if mode == "screenshot" then dt = 1 / 60 end
   G.display.update(dt)
+  G.tween:update(dt)
+  G.fx:update(dt)
   if G.scenes then G.scenes.update(dt) end
   if G.tour then G.tour.update(dt) end
   if mode == "smoke" then
@@ -91,7 +100,12 @@ function love.draw()
   if mode == "test" then return end
   G.display.crt = G.settings.get("crt")
   G.display.begin()
+  local dx, dy = G.fx:offset()
+  love.graphics.push()
+  love.graphics.translate(dx, dy)
   if G.scenes then G.scenes.draw() end
+  G.fx:draw()
+  love.graphics.pop()
   if G.debugDraw then G.debugDraw() end
   G.display.finish()
 end

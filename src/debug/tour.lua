@@ -97,6 +97,17 @@ function Tour.defineSteps()
     return 10
   end)
 
+  Tour.add("10_titolo", function() G.scenes.switch("title"); return 40 end)
+  Tour.add("10b_record", function()
+    G.scenes.switch("title"); G.scenes.current():openRecord(); return 10
+  end)
+  Tour.add("11_opzioni", function() G.scenes.switch("title"); G.scenes.push("options"); return 10 end)
+  Tour.add("12_regole", function() G.scenes.switch("title"); G.scenes.push("rules", {page = 2}); return 10 end)
+  Tour.add("12b_regole", function() G.scenes.switch("title"); G.scenes.push("rules", {page = 4}); return 10 end)
+  Tour.add("13_pausa", function()
+    G.scenes.switch("title"); G.scenes.push("pause", {confirm = true}); return 10
+  end)
+
   if Tour.extraSteps then Tour.extraSteps(Tour.add) end
 end
 
@@ -112,6 +123,7 @@ end
 function Tour.next()
   Tour.idx = Tour.idx + 1
   G.debugDraw = nil
+  if G.scenes then G.scenes.clear() end
   if Tour.idx > #Tour.steps then
     print("Tour completato: " .. #Tour.steps .. " screenshot in " .. Tour.dir)
     Tour.active = false
