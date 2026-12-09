@@ -271,6 +271,56 @@ function Tour.defineSteps()
       return false
     end}
   end)
+  Tour.add("50_fine_partita", function()
+    Save.remove("record")
+    local run = Run.new{seed = 1234}
+    run.score, run.giro, run.sorsi, run.lives = 48210, 7, 23, 0
+    G.scenes.switch("gameOver", {run = run})
+    local hold
+    return {max = 600, done = function()
+      local sc = G.scenes.current()
+      if not hold and sc.banner.pop > 0.98 then hold = 12 end
+      if hold then hold = hold - 1 end
+      return hold ~= nil and hold <= 0
+    end}
+  end)
+  -- Partita intera da sola: a 4×, seme 7, passando dal negozio (compra il
+  -- primo jolly che può permettersi) fino alla fine partita.
+  Tour.add("51_partita_intera", function()
+    local W = require("src.ui.widgets")
+    G.autoplay = {speed = 4}
+    G.scenes.switch("table", {run = Run.new{seed = 7}})
+    local frames, shopGiro, bought, giros = 0, nil, false, 0
+    return {max = 400000, done = function()
+      frames = frames + 1
+      if frames > 350000 then error("51_partita_intera: la partita non finisce") end
+      local sc = G.scenes.current()
+      if G.scenes.going then return false end
+      if sc == G.scenes.registry.giroEnd then
+        if sc.continueButton.visible then W.click(sc.continueButton) elseif not sc.finished then sc:press(0, 0) end
+      elseif sc == G.scenes.registry.shop then
+        if shopGiro ~= sc.run.giro then shopGiro, bought = sc.run.giro, false; giros = giros + 1 end
+        if not bought then
+          bought = true
+          for i, b in ipairs(sc.buyButtons) do
+            if b.visible and b.enabled then sc:buy(i); break end
+          end
+        elseif not sc.flying then
+          sc:nextGiro()
+        end
+      elseif sc == G.scenes.registry.gameOver then
+        if sc.score.done and not sc.tourHold then sc.tourHold = 25 end
+        if sc.tourHold then sc.tourHold = sc.tourHold - 1 end
+        if sc.tourHold and sc.tourHold <= 0 then
+          print(string.format("51_partita_intera: ok (giro %d, punti %d, negozi %d, jolly %d)",
+            sc.run.giro, sc.run.score, giros, #sc.run.jokers))
+          G.autoplay = nil
+          return true
+        end
+      end
+      return false
+    end}
+  end)
   if Tour.extraSteps then Tour.extraSteps(Tour.add) end
 end
 
@@ -289,6 +339,7 @@ function Tour.next()
   Tour.idx = Tour.idx + 1
   G.debugDraw = nil
   if G.scenes then G.scenes.clear() end
+  G.autoplay = nil
   -- particelle e scritte della tappa prima non devono finire nello screenshot dopo
   if G.fx then G.fx = require("src.gfx.fx").new() end
   if Tour.idx > #Tour.steps then

@@ -34,8 +34,9 @@ end
 
 function Table:enter(params)
   self.run = params.run
-  self.speedOverride = params.speed
-  self.autoHuman = params.autoHuman or false
+  -- G.autoplay (solo per il tour) fa giocare da solo anche i giri dopo il negozio
+  self.speedOverride = params.speed or (G.autoplay and G.autoplay.speed)
+  self.autoHuman = params.autoHuman or (G.autoplay ~= nil)
   self.t = 0
   self.timers = {}
   self.mouse = {x = -100, y = -100}
@@ -397,7 +398,7 @@ function Table:update(dt)
     Scenes.go("giroEnd", {run = self.run, breakdown = self.flow.lastBreakdown})
   elseif self.flow.finished == "gameOver" then
     self.flow.finished = "handled"
-    Scenes.go("title")
+    Scenes.go("gameOver", {run = self.run})
   end
 end
 
@@ -874,7 +875,8 @@ function Table:press(x, y)
 end
 
 function Table:openPause()
-  Scenes.push("pause", {onAbandon = function() Scenes.go("title") end})
+  -- abbandonare conta come fine partita: il record si aggiorna
+  Scenes.push("pause", {onAbandon = function() Scenes.go("gameOver", {run = self.run, abandoned = true}) end})
 end
 
 function Table:key(k)

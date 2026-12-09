@@ -81,6 +81,7 @@ end
 
 function Run:startGiro()
   self.giro = self.giro + 1
+  self.shop = nil     -- il negozio si chiude quando parte il giro
   self.manoIndex = 0
   self.hitsThisGiro = 0
   self.boss = nil

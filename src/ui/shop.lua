@@ -197,7 +197,7 @@ function ShopUI:sell(i)
 end
 
 function ShopUI:nextGiro()
-  self.run.shop = nil
+  -- il negozio resta in piedi durante la tendina; lo chiude Run:startGiro
   Scenes.go("table", {run = self.run})
 end
 
@@ -441,7 +441,7 @@ end
 
 function ShopUI:key(k)
   if k == "escape" then
-    Scenes.push("pause", {onAbandon = function() Scenes.go("title") end})
+    Scenes.push("pause", {onAbandon = function() Scenes.go("gameOver", {run = self.run, abandoned = true}) end})
   elseif k == "return" then
     self:nextGiro()
   end

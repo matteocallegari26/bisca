@@ -93,6 +93,7 @@ function love.load(argv)
   G.scenes.register("table", require("src.ui.table.table"))
   G.scenes.register("giroEnd", require("src.ui.giro_end"))
   G.scenes.register("shop", require("src.ui.shop"))
+  G.scenes.register("gameOver", require("src.ui.gameover"))
 
   if mode == "screenshot" then
     G.tour = require("src.debug.tour")
