@@ -4,6 +4,7 @@
 local P = require("src.gfx.palette")
 local W = require("src.ui.widgets")
 local Scenes = require("src.ui.scenes")
+local I18n = require("src.i18n")
 local Fmt = require("src.core.fmt")
 local Record = require("src.core.record")
 local Save = require("src.save")
@@ -40,9 +41,9 @@ function GameOver:enter(params)
   tween(self.score, dur, {v = run.score or 0}, "quadOut", function() self:countDone() end)
   Sfx.play(self.abandoned and "click" or "life")
   self.buttons = {
-    W.button{x = PX + 14, y = PY + PH - 26, w = 90, h = 18, label = "Ancora", style = "primary", visible = false,
+    W.button{x = PX + 14, y = PY + PH - 26, w = 90, h = 18, tkey = "gameOver.again", style = "primary", visible = false,
       onClick = function() if G.startGame then G.startGame(false) end end},
-    W.button{x = PX + PW - 104, y = PY + PH - 26, w = 90, h = 18, label = "Menu", style = "secondary", visible = false,
+    W.button{x = PX + PW - 104, y = PY + PH - 26, w = 90, h = 18, tkey = "gameOver.menu", style = "secondary", visible = false,
       onClick = function() Scenes.go("title") end},
   }
 end
@@ -83,7 +84,7 @@ function GameOver:draw()
   local F, S, run = G.fonts, G.sprites, self.run
   local lg = love.graphics
   W.panel(PX, PY, PW, PH, "dark")
-  local title = self.abandoned and "PARTITA ABBANDONATA" or "FINE PARTITA"
+  local title = I18n.t(self.abandoned and "gameOver.abandoned" or "gameOver.title")
   local wave = math.sin(self.t * 2) * 1.5
   W.text(title, PX + PW / 2, PY + 10 + wave, {font = F.big, color = self.abandoned and P.cream or P.red, align = "center"})
   -- cuori vuoti
@@ -92,7 +93,7 @@ function GameOver:draw()
     lg.draw(S.heartEmpty, PX + PW / 2 - 27 + (i - 1) * 11, PY + 28)
   end
   lg.setColor(1, 1, 1, 1)
-  W.text("PUNTI", PX + PW / 2, PY + 44, {font = F.small, color = P.textDim, align = "center"})
+  W.text(I18n.t("gameOver.score"), PX + PW / 2, PY + 44, {font = F.small, color = P.textDim, align = "center"})
   lg.push()
   lg.translate(PX + PW / 2, PY + 66)
   local k = self.score.done and 2 or 1.8
@@ -107,19 +108,19 @@ function GameOver:draw()
     lg.translate(PX + PW / 2, PY + 92); lg.scale(b, b); lg.rotate(math.sin(self.t * 3) * 0.04)
     lg.setColor(P.ink); W.roundRect(-58, -9, 116, 18)
     lg.setColor(P.mult); lg.rectangle("fill", -57, -8, 114, 16)
-    W.text("NUOVO RECORD!", 0, W.textY(F.big, -8, 16), {font = F.big, color = blink, align = "center"})
+    W.text(I18n.t("gameOver.newRecord"), 0, W.textY(F.big, -8, 16), {font = F.big, color = blink, align = "center"})
     lg.pop()
   elseif self.score.done then
-    W.text("Record: " .. Fmt.int(self.record.bestScore), PX + PW / 2, PY + 88,
+    W.text(I18n.t("gameOver.record", {n = Fmt.int(self.record.bestScore)}), PX + PW / 2, PY + 88,
       {font = F.small, color = P.textDim, align = "center"})
   end
   -- giro, sorsi, seme
   local a = math.min(1, self.rows.pop)
   if a > 0.01 then
     local rows = {
-      {"Giro raggiunto", Fmt.int(run.giro)},
-      {"Sorsi totali", Fmt.int(run.sorsi)},
-      {"Seme", tostring(run.seed)},
+      {I18n.t("gameOver.giro"), Fmt.int(run.giro)},
+      {I18n.t("gameOver.sorsi"), Fmt.int(run.sorsi)},
+      {I18n.t("gameOver.seed"), tostring(run.seed)},
     }
     for i, r in ipairs(rows) do
       local y = PY + 110 + (i - 1) * 14 + (1 - a) * 6

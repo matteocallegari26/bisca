@@ -8,6 +8,8 @@ local Fmt = require("src.core.fmt")
 local Config = require("src.core.config")
 local Jokers = require("src.core.jokers")
 local JokerInfo = require("src.ui.joker_info")
+local I18n = require("src.i18n")
+local Bosses = require("src.core.bosses")
 local Run = require("src.core.run")
 local Save = require("src.save")
 local Sfx = require("src.audio.sfx")
@@ -18,7 +20,7 @@ local ShopUI = {}
 local OFFER_X = {188, 268, 348}
 local OFFER_Y = 90
 local CARD_S = 1.5            -- i jolly (30×42) nel negozio sono più grandi
-local SELL_W = 54
+local SELL_W = 60
 
 local function snap(v) return math.floor(v * 2 + 0.5) / 2 end
 local function clamp01(v) return math.max(0, math.min(1, v)) end
@@ -85,14 +87,14 @@ end
 function ShopUI:buildButtons()
   self.buyButtons = {}
   for i = 1, Config.shopOffers do
-    self.buyButtons[i] = W.button{x = OFFER_X[i] - 24, y = 148, w = 48, h = 14, label = "Compra", style = "primary",
+    self.buyButtons[i] = W.button{x = OFFER_X[i] - 24, y = 148, w = 48, h = 14, label = "", style = "primary",
       onClick = function() self:buy(i) end}
   end
   self.lifeButton = W.button{x = 150, y = 176, w = 88, h = 16, label = "", style = "secondary",
     onClick = function() self:buyLife() end}
   self.rerollButton = W.button{x = 246, y = 176, w = 88, h = 16, label = "", style = "secondary",
     onClick = function() self:reroll() end}
-  self.nextButton = W.button{x = 204, y = 240, w = 128, h = 18, label = "Prossimo giro", style = "primary",
+  self.nextButton = W.button{x = 204, y = 240, w = 128, h = 18, tkey = "shop.next", style = "primary",
     onClick = function() self:nextGiro() end}
   self.sellButton = W.button{x = 0, y = 0, w = SELL_W, h = 14, label = "", style = "danger", visible = false,
     onClick = function() if self.sellIndex then self:sell(self.sellIndex) end end}
@@ -107,18 +109,18 @@ function ShopUI:refresh()
     local id = shop.offers[i]
     b.visible = id and true or false
     b.enabled = id and not full and run.coins >= Run.jokerPrice(id) and not self.flying and self.offerVis[i].ready
-    b.label = (id and full) and "Pieno" or "Compra"
+    b.label = I18n.t((id and full) and "shop.full" or "shop.buy")
   end
-  self.lifeButton.label = "+1 vita (¤" .. shop.lifePrice .. ")"
+  self.lifeButton.label = I18n.t("shop.life", {price = shop.lifePrice})
   self.lifeButton.enabled = run.coins >= shop.lifePrice and run.lives < Config.maxLives
-  self.rerollButton.label = "Rimescola (¤" .. shop.rerollCost .. ")"
+  self.rerollButton.label = I18n.t("shop.reroll", {price = shop.rerollCost})
   self.rerollButton.enabled = run.coins >= shop.rerollCost
   local si = self.sellIndex
   self.sellButton.visible = si ~= nil and run.jokers[si] ~= nil and not self.drag
   if self.sellButton.visible then
     local s = Layout.jokerSlot(si)
     self.sellButton.x, self.sellButton.y = s.x - 15 - SELL_W, s.y - 7
-    self.sellButton.label = "Vendi (¤" .. run:sellPrice(si) .. ")"
+    self.sellButton.label = I18n.t("shop.sell", {price = run:sellPrice(si)})
   end
 end
 
@@ -305,7 +307,7 @@ function ShopUI:drawInfo()
   local F, S, run = G.fonts, G.sprites, self.run
   local lg = love.graphics
   W.panel(4, 4, 96, 262, "dark")
-  W.text("MONETE", 12, 12, {font = F.small, color = P.textDim})
+  W.text(I18n.t("shop.coins"), 12, 12, {font = F.small, color = P.textDim})
   local k = 1 + self.coinPulse.v * 0.3
   lg.push()
   lg.translate(14, 30); lg.scale(k, k)
@@ -313,21 +315,21 @@ function ShopUI:drawInfo()
   lg.draw(S.coin, -2, -4)
   W.text(Fmt.int(run.coins), 14, -9, {font = F.big, color = P.gold})
   lg.pop()
-  W.text("VITE", 12, 48, {font = F.small, color = P.textDim})
+  W.text(I18n.t("shop.lives"), 12, 48, {font = F.small, color = P.textDim})
   local slots = math.max(5, run.lives)
   for i = 1, slots do
     local col, row = (i - 1) % 5, math.floor((i - 1) / 5)
     lg.draw(i <= run.lives and S.heart or S.heartEmpty, 12 + col * 11, 58 + row * 10)
   end
   local y = 58 + math.ceil(slots / 5) * 10 + 8
-  W.text("PUNTI", 12, y, {font = F.small, color = P.textDim})
+  W.text(I18n.t("shop.score"), 12, y, {font = F.small, color = P.textDim})
   W.text(Fmt.int(run.score), 92, y + 10, {font = F.big, color = P.gold, align = "right"})
   y = y + 30
-  W.text("GIRO", 12, y, {font = F.small, color = P.textDim})
+  W.text(I18n.t("shop.giro"), 12, y, {font = F.small, color = P.textDim})
   W.text(tostring(run.giro), 92, y, {font = F.small, color = P.white, align = "right"})
-  W.text("BOT", 12, y + 11, {font = F.small, color = P.textDim})
+  W.text(I18n.t("shop.bots"), 12, y + 11, {font = F.small, color = P.textDim})
   W.text(tostring(run.nBots), 92, y + 11, {font = F.small, color = P.white, align = "right"})
-  W.text("JOLLY", 12, y + 22, {font = F.small, color = P.textDim})
+  W.text(I18n.t("shop.jokers"), 12, y + 22, {font = F.small, color = P.textDim})
   W.text(#run.jokers .. "/" .. Config.maxJokers, 92, y + 22, {font = F.small, color = P.white, align = "right"})
 end
 
@@ -353,13 +355,13 @@ function ShopUI:drawOffers()
         W.text(price, x, math.floor(y - 44), {font = F.small, color = P.ink, align = "center", shadow = false})
         drawJokerImg(id, x, y, CARD_S * (1 + v.hk * 0.05), math.sin(self.t * 1.1 + i) * 0.02 + v.hk * 0.03)
         lg.pop()
-        W.text(def.name, x, 125, {font = F.small, color = P.cream, align = "center", alpha = clamp01(pop)})
-        W.text(def.rarity, x, 135, {font = F.small, color = rc.light or rc.main, align = "center", alpha = clamp01(pop)})
+        W.text(Jokers.name(id), x, 125, {font = F.small, color = P.cream, align = "center", alpha = clamp01(pop)})
+        W.text(Jokers.rarityName(id), x, 135, {font = F.small, color = rc.light or rc.main, align = "center", alpha = clamp01(pop)})
       end
     elseif not id then
       lg.setColor(1, 1, 1, 0.07)
       W.roundRect(x - 22, OFFER_Y - 31, 45, 63)
-      W.text("Esaurito", x, OFFER_Y - 3, {font = F.small, color = P.textDim, align = "center"})
+      W.text(I18n.t("shop.soldOut"), x, OFFER_Y - 3, {font = F.small, color = P.textDim, align = "center"})
     end
   end
 end
@@ -401,7 +403,7 @@ function ShopUI:drawBossNotice()
   if not b then return end
   local F = G.fonts
   local x, y, w = 110, 200, 316
-  local text = "Prossimo giro: BOSS — " .. b.name .. ": " .. b.desc
+  local text = I18n.t("shop.nextBoss", {name = Bosses.name(b.id), desc = Bosses.desc(b.id)})
   local _, lines = F.small:getWrap(text, w - 12)
   local h = #lines * (F.small:getHeight() + 1) + 8
   W.panel(x, y, w, h, "boss")
@@ -416,8 +418,7 @@ function ShopUI:drawTooltip()
     if v.hover then id = self.run.shop.offers[i] end
   end
   if id then
-    local def = Jokers.byId[id]
-    W.tooltip(def.name .. "\n" .. def.desc, mx, my, {width = 130})
+    W.tooltip(Jokers.name(id) .. "\n" .. Jokers.desc(id), mx, my, {width = 130})
     return
   end
   -- jolly posseduto: anche il contatore (nel negozio nessun boss è attivo)
@@ -429,8 +430,8 @@ function ShopUI:draw()
   local F = G.fonts
   self:drawInfo()
   local wave = math.sin(self.t * 2) * 1.5
-  W.text("NEGOZIO", 268, 10 + wave, {font = F.big, color = P.gold, align = "center"})
-  W.text("Giro " .. self.run.giro .. " completato", 268, 26, {font = F.small, color = P.textDim, align = "center"})
+  W.text(I18n.t("shop.title"), 268, 10 + wave, {font = F.big, color = P.gold, align = "center"})
+  W.text(I18n.t("shop.subtitle", {n = self.run.giro}), 268, 26, {font = F.small, color = P.textDim, align = "center"})
   self:drawOffers()
   self:drawBossNotice()
   self:drawColumn()

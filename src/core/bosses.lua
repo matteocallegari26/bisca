@@ -1,34 +1,32 @@
 -- Boss: una regola speciale per tutto il giro (spec sezione 10).
+local I18n = require("src.i18n")
+
 local Bosses = {}
 
 Bosses.defs = {
-  {id = "rovescio", name = "Il Rovescio",
-   desc = "Ordine dei semi invertito: Bastoni il più alto, Denari il più basso",
+  {id = "rovescio",
    rules = {reversedSuits = true}},
-  {id = "notaio", name = "Il Notaio",
-   desc = "Sei sempre il mazziere e prevedi per ultimo: la somma delle previsioni non può essere uguale alle carte in mano",
+  {id = "notaio",
    rules = {notaio = true}},
-  {id = "nebbia", name = "La Nebbia",
-   desc = "Le previsioni dei bot sono nascoste fino alla fine della mano",
+  {id = "nebbia",
    rules = {hidePredictions = true}},
-  {id = "buio", name = "Il Buio",
-   desc = "Fai la previsione prima di vedere le tue carte",
+  {id = "buio",
    rules = {blindPredict = true}},
-  {id = "ladro", name = "Il Ladro",
-   desc = "Il jolly più a sinistra è disattivato",
+  {id = "ladro",
    rules = {disableLeftJoker = true}},
-  {id = "tiranno", name = "Il Tiranno",
-   desc = "Le figure catturate valgono 0 fiches",
+  {id = "tiranno",
    rules = {figuresZero = true}},
-  {id = "strozzino", name = "Lo Strozzino",
-   desc = "Ogni previsione sbagliata costa anche 3 monete",
+  {id = "strozzino",
    rules = {missCoinPenalty = 3}},
-  {id = "fretta", name = "La Fretta",
-   desc = "8 secondi per ogni previsione e giocata, poi si sceglie a caso",
+  {id = "fretta",
    rules = {timer = 8}},
 }
 
 Bosses.byId = {}
 for _, b in ipairs(Bosses.defs) do Bosses.byId[b.id] = b end
+
+-- Nome e regola nella lingua scelta (src/lang).
+function Bosses.name(id) return I18n.t("boss." .. id .. ".name") end
+function Bosses.desc(id) return I18n.t("boss." .. id .. ".desc") end
 
 return Bosses

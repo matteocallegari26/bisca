@@ -11,6 +11,8 @@ local Font = {}
 
 Font.CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
   .. "àèéìòùÀÈÉÌÒÙ +-×¤?!.,:;/%♥'\"()=<>✓✗…—"
+  -- francese, spagnolo e tedesco
+  .. "áâäçêëíîïñóôöúûüÿßÁÂÄÇÊËÍÎÏÑÓÔÖÚÛÜ¡¿±"
 
 -- Caratteri UTF-8 di una stringa, in ordine.
 function Font.chars(s)
@@ -39,14 +41,36 @@ local function place(rows, top, h)
   return out
 end
 
--- Due righe di accento grave o acuto, larghe w.
-local function accentRows(kind, w)
-  local c = math.max(0, math.floor((w - 2) / 2))
-  local a, b = c, c + 1
-  if kind == "acute" then a, b = c + 1, c end
+-- Accendi il pixel i (contato da 0) della riga r.
+local function put(r, i) return r:sub(1, i) .. "#" .. r:sub(i + 2) end
+
+-- Due righe di accento larghe w: grave, acuto, circonflesso, dieresi, tilde.
+-- upper: la dieresi delle maiuscole del font piccolo sta nella prima riga,
+-- staccata dalla lettera.
+local function accentRows(kind, w, upper)
   local r1, r2 = blank(w), blank(w)
-  r1 = r1:sub(1, a) .. "#" .. r1:sub(a + 2)
-  r2 = r2:sub(1, b) .. "#" .. r2:sub(b + 2)
+  if kind == "grave" or kind == "acute" then
+    local c = math.max(0, math.floor((w - 2) / 2))
+    local a, b = c, c + 1
+    if kind == "acute" then a, b = c + 1, c end
+    return put(r1, a), put(r2, b)
+  elseif kind == "circ" then
+    if w % 2 == 1 then
+      local m = (w - 1) / 2
+      return put(r1, m), put(put(r2, m - 1), m + 1)
+    end
+    local m = w / 2
+    return put(put(r1, m - 1), m), put(put(r2, m - 2), m + 1)
+  elseif kind == "diaer" then
+    local a, b
+    if w % 2 == 1 then a, b = (w - 1) / 2 - 1, (w - 1) / 2 + 1 else a, b = w / 2 - 2, w / 2 + 1 end
+    local row = put(put(blank(w), math.max(0, a)), b)
+    if upper then return row, r2 end
+    return r1, row
+  elseif kind == "tilde" then
+    if w >= 5 then return ".##.#" .. blank(w - 5), "#..#." .. blank(w - 5) end
+    return ".#.#", "#.#."
+  end
   return r1, r2
 end
 
@@ -55,6 +79,14 @@ local ACCENTED = {
   ["ì"] = {"i", "grave"}, ["ò"] = {"o", "grave"}, ["ù"] = {"u", "grave"},
   ["À"] = {"A", "grave"}, ["È"] = {"E", "grave"}, ["É"] = {"E", "acute"},
   ["Ì"] = {"I", "grave"}, ["Ò"] = {"O", "grave"}, ["Ù"] = {"U", "grave"},
+  ["á"] = {"a", "acute"}, ["í"] = {"i", "acute"}, ["ó"] = {"o", "acute"}, ["ú"] = {"u", "acute"},
+  ["Á"] = {"A", "acute"}, ["Í"] = {"I", "acute"}, ["Ó"] = {"O", "acute"}, ["Ú"] = {"U", "acute"},
+  ["â"] = {"a", "circ"}, ["ê"] = {"e", "circ"}, ["î"] = {"i", "circ"}, ["ô"] = {"o", "circ"}, ["û"] = {"u", "circ"},
+  ["Â"] = {"A", "circ"}, ["Ê"] = {"E", "circ"}, ["Î"] = {"I", "circ"}, ["Ô"] = {"O", "circ"}, ["Û"] = {"U", "circ"},
+  ["ä"] = {"a", "diaer"}, ["ë"] = {"e", "diaer"}, ["ï"] = {"i", "diaer"}, ["ö"] = {"o", "diaer"},
+  ["ü"] = {"u", "diaer"}, ["ÿ"] = {"y", "diaer"},
+  ["Ä"] = {"A", "diaer"}, ["Ë"] = {"E", "diaer"}, ["Ï"] = {"I", "diaer"}, ["Ö"] = {"O", "diaer"}, ["Ü"] = {"U", "diaer"},
+  ["ñ"] = {"n", "tilde"}, ["Ñ"] = {"N", "tilde"},
 }
 
 ---------------------------------------------------------------- SMALL
@@ -100,6 +132,9 @@ local S_SYM = {
   ["✗"] = "#...# .#.#. ..#.. .#.#. #...#",
   ["…"] = "..... ..... ..... ..... #.#.#",
   ["—"] = "..... ..... ##### ..... .....",
+  ["¡"] = "# . # # #",                 ["¿"] = "..#. .... .##. #... .###",
+  ["±"] = ".#. ### .#. ... ###",
+  ["Ç"] = ".### #... #... #... .### .#..",
 }
 
 -- Minuscole: 6 righe (riga 3 ascendenti, 4-7 occhio, 8 discendenti).
@@ -117,6 +152,8 @@ local S_LOWER = {
   v = "... #.# #.# #.# .#. ...",        w = "..... #...# #.#.# #.#.# .#.#. .....",
   x = ".... #..# .##. .##. #..# ....",  y = ".... #..# #..# .### ...# .##.",
   z = ".... #### ..#. .#.. #### ....",
+  ["ç"] = "... .## #.. #.. .## .#.",
+  ["ß"] = ".##. #..# #.#. #..# #.## #...",
 }
 
 -- i e j hanno il puntino nella riga 2 (8 righe complete).
@@ -124,6 +161,9 @@ local S_FULL = {
   i = ". # . # # # # .",
   j = ".. .# .. .# .# .# .# #.",
   ["ì"] = "#. .# .. .# .# .# .# ..",
+  ["í"] = ".# #. .. #. #. #. #. ..",
+  ["î"] = ".#. #.# ... .#. .#. .#. .#. ...",
+  ["ï"] = "... #.# ... .#. .#. .#. .#. ...",
 }
 
 local function buildSmall()
@@ -138,7 +178,7 @@ local function buildSmall()
       local base, kind = info[1], info[2]
       local rows = {}
       for i, r in ipairs(g[base]) do rows[i] = r end
-      rows[1], rows[2] = accentRows(kind, #rows[1])
+      rows[1], rows[2] = accentRows(kind, #rows[1], base:match("%u") ~= nil)
       g[ch] = rows
     end
   end
@@ -212,6 +252,11 @@ local B_SYM = {
   ["✗"] = "...... ##..## .####. ..##.. .####. ##..## ......",
   ["…"] = "..... ..... ..... ..... ..... ..... #.#.#",
   ["—"] = "...... ...... ...... ###### ...... ...... ......",
+  ["¡"] = "## .. ## ## ## ## ##",
+  ["¿"] = "..#.. ..... ..#.. .#... #.... #...# .###.",
+  ["±"] = "..#.. ..#.. ##### ..#.. ..#.. ..... #####",
+  ["Ç"] = ".###. #...# #.... #.... #...# .###. ..#..",
+  ["ß"] = ".###. #...# #..#. #.##. #...# #...# #.##.",
 }
 
 local function buildBig()
@@ -229,6 +274,8 @@ local function buildBig()
     rows[1], rows[2] = accentRows(kind, #rows[1])
     g[ch] = rows
   end
+  -- le minuscole speciali usano la stessa forma delle maiuscole
+  g["ç"] = g["Ç"]
   return {h = h, top = 3, capH = 7, glyphs = g}
 end
 
@@ -241,6 +288,17 @@ function Font.missing(data)
     if not data.glyphs[ch] then out[#out + 1] = ch end
   end
   return out
+end
+
+-- Larghezza in pixel di s scritto con il font (1 px tra le lettere, come
+-- newImageFont): permette di misurare i testi anche senza grafica.
+function Font.width(data, s)
+  local w, n = 0, 0
+  for _, ch in ipairs(Font.chars(s)) do
+    local g = data.glyphs[ch]
+    if g then w = w + #g[1]; n = n + 1 end
+  end
+  return n > 0 and w + n - 1 or 0
 end
 
 -- Corpo del glifo (senza righe di accento/discendente): utile per disegnare

@@ -6,6 +6,8 @@ local Save = require("src.save")
 local Run = require("src.core.run")
 local Record = require("src.core.record")
 local Fmt = require("src.core.fmt")
+local I18n = require("src.i18n")
+local Language = require("src.ui.language")
 
 local Title = {}
 
@@ -38,33 +40,37 @@ function Title:enter()
   self.canContinue = Title.hasSavedRun()
   local function newGame() if G.startGame then G.startGame(false) end end
   local bx, bw, bh, y = 190, 100, 16, 104
-  local function add(label, style, fn, visible)
-    local b = W.button{x = bx, y = y, w = bw, h = bh, label = label, style = style, onClick = fn, visible = visible}
+  local function add(tkey, style, fn, visible)
+    local b = W.button{x = bx, y = y, w = bw, h = bh, tkey = tkey, style = style, onClick = fn, visible = visible}
     if visible ~= false then y = y + 20 end
     return b
   end
   self.buttons = {
     -- con una partita salvata, Gioca chiede conferma prima di cancellarla
-    add("Gioca", "primary", function()
+    add("title.play", "primary", function()
       if self.canContinue then self.confirmNew = true else newGame() end
     end),
-    add("Continua", "secondary", function()
+    add("title.continue", "secondary", function()
       -- se il salvataggio non regge, Continua sparisce
       if G.startGame and G.startGame(true) == false then self:enter() end
     end, self.canContinue),
-    add("Regole", "secondary", function() Scenes.push("rules") end),
-    add("Opzioni", "secondary", function() Scenes.push("options") end),
-    add("Record", "secondary", function() self:openRecord() end),
-    add("Esci", "danger", function() love.event.quit() end),
+    add("common.rules", "secondary", function() Scenes.push("rules") end),
+    add("common.options", "secondary", function() Scenes.push("options") end),
+    add("title.record", "secondary", function() self:openRecord() end),
+    add("title.quit", "danger", function() love.event.quit() end),
   }
+  -- in basso a destra: bandiera e sigla della lingua, apre la scelta
+  self.langButton = W.button{x = 436, y = 250, w = 38, h = 14, style = "ghost",
+    labelFn = function() return "    " .. I18n.current:upper() end,
+    onClick = function() Scenes.push("language") end}
   self.recordButtons = {
-    W.button{x = 205, y = 192, w = 70, h = 14, label = "Chiudi", style = "secondary",
+    W.button{x = 205, y = 192, w = 70, h = 14, tkey = "title.close", style = "secondary",
              onClick = function() self.showRecord = false end},
   }
   self.confirmButtons = {
-    W.button{x = 150, y = 150, w = 86, h = 16, label = "Sì, nuova partita", style = "danger",
+    W.button{x = 146, y = 150, w = 90, h = 16, tkey = "title.newGameYes", style = "danger",
              onClick = function() self.confirmNew = false; newGame() end},
-    W.button{x = 244, y = 150, w = 86, h = 16, label = "No", style = "secondary",
+    W.button{x = 244, y = 150, w = 90, h = 16, tkey = "common.no", style = "secondary",
              onClick = function() self.confirmNew = false end},
   }
 end
@@ -73,7 +79,10 @@ end
 function Title:activeButtons()
   if self.confirmNew then return self.confirmButtons end
   if self.showRecord then return self.recordButtons end
-  return self.buttons
+  local list = {}
+  for i, b in ipairs(self.buttons) do list[i] = b end
+  list[#list + 1] = self.langButton
+  return list
 end
 
 function Title:openRecord()
@@ -150,7 +159,7 @@ function Title:draw(isTop)
   lg.setColor(1, 1, 1, 1)
   self:drawLogo()
   local lh = S.logoLetters[1]:getHeight()
-  W.text("previsioni, prese e sorsi", 240, 27 + lh, {font = F.small, color = P.cream, align = "center",
+  W.text(I18n.t("title.tagline"), 240, 27 + lh, {font = F.small, color = P.cream, align = "center",
     alpha = intro(self.t, 0.7, 0.4)})
   local n = 0
   for _, b in ipairs(self.buttons) do
@@ -165,17 +174,27 @@ function Title:draw(isTop)
       end
     end
   end
-  W.text("v1.0", 474, 258, {font = F.small, color = P.textDim, align = "right"})
+  W.text("v1.0", 6, 258, {font = F.small, color = P.textDim})
+  -- lingua: compare con i pulsanti
+  local lb = self.langButton
+  local kl = intro(self.t, 0.9, 0.3)
+  if kl > 0 then
+    lg.push()
+    lg.translate(lb.x + lb.w / 2, lb.y + lb.h / 2); lg.scale(kl, kl); lg.translate(-lb.x - lb.w / 2, -lb.y - lb.h / 2)
+    W.drawButton(lb)
+    Language.drawFlag(I18n.current, lb.x + 5, Language.buttonY(lb) + 3, 12, 8)
+    lg.pop()
+  end
   if self.showRecord then
     W.dim(0.6)
     W.panel(140, 62, 200, 152, "gold")
-    W.text("RECORD", 240, 70, {font = F.big, color = P.gold, align = "center"})
+    W.text(I18n.t("title.recordTitle"), 240, 70, {font = F.big, color = P.gold, align = "center"})
     local rec = self.record or Record.default()
     local rows = {
-      {"Punteggio migliore", Fmt.int(rec.bestScore)},
-      {"Giro più lontano", Fmt.int(rec.bestGiro)},
-      {"Partite giocate", Fmt.int(rec.runs)},
-      {"Sorsi totali", Fmt.int(rec.sorsi)},
+      {I18n.t("title.bestScore"), Fmt.int(rec.bestScore)},
+      {I18n.t("title.bestGiro"), Fmt.int(rec.bestGiro)},
+      {I18n.t("title.runs"), Fmt.int(rec.runs)},
+      {I18n.t("title.sorsi"), Fmt.int(rec.sorsi)},
     }
     for i, r in ipairs(rows) do
       local y = 96 + (i - 1) * 22
@@ -187,8 +206,8 @@ function Title:draw(isTop)
   if self.confirmNew then
     W.dim(0.6)
     W.panel(140, 100, 200, 76, "boss")
-    W.text("Iniziare una nuova partita?", 240, 110, {font = F.small, color = P.white, align = "center"})
-    W.text("La partita salvata andrà persa.", 240, 124, {font = F.small, color = P.textDim, align = "center"})
+    W.text(I18n.t("title.newGameQ"), 240, 110, {font = F.small, color = P.white, align = "center"})
+    W.text(I18n.t("title.newGameLost"), 240, 124, {font = F.small, color = P.textDim, align = "center"})
     W.drawButtons(self.confirmButtons)
   end
 end

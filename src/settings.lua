@@ -1,5 +1,6 @@
 -- Opzioni del giocatore, salvate su disco.
 local Save = require("src.save")
+local I18n = require("src.i18n")
 
 local Settings = {}
 
@@ -10,6 +11,8 @@ local valid = {
   volume = function(v) return type(v) == "number" and v >= 0 and v <= 1 end,
   crt = function(v) return v == "spento" or v == "leggero" or v == "pieno" end,
   fullscreen = function(v) return type(v) == "boolean" end,
+  -- nessuna lingua salvata = primo avvio: il gioco la chiede
+  lang = function(v) return I18n.valid(v) end,
 }
 
 Settings.values = {}

@@ -4,6 +4,7 @@ local P = require("src.gfx.palette")
 local W = require("src.ui.widgets")
 local Layout = require("src.ui.table.layout")
 local Fmt = require("src.core.fmt")
+local I18n = require("src.i18n")
 local Config = require("src.core.config")
 local Sfx = require("src.audio.sfx")
 local Ease = require("src.gfx.tween").ease
@@ -21,7 +22,7 @@ local num = Fmt.num
 local function effectText(eff)
   local parts, col = {}, CHIPS_LIGHT
   if eff.fiches then parts[#parts + 1] = "+" .. num(eff.fiches) end
-  if eff.molt then parts[#parts + 1] = "+" .. num(eff.molt) .. " MOLT"; col = P.mult end
+  if eff.molt then parts[#parts + 1] = I18n.t("effect.molt", {n = num(eff.molt)}); col = P.mult end
   if eff.xmolt then parts[#parts + 1] = "×" .. num(eff.xmolt); col = P.mult end
   return table.concat(parts, " "), col
 end
@@ -105,7 +106,7 @@ function Table:on_manoEnd(ev, done)
   for _, r in ipairs(rows) do
     if r.player ~= 1 and not r.ok and fx() then
       local s = seats[r.player]
-      fx():popText("+" .. math.abs(r.pred - r.tricks) .. " sorsi", s.x, s.y - 18, P.pinkLight, {big = false, dur = 1.3 / spd})
+      fx():popText(I18n.t("endMano.sips", {n = math.abs(r.pred - r.tricks)}), s.x, s.y - 18, P.pinkLight, {big = false, dur = 1.3 / spd})
     end
   end
   self:after(1.2 / spd, function()
@@ -225,7 +226,7 @@ function Table:on_miss(ev, done)
   local spd = self:speed()
   local lost = ev.livesLost or 0
   if ev.cancelled then
-    if fx() then fx():popText("Salvato!", 268, 112, P.green, {dur = 1}) end
+    if fx() then fx():popText(I18n.t("endMano.saved"), 268, 112, P.green, {dur = 1}) end
     Sfx.play("joker")
     self:after(0.9 / spd, done)
     return
@@ -247,7 +248,7 @@ function Table:on_miss(ev, done)
   self:after(lost * gap + 0.05 / spd, function()
     self.shown.sorsi = self.shown.sorsi + lost
     if fx() then
-      fx():popText("+" .. lost .. " SORSI", 268, 116, P.red, {dur = 1.3})
+      fx():popText(I18n.t("endMano.sipsBig", {n = lost}), 268, 116, P.red, {dur = 1.3})
       fx():shake(3.5, 0.35)
     end
     if (ev.coinsLost or 0) > 0 then
@@ -325,10 +326,10 @@ function Table:drawSummary()
   lg.push()
   lg.translate(268, 112); lg.scale(sm.pop, sm.pop); lg.translate(-268, -112)
   W.panel(x, y, w, h, "dark")
-  W.text("FINE MANO", 268, y + 4, {font = F.small, color = P.gold, align = "center"})
+  W.text(I18n.t("endMano.title"), 268, y + 4, {font = F.small, color = P.gold, align = "center"})
   local cx = {x + 8, x + 100, x + 130, x + 156}
-  W.text("PREV", cx[2], y + 13, {font = F.small, color = P.textDim, align = "center"})
-  W.text("PRESE", cx[3], y + 13, {font = F.small, color = P.textDim, align = "center"})
+  W.text(I18n.t("table.pred"), cx[2], y + 13, {font = F.small, color = P.textDim, align = "center"})
+  W.text(I18n.t("table.tricks"), cx[3], y + 13, {font = F.small, color = P.textDim, align = "center"})
   for i, r in ipairs(rows) do
     local ry = y + 22 + (i - 1) * rh
     if r.player == 1 then

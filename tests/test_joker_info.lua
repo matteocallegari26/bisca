@@ -8,7 +8,7 @@ T.it("nome, effetto e contatore della Serie e del Collezionista", function()
   local coll = Jokers.newInstance("collezionista"); coll.state.bonus = 12
   r.jokers = {serie, coll}
   local a = JokerInfo.text(serie, 1, r)
-  T.ok(has(a, "La Serie")); T.ok(has(a, Jokers.byId.serie.desc)); T.ok(has(a, "Serie attuale: 3"))
+  T.ok(has(a, "La Serie")); T.ok(has(a, Jokers.desc("serie"))); T.ok(has(a, "Serie attuale: 3"))
   T.ok(has(JokerInfo.text(coll, 2, r), "Totale: +12 fiches"))
   T.ok(has(JokerInfo.text(Jokers.newInstance("avido"), 1, r), "L'Avido"))
 end)

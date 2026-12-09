@@ -2,6 +2,7 @@
 local P = require("src.gfx.palette")
 local Font = require("src.gfx.font")
 local Sfx = require("src.audio.sfx")
+local I18n = require("src.i18n")
 
 local Widgets = {}
 
@@ -91,11 +92,21 @@ end
 
 ---------------------------------------------------------------- pulsanti
 
+-- Il testo di un pulsante può essere fisso (label), una chiave da tradurre
+-- (tkey, con tvars) o una funzione (labelFn): gli ultimi due seguono la
+-- lingua anche se cambia mentre il pulsante esiste già.
 function Widgets.button(o)
   local b = {x = o.x, y = o.y, w = o.w, h = o.h, label = o.label, onClick = o.onClick,
+             tkey = o.tkey, tvars = o.tvars, labelFn = o.labelFn,
              enabled = o.enabled ~= false, visible = o.visible ~= false, style = o.style or "primary",
              font = o.font, hover = false, press = 0, key = o.key}
   return b
+end
+
+function Widgets.label(b)
+  if b.labelFn then return b.labelFn() end
+  if b.tkey then return I18n.t(b.tkey, b.tvars) end
+  return b.label or ""
 end
 
 function Widgets.hit(b, x, y)
@@ -157,8 +168,14 @@ function Widgets.drawButton(b)
   local f = fonts()
   local font = b.font or (f and f.small) or lg.getFont()
   local tc = on and style.text or P.textDim
-  Widgets.text(b.label, x + math.floor(w / 2), Widgets.textY(font, y, h),
+  local label = Widgets.label(b)
+  Widgets.text(label, x + math.floor(w / 2), Widgets.textY(font, y, h),
     {font = font, color = tc, align = "center", shadow = (tc ~= P.ink)})
+  -- nel giro di screenshot si annotano i testi che escono dal pulsante
+  if G and G.mode == "screenshot" and font:getWidth(label) > w - 4 then
+    G.overflow = G.overflow or {}
+    G.overflow[label] = true
+  end
 end
 
 function Widgets.drawButtons(list)

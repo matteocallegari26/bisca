@@ -88,6 +88,9 @@ function love.load(argv)
   G.mode = mode
   G.settings = require("src.settings")
   G.settings.load()
+  local I18n = require("src.i18n")
+  -- il giro di screenshot usa la lingua chiesta (italiano di partenza), il gioco quella salvata
+  if mode == "screenshot" then I18n.set(a.lang or "it") else I18n.set(G.settings.get("lang") or "it") end
   G.display = require("src.gfx.display")
   setupWindow()
   pcall(function() love.window.setIcon(require("src.gfx.icon").art(64)) end)
@@ -101,7 +104,7 @@ function love.load(argv)
   G.tween = require("src.gfx.tween").new()
   G.fx = require("src.gfx.fx").new()
   G.scenes = require("src.ui.scenes")
-  for _, name in ipairs({"title", "options", "rules", "pause"}) do
+  for _, name in ipairs({"title", "options", "rules", "pause", "language"}) do
     G.scenes.register(name, require("src.ui." .. name))
   end
   G.scenes.register("table", require("src.ui.table.table"))
@@ -113,7 +116,8 @@ function love.load(argv)
     G.tour = require("src.debug.tour")
     G.tour.run(a.dir)
   else
-    G.scenes.switch("title")
+    -- al primo avvio (nessuna lingua salvata) si sceglie la lingua
+    G.scenes.switch(require("src.ui.language").startScene(G.settings), {first = true})
     if mode == "smoke" then smokeFrames = 60 end
   end
 end

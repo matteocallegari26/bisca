@@ -1,5 +1,6 @@
 dist/
 shots/
+shots-*/
 build/
 *.love
 .superpowers/

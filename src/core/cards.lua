@@ -4,8 +4,7 @@
 
 local Cards = {}
 
-Cards.SUIT_NAMES = {"Bastoni", "Spade", "Coppe", "Denari"}
-Cards.RANK_NAMES = {"Asso", "2", "3", "4", "5", "6", "7", "Cavallo", "Fante", "Re"}
+local I18n = require("src.i18n")
 
 Cards.byId = {}
 for suit = 1, 4 do
@@ -40,12 +39,22 @@ function Cards.fiches(card, rules)
   return card.rank
 end
 
+-- Nomi nella lingua scelta (src/lang): semi, valori, carta intera.
+function Cards.suitName(suit)
+  return I18n.t("suit." .. suit)
+end
+
+function Cards.rankName(rank)
+  if rank >= 2 and rank <= 7 then return tostring(rank) end
+  return I18n.t("rank." .. rank)
+end
+
 function Cards.name(card)
-  return Cards.RANK_NAMES[card.rank] .. " di " .. Cards.SUIT_NAMES[card.suit]
+  return I18n.t("card.name", {rank = Cards.rankName(card.rank), suit = Cards.suitName(card.suit)})
 end
 
 function Cards.strengthLabel(card, rules)
-  return "forza " .. (Cards.strength(card, rules) + 1) .. "/40"
+  return I18n.t("card.strength", {n = Cards.strength(card, rules) + 1})
 end
 
 return Cards

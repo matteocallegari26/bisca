@@ -1,5 +1,6 @@
 local T = require("tests.runner"); local Title = require("src.ui.title"); local Save = require("src.save"); local Run = require("src.core.run")
-local function button(list, label) for _, b in ipairs(list) do if b.label == label then return b end end end
+local W = require("src.ui.widgets")
+local function button(list, label) for _, b in ipairs(list) do if W.label(b) == label then return b end end end
 T.describe("titolo", function()
 T.it("Gioca con una partita salvata chiede conferma prima di cancellarla", function()
   Save.prefix = "test-"; Save.write("run", Run.new{seed = 1}:serialize())

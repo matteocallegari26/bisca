@@ -23,4 +23,6 @@ return {
   "tests.test_installer",
   "tests.test_joker_info",
   "tests.test_title",
+  "tests.test_i18n",
+  "tests.test_language_ui",
 }

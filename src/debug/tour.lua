@@ -2,6 +2,10 @@
 -- fotogramma e salva un PNG. Uso: lovec . --screenshot shots
 
 local P = require("src.gfx.palette")
+local I18n = require("src.i18n")
+
+-- La parola dei sorsi nella lingua del tour (per riconoscere la scritta).
+local function sipsWord() return (I18n.t("endMano.sipsBig", {n = ""}):gsub("^%+%s*", "")) end
 
 local Tour = {steps = {}, active = false}
 
@@ -99,7 +103,14 @@ function Tour.defineSteps()
 
   -- titolo con l'animazione d'ingresso già finita, per le finestre sopra
   local function titleDone() G.scenes.switch("title"); G.scenes.current().t = 5 end
+  Tour.add("09_lingua", function() G.scenes.switch("language", {first = true}); return 60 end)
   Tour.add("10_titolo", function() G.scenes.switch("title"); return 100 end)
+  Tour.add("10c_lingua_menu", function()
+    titleDone(); G.scenes.push("language")
+    local sc = G.scenes.current()
+    sc.buttons[2].hover = true
+    return 40
+  end)
   Tour.add("10b_record", function()
     titleDone(); G.scenes.current():openRecord(); return 70
   end)
@@ -193,7 +204,7 @@ function Tour.defineSteps()
     G.scenes.switch("table", {run = Run.new{seed = 5}, speed = 2, autoHuman = true})
     return {max = 9000, done = function()
       for _, t in ipairs(G.fx.texts) do
-        if t.text:find("SORSI") and t.t > 0.12 then return true end
+        if t.text:find(sipsWord(), 1, true) and t.t > 0.12 then return true end
       end
       return false
     end}
@@ -250,7 +261,7 @@ function Tour.defineSteps()
       local sc = G.scenes.current()
       if not clicked then
         local btn
-        for _, b in ipairs(sc.buttons or {}) do if b.label == "Continua" then btn = b end end
+        for _, b in ipairs(sc.buttons or {}) do if b.tkey == "title.continue" then btn = b end end
         if not (btn and btn.visible) then error("43_continua: Continua non visibile nel titolo") end
         require("src.ui.widgets").click(btn)
         clicked = true
@@ -365,7 +376,12 @@ function Tour.next()
   if Tour.idx > #Tour.steps then
     print("Tour completato: " .. #Tour.steps .. " screenshot in " .. Tour.dir)
     Tour.active = false
-    love.event.quit(0)
+    -- testi dei pulsanti più larghi del pulsante: il giro fallisce
+    local long = {}
+    for label in pairs(G.overflow or {}) do long[#long + 1] = label end
+    table.sort(long)
+    for _, label in ipairs(long) do print("TESTO TROPPO LUNGO [" .. I18n.current .. "]: " .. label) end
+    love.event.quit(#long > 0 and 1 or 0)
     return
   end
   local step = Tour.steps[Tour.idx]

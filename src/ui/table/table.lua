@@ -10,6 +10,8 @@ local Config = require("src.core.config")
 local Cards = require("src.core.cards")
 local Jokers = require("src.core.jokers")
 local JokerInfo = require("src.ui.joker_info")
+local I18n = require("src.i18n")
+local Bosses = require("src.core.bosses")
 local Sfx = require("src.audio.sfx")
 local Ease = require("src.gfx.tween").ease
 
@@ -46,9 +48,9 @@ function Table:enter(params)
   self:resetEndMano()
   local info = Layout.INFO
   self.buttons = {
-    W.button{x = 12, y = 246, w = 80, h = 14, label = "Pausa", style = "ghost", onClick = function() self:openPause() end},
+    W.button{x = 12, y = 246, w = 80, h = 14, tkey = "table.pause", style = "ghost", onClick = function() self:openPause() end},
   }
-  self.playButton = W.button{x = info.x, y = info.y + 42, w = info.w, h = 16, label = "Gioca", style = "primary",
+  self.playButton = W.button{x = info.x, y = info.y + 42, w = info.w, h = 16, tkey = "table.play", style = "primary",
     visible = false, onClick = function() self:playSelected() end}
   self.ripButtons = {
     W.button{x = info.x, y = info.y - 16, w = 27, h = 13, label = "-1", style = "secondary", visible = false,
@@ -483,25 +485,25 @@ function Table:drawLeftPanel()
   local lg = love.graphics
   local sh, L, bx = self.shown, self:panelLayout(), self.boxFx
   W.panel(4, 4, 96, 262, "dark")
-  W.text("GIRO", 12, 12, {font = F.small, color = P.textDim})
+  W.text(I18n.t("table.giro"), 12, 12, {font = F.small, color = P.textDim})
   W.text(tostring(math.max(1, run.giro)), 12, 21, {font = F.big, color = P.white})
-  W.text("MANO", 54, 12, {font = F.small, color = P.textDim})
+  W.text(I18n.t("table.mano"), 54, 12, {font = F.small, color = P.textDim})
   W.text(math.max(1, run.manoIndex) .. "/5", 54, 21, {font = F.big, color = P.white})
   if L.boss then
     local y = L.boss
     W.panel(8, y, 88, 30, "boss")
-    W.text(run.boss.name, 52, y + 5, {font = F.small, color = P.white, align = "center"})
-    W.text("BOSS", 52, y + 16, {font = F.small, color = P.pink, align = "center"})
+    W.text(Bosses.name(run.boss.id), 52, y + 5, {font = F.small, color = P.white, align = "center"})
+    W.text(I18n.t("table.boss"), 52, y + 16, {font = F.small, color = P.pink, align = "center"})
   end
   -- vite
-  W.text("VITE", 12, L.lives, {font = F.small, color = P.textDim})
+  W.text(I18n.t("table.lives"), 12, L.lives, {font = F.small, color = P.textDim})
   for i = 1, L.heartSlots do
     local x, y = self:heartPos(i)
     lg.draw(i <= sh.lives and S.heart or S.heartEmpty, x, y)
   end
   -- punteggio
   local y = L.score
-  W.text("PUNTI", 12, y, {font = F.small, color = P.textDim})
+  W.text(I18n.t("table.score"), 12, y, {font = F.small, color = P.textDim})
   local ks = 1 + bx.score.v * 0.25
   lg.push()
   lg.translate(92, y + 17); lg.scale(ks, ks)
@@ -530,7 +532,7 @@ function Table:drawLeftPanel()
   lg.setColor(1, 1, 1, 1)
   lg.draw(S.coin, 12, y)
   W.text(Fmt.int(sh.coins), 24, y - 1, {font = F.big, color = P.gold})
-  W.text("Sorsi: " .. Fmt.int(sh.sorsi), 12, y + 14, {font = F.small, color = P.textDim})
+  W.text(I18n.t("table.sorsi", {n = Fmt.int(sh.sorsi)}), 12, y + 14, {font = F.small, color = P.textDim})
   W.drawButtons(self.buttons)
 end
 
@@ -638,7 +640,7 @@ function Table:drawBots()
     lg.setColor(1, 1, 1, 1)
     lg.draw(S.bot[p - 1], x - 12, y - 12)
     W.text(run:botName(p), x, y + 15, {font = F.small, color = P.cream, align = "center"})
-    if m and m.dealer == p then token(x - 20, y - 9, "M", P.white, 1) end
+    if m and m.dealer == p then token(x - 20, y - 9, I18n.t("table.dealer"), P.white, 1) end
     local tok = self.tokens[p]
     if tok then token(x + 20, y - 9, hidePred and "?" or tostring(tok.value), P.gold, tok.pop) end
     if m and m.phase ~= "predict" and m.phase ~= "deal" then
@@ -778,9 +780,9 @@ function Table:drawInfo()
   local box = Layout.INFO
   W.panel(box.x, box.y, box.w, 38, "dark")
   local tok = self.tokens[1]
-  W.text("PREV", box.x + 6, box.y + 6, {font = F.small, color = P.textDim})
+  W.text(I18n.t("table.pred"), box.x + 6, box.y + 6, {font = F.small, color = P.textDim})
   W.text(tok and tostring(tok.value) or "-", box.x + box.w - 6, box.y + 4, {font = F.big, color = P.gold, align = "right"})
-  W.text("PRESE", box.x + 6, box.y + 21, {font = F.small, color = P.textDim})
+  W.text(I18n.t("table.tricks"), box.x + 6, box.y + 21, {font = F.small, color = P.textDim})
   local tw = self:shownTricks(1)
   local b = self.bounce[1]
   local k = 1 + (b and b.v or 0) * 0.6
@@ -789,9 +791,9 @@ function Table:drawInfo()
   love.graphics.translate(cx, cy); love.graphics.scale(k, k)
   W.text(tostring(tw), 4, -7, {font = F.big, color = (tok and tw == tok.value) and P.green or P.white, align = "right"})
   love.graphics.pop()
-  if m.dealer == 1 then token(box.x - 2, box.y - 2, "M", P.white, 1) end
+  if m.dealer == 1 then token(box.x - 2, box.y - 2, I18n.t("table.dealer"), P.white, 1) end
   if self.flow:waitingHuman() == "play" then
-    W.text("Tocca a te", box.x + box.w / 2, box.y - 28, {font = F.small, color = P.gold, align = "center",
+    W.text(I18n.t("table.yourTurn"), box.x + box.w / 2, box.y - 28, {font = F.small, color = P.gold, align = "center",
       alpha = 0.6 + 0.4 * math.sin(self.t * 5)})
   end
   W.drawButtons(self.ripButtons)
@@ -824,10 +826,10 @@ function Table:drawPredict()
   if not self.predictButtons then return end
   local F = G.fonts
   local a = 0.75 + 0.25 * math.sin(self.t * 4)
-  W.text("Quante prese farai?", 268, 158, {font = F.small, color = P.cream, align = "center", alpha = a})
+  W.text(I18n.t("table.howMany"), 268, 158, {font = F.small, color = P.cream, align = "center", alpha = a})
   W.drawButtons(self.predictButtons)
   if self.hint then
-    local txt = "L'Indovino dice: " .. self.hint
+    local txt = I18n.t("table.hint", {n = self.hint})
     local w = F.small:getWidth(txt) + 10
     love.graphics.setColor(P.ink[1], P.ink[2], P.ink[3], 0.8)
     W.roundRect(math.floor(268 - w / 2), 193, w, 11)

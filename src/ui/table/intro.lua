@@ -3,6 +3,8 @@
 local P = require("src.gfx.palette")
 local W = require("src.ui.widgets")
 local Sfx = require("src.audio.sfx")
+local I18n = require("src.i18n")
+local Bosses = require("src.core.bosses")
 
 local function tween(obj, dur, target, ease, onDone)
   if G.tween then return G.tween:to(obj, dur, target, ease, onDone) end
@@ -72,10 +74,10 @@ function Table:drawIntro()
   local y = -30 + (ty + 30) * it.drop
   lg.push()
   lg.translate(268, y); lg.scale(2, 2)
-  W.text("GIRO " .. it.giro, 0, -7, {font = F.big, color = P.gold, align = "center", alpha = a})
+  W.text(I18n.t("intro.giro", {n = it.giro}), 0, -7, {font = F.big, color = P.gold, align = "center", alpha = a})
   lg.pop()
   if not it.boss then
-    W.text("5 mani: 5, 4, 3, 2, 1 carta", 268, y + 20, {font = F.small, color = P.cream, align = "center", alpha = a * it.drop})
+    W.text(I18n.t("intro.manos"), 268, y + 20, {font = F.small, color = P.cream, align = "center", alpha = a * it.drop})
     lg.setColor(1, 1, 1, 1)
     return
   end
@@ -90,12 +92,12 @@ function Table:drawIntro()
     lg.translate(-cx, -cy)
     lg.setColor(1, 1, 1, a)
     W.panel(cx - w / 2, cy - h / 2, w, h, "boss")
-    W.text("BOSS", cx, cy - h / 2 + 6, {font = F.small, color = P.pink, align = "center", alpha = a})
+    W.text(I18n.t("table.boss"), cx, cy - h / 2 + 6, {font = F.small, color = P.pink, align = "center", alpha = a})
     lg.push()
     lg.translate(cx, cy - 18); lg.scale(1.5, 1.5)
-    W.text(b.name, 0, -7, {font = F.big, color = P.white, align = "center", alpha = a})
+    W.text(Bosses.name(b.id), 0, -7, {font = F.big, color = P.white, align = "center", alpha = a})
     lg.pop()
-    W.text(b.desc, cx - w / 2 + 12, cy + 2, {font = F.small, color = P.cream, width = w - 24, align = "center", alpha = a})
+    W.text(Bosses.desc(b.id), cx - w / 2 + 12, cy + 2, {font = F.small, color = P.cream, width = w - 24, align = "center", alpha = a})
     lg.pop()
   end
   lg.setColor(1, 1, 1, 1)
@@ -108,7 +110,7 @@ function Table:bossTooltip()
   local L = self:panelLayout()
   local mx, my = self.mouse.x, self.mouse.y
   if mx >= 8 and mx < 96 and my >= L.boss and my < L.boss + 30 then
-    W.tooltip(b.name .. "\n" .. b.desc, mx, my, {width = 140})
+    W.tooltip(Bosses.name(b.id) .. "\n" .. Bosses.desc(b.id), mx, my, {width = 140})
     return true
   end
   return false

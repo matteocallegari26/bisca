@@ -3,6 +3,8 @@
 local P = require("src.gfx.palette")
 local W = require("src.ui.widgets")
 local Scenes = require("src.ui.scenes")
+local I18n = require("src.i18n")
+local Bosses = require("src.core.bosses")
 local Fmt = require("src.core.fmt")
 local Config = require("src.core.config")
 local Sfx = require("src.audio.sfx")
@@ -25,17 +27,17 @@ function GiroEnd:enter(params)
   self.t = 0
   self.timers = {}
   self.rows = {
-    {label = "Giro completato", value = b.base},
-    {label = "Mani centrate", value = b.hits},
-    {label = "Interessi (1 ogni " .. Config.interestPer .. " ¤)", value = b.interest},
+    {tkey = "giroEnd.base", value = b.base},
+    {tkey = "giroEnd.hits", value = b.hits},
+    {tkey = "giroEnd.interest", tvars = {n = Config.interestPer}, value = b.interest},
   }
-  if (b.boss or 0) > 0 then self.rows[#self.rows + 1] = {label = "Boss sconfitto", value = b.boss} end
+  if (b.boss or 0) > 0 then self.rows[#self.rows + 1] = {tkey = "giroEnd.boss", value = b.boss} end
   for _, r in ipairs(self.rows) do r.pop, r.count, r.shown = 0, 0, false end
   self.coins = {v = self.run.coins - b.total}
   self.total = {pop = 0}
   self.bot = {pop = 0}
   self.finished = false
-  self.continueButton = W.button{x = 218, y = 222, w = 100, h = 18, label = "Continua", style = "primary",
+  self.continueButton = W.button{x = 218, y = 222, w = 100, h = 18, tkey = "giroEnd.continue", style = "primary",
     visible = false, onClick = function() self:toShop() end}
   self.mouse = {x = -100, y = -100}
   for i in ipairs(self.rows) do
@@ -105,18 +107,18 @@ function GiroEnd:draw()
   local rowsH = #self.rows * ROW_H
   local h = 40 + rowsH + 34 + (self.b.newBot and 40 or 0) + 8
   W.panel(PX, PY, PW, h, self.run.boss and "boss" or "dark")
-  local title = self.run.boss and "BOSS SCONFITTO!" or ("GIRO " .. self.run.giro .. " COMPLETATO")
+  local title = self.run.boss and I18n.t("giroEnd.bossTitle") or I18n.t("giroEnd.title", {n = self.run.giro})
   local wave = math.sin(self.t * 2.4) * 1.5
   W.text(title, PX + PW / 2, PY + 8 + wave, {font = F.big, color = P.gold, align = "center"})
   if self.run.boss then
-    W.text("Giro " .. self.run.giro .. " — " .. self.run.boss.name, PX + PW / 2, PY + 24,
+    W.text(I18n.t("giroEnd.subtitle", {n = self.run.giro, boss = Bosses.name(self.run.boss.id)}), PX + PW / 2, PY + 24,
       {font = F.small, color = P.pinkLight, align = "center"})
   end
   for i, r in ipairs(self.rows) do
     if r.pop > 0.01 then
       local y = self:rowPos(i)
       local dx = (1 - math.min(1, r.pop)) * -20
-      W.text(r.label, PX + 14 + dx, y + 2, {font = F.small, color = P.cream, alpha = math.min(1, r.pop)})
+      W.text(I18n.t(r.tkey, r.tvars), PX + 14 + dx, y + 2, {font = F.small, color = P.cream, alpha = math.min(1, r.pop)})
       W.text("+" .. Fmt.int(r.count + 0.5) .. " ¤", PX + PW - 14, y, {font = F.big,
         color = r.value > 0 and P.gold or P.textDim, align = "right", alpha = math.min(1, r.pop)})
     end
@@ -128,7 +130,7 @@ function GiroEnd:draw()
     local k = self.total.pop
     lg.push()
     lg.translate(PX + PW / 2, ty + 10); lg.scale(k, k)
-    W.text("Totale  +" .. Fmt.int(self.b.total) .. " ¤", 0, -7, {font = F.big, color = P.gold, align = "center"})
+    W.text(I18n.t("giroEnd.total", {n = Fmt.int(self.b.total)}), 0, -7, {font = F.big, color = P.gold, align = "center"})
     lg.pop()
   end
   -- monete in cassa
@@ -147,7 +149,7 @@ function GiroEnd:draw()
     lg.setColor(1, 1, 1, 1)
     lg.draw(S.bot[self.run.nBots], -12, -12)
     lg.pop()
-    W.text("Si siede al tavolo:", bx + 24, by - 10, {font = F.small, color = P.textDim, alpha = math.min(1, k)})
+    W.text(I18n.t("giroEnd.newBot"), bx + 24, by - 10, {font = F.small, color = P.textDim, alpha = math.min(1, k)})
     W.text(self.b.newBotName or "", bx + 24, by - 1, {font = F.big, color = P.cream, alpha = math.min(1, k)})
   end
   W.drawButton(self.continueButton)
