@@ -10,4 +10,5 @@ return {
   "tests.test_serialize",
   "tests.test_run",
   "tests.test_flow",
+  "tests.test_display",
 }

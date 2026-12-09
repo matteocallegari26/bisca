@@ -1,7 +1,42 @@
 -- Punto di ingresso di Bisca.
 local Args = require("src.args")
 
-local mode
+G = {}
+
+local mode = "game"
+local smokeFrames = 0
+local defaultErrorHandler = love.errorhandler or love.errhand
+
+-- In modalità automatiche un errore stampa il messaggio ed esce con codice 1.
+function love.errorhandler(msg)
+  if mode == "smoke" or mode == "screenshot" or mode == "icon" then
+    print("ERRORE: " .. tostring(msg))
+    print(debug.traceback())
+    os.exit(1)
+  end
+  if defaultErrorHandler then return defaultErrorHandler(msg) end
+end
+
+local function setupWindow()
+  if mode == "screenshot" then
+    love.window.setMode(1440, 810, {resizable = false, vsync = 0})
+    return
+  end
+  if G.settings.get("fullscreen") then
+    love.window.setFullscreen(true, "desktop")
+    return
+  end
+  local dw, dh = love.window.getDesktopDimensions()
+  local k = math.max(1, math.floor(math.min(dw / 480, (dh - 80) / 270)))
+  love.window.setMode(480 * k, 270 * k, {resizable = true, minwidth = 480, minheight = 270, vsync = 1})
+end
+
+local function toggleFullscreen()
+  local fs = not love.window.getFullscreen()
+  love.window.setFullscreen(fs, "desktop")
+  G.settings.set("fullscreen", fs)
+end
+G.toggleFullscreen = toggleFullscreen
 
 function love.load(argv)
   local a = Args.parse(argv or {})
@@ -12,4 +47,72 @@ function love.load(argv)
     love.event.quit(fails > 0 and 1 or 0)
     return
   end
+
+  love.graphics.setDefaultFilter("nearest", "nearest")
+  love.graphics.setLineStyle("rough")
+
+  G.mode = mode
+  G.settings = require("src.settings")
+  G.settings.load()
+  G.display = require("src.gfx.display")
+  setupWindow()
+  G.display.init()
+  G.display.crt = G.settings.get("crt")
+
+  if mode == "screenshot" then
+    G.tour = require("src.debug.tour")
+    G.tour.run(a.dir)
+  elseif mode == "smoke" then
+    smokeFrames = 60
+  end
+end
+
+function love.update(dt)
+  if mode == "test" then return end
+  if mode == "screenshot" then dt = 1 / 60 end
+  G.display.update(dt)
+  if G.scenes then G.scenes.update(dt) end
+  if G.tour then G.tour.update(dt) end
+  if mode == "smoke" then
+    smokeFrames = smokeFrames - 1
+    if smokeFrames <= 0 then
+      print("smoke ok")
+      love.event.quit(0)
+    end
+  end
+end
+
+function love.draw()
+  if mode == "test" then return end
+  G.display.crt = G.settings.get("crt")
+  G.display.begin()
+  if G.scenes then G.scenes.draw() end
+  if G.debugDraw then G.debugDraw() end
+  G.display.finish()
+end
+
+function love.keypressed(key)
+  if key == "f11" or (key == "return" and love.keyboard.isDown("lalt", "ralt")) then
+    toggleFullscreen()
+    return
+  end
+  if G.scenes then G.scenes.key(key) end
+end
+
+function love.mousemoved(x, y)
+  if not G.scenes then return end
+  local gx, gy = G.display.toGame(x, y)
+  if gx then G.scenes.pointer(gx, gy) end
+end
+
+function love.mousepressed(x, y, button)
+  if not G.scenes or button ~= 1 then return end
+  local gx, gy = G.display.toGame(x, y)
+  if gx then G.scenes.press(gx, gy) end
+end
+
+function love.mousereleased(x, y, button)
+  if not G.scenes or button ~= 1 then return end
+  local gx, gy = G.display.toGame(x, y)
+  if gx then G.scenes.release(gx, gy) end
 end
