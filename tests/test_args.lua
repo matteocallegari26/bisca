@@ -1,0 +1,13 @@
+local T = require("tests.runner")
+local Args = require("src.args")
+
+T.describe("args", function()
+  T.it("riconosce le modalità", function()
+    T.eq(Args.parse({}).mode, "game")
+    T.eq(Args.parse({"--test"}).mode, "test")
+    T.eq(Args.parse({"--test", "cards"}).filter, "cards")
+    T.eq(Args.parse({"--screenshot", "shots"}).dir, "shots")
+    T.eq(Args.parse({"--smoke"}).mode, "smoke")
+    T.eq(Args.parse({"--make-icon", "assets/bisca.ico"}).path, "assets/bisca.ico")
+  end)
+end)

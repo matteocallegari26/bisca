@@ -1,0 +1,38 @@
+-- Configurazione di LÖVE.
+-- In modalità --test non si apre nessuna finestra: grafica e audio sono spenti.
+
+local function hasArg(flag)
+  if type(arg) ~= "table" then return false end
+  for _, a in pairs(arg) do
+    if a == flag then return true end
+  end
+  return false
+end
+
+function love.conf(t)
+  t.identity = "Bisca"
+  t.appendidentity = false
+  t.version = "11.5"
+  t.console = false
+
+  t.window.title = "Bisca"
+  t.window.width = 1440
+  t.window.height = 810
+  t.window.resizable = true
+  t.window.minwidth = 480
+  t.window.minheight = 270
+  t.window.vsync = 1
+  t.window.highdpi = false
+
+  t.modules.joystick = false
+  t.modules.physics = false
+  t.modules.video = false
+  t.modules.touch = false
+
+  if hasArg("--test") then
+    t.window = false
+    t.modules.window = false
+    t.modules.graphics = false
+    t.modules.audio = false
+  end
+end
