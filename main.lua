@@ -68,6 +68,19 @@ function love.load(argv)
     love.event.quit(fails > 0 and 1 or 0)
     return
   end
+  if a.mode == "icon" then
+    -- l'icona si disegna dai dati (serve solo love.image): 16, 32, 48 e 256 px
+    local Icon = require("src.gfx.icon")
+    local imgs = {}
+    for i, n in ipairs({16, 32, 48, 256}) do imgs[i] = Icon.art(n) end
+    local path = a.path or "bisca.ico"
+    local f = assert(io.open(path, "wb"))
+    f:write(Icon.encode(imgs))
+    f:close()
+    print("icona scritta: " .. path)
+    love.event.quit(0)
+    return
+  end
 
   love.graphics.setDefaultFilter("nearest", "nearest")
   love.graphics.setLineStyle("rough")
@@ -77,6 +90,7 @@ function love.load(argv)
   G.settings.load()
   G.display = require("src.gfx.display")
   setupWindow()
+  pcall(function() love.window.setIcon(require("src.gfx.icon").art(64)) end)
   G.display.init()
   G.display.crt = G.settings.get("crt")
   G.fonts = require("src.gfx.font").build()

@@ -29,7 +29,8 @@ function love.conf(t)
   t.modules.video = false
   t.modules.touch = false
 
-  if hasArg("--test") then
+  -- test e creazione dell'icona: niente finestra, grafica né audio
+  if hasArg("--test") or hasArg("--make-icon") then
     t.window = false
     t.modules.window = false
     t.modules.graphics = false
