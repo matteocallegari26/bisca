@@ -9,4 +9,5 @@ return {
   "tests.test_bot",
   "tests.test_serialize",
   "tests.test_run",
+  "tests.test_flow",
 }

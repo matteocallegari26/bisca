@@ -1,0 +1,47 @@
+local T = require("tests.runner"); local Run = require("src.core.run"); local Flow = require("src.flow.flow")
+local Seq = require("src.flow.seq")
+local function immediate() return {onEvent = function(ev, done) done() end, botDelay = function() return 0 end} end
+T.describe("seq", function()
+  T.it("esegue i passi in ordine e aspetta done e wait", function()
+    local s = Seq.new(); local log = {}; local later
+    s:add(function(done) log[#log + 1] = "a"; done() end)
+    s:add(function(done) log[#log + 1] = "b"; later = done end)
+    s:wait(0.5)
+    s:add(function(done) log[#log + 1] = "c"; done() end)
+    s:update(0); T.eq(log, {"a", "b"}); T.ok(s:busy())
+    later(); later(); s:update(0.2); T.eq(log, {"a", "b"}); s:update(0.4); T.eq(log, {"a", "b", "c"}); T.ok(not s:busy())
+  end)
+end)
+T.describe("flow", function()
+T.it("un giro completo con il giocatore automatico", function()
+  local r = Run.new{seed = 2}; local types = {}; local o = immediate(); o.autoHuman = true
+  local base = o.onEvent; o.onEvent = function(ev, done) types[#types + 1] = ev.type; base(ev, done) end
+  local f = Flow.new(r, o); f:start(); local n = 0
+  while not f.finished and n < 10000 do f:update(0.1); n = n + 1 end
+  T.ok(f.finished == "giroEnd" or f.finished == "gameOver"); T.eq(types[1], "giroStart"); T.eq(types[2], "deal")
+  if f.finished == "giroEnd" then T.eq(types[#types], "giroEnd"); T.ok(f.lastBreakdown ~= nil); T.eq(r.manoIndex, 5) end
+end)
+T.it("l'input umano è ignorato se non è il suo turno o se un'animazione è in corso", function()
+  local r = Run.new{seed = 2}; local pending
+  local f = Flow.new(r, {onEvent = function(ev, done) pending = done end, botDelay = function() return 0 end}); f:start()
+  T.eq(f:predict(0), false)                       -- animazione giroStart in corso
+  while pending do local d = pending; pending = nil; d(); f:update(0) end
+  T.eq(f:waitingHuman(), "predict"); T.ok(f:predict(0)); T.eq(f:predict(0), false)
+end)
+T.it("una carta non in mano o giocata fuori turno è rifiutata", function()
+  local r = Run.new{seed = 2}; local f = Flow.new(r, immediate()); f:start()
+  while f:waitingHuman() ~= "predict" do f:update(0.1) end
+  T.eq(f:play(f.mano.hands[1][1].id), false)
+  f:predict(1)
+  local guard = 0
+  while f:waitingHuman() ~= "play" and guard < 1000 do f:update(0.1); guard = guard + 1 end
+  T.eq(f:play(f.mano.hands[2][1].id), false)
+  T.ok(f:play(f.mano.hands[1][1].id))
+end)
+T.it("La Fretta sceglie da sola allo scadere", function()
+  local r = Run.new{seed = 2}; local f = Flow.new(r, immediate()); f:start()
+  r.boss = require("src.core.bosses").byId.fretta
+  while f:waitingHuman() ~= "predict" do f:update(0.1) end
+  T.near(f:timeLeft(), 8, 0.11); f:update(8.2); T.ok(f.mano.predictions[1] ~= nil)
+end)
+end)
