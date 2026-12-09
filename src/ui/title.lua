@@ -30,6 +30,13 @@ end
 function Title:enter()
   if G.display then G.display.setTheme("title") end
   self.t = 0
+  -- pulviscolo dorato che sale lento
+  self.motes = {}
+  local rng = love.math.newRandomGenerator(7)
+  for i = 1, 36 do
+    self.motes[i] = {x = rng:random() * 480, y = rng:random() * 270, v = 4 + rng:random() * 8,
+      ph = rng:random() * 6.28, s = rng:random() < 0.25 and 1 or 0.5, gold = rng:random() < 0.6}
+  end
   self.showRecord = false
   self.canContinue = Title.hasSavedRun()
   local bx, bw, bh, y = 190, 100, 16, 104
@@ -59,6 +66,44 @@ end
 
 function Title:update(dt)
   self.t = self.t + dt
+  for _, m in ipairs(self.motes) do
+    m.y = m.y - m.v * dt
+    if m.y < -4 then m.y = 274; m.x = (m.x + 137) % 480 end
+  end
+end
+
+local Ease = require("src.gfx.tween").ease
+
+-- Avanzamento 0..1 di un'animazione d'ingresso che parte dopo delay.
+local function intro(t, delay, dur)
+  return math.max(0, math.min(1, (t - delay) / dur))
+end
+
+-- Logo: lettere che cadono una a una, poi ondeggiano; il riflesso le attraversa.
+function Title:drawLogo()
+  local lg = love.graphics
+  local L = G.sprites.logoLetters
+  local gap = -3
+  local total = 0
+  for i, img in ipairs(L) do total = total + img:getWidth() + (i > 1 and gap or 0) end
+  local x = 240 - total / 2
+  for i, img in ipairs(L) do
+    local w, h = img:getWidth(), img:getHeight()
+    local k = intro(self.t, 0.1 + i * 0.09, 0.55)
+    local drop = (1 - Ease.backOut(k)) * -90
+    local bob = math.sin(self.t * 2.2 - i * 0.7) * 2.5
+    local rot = math.sin(self.t * 1.7 - i * 0.9) * 0.035
+    local cx, cy = x + w / 2, 18 + h / 2 + bob + drop
+    local snap = function(v) return math.floor(v * 2 + 0.5) / 2 end
+    lg.setColor(0.05, 0.04, 0.08, 0.9 * k)
+    lg.draw(img, snap(cx + 4), snap(cy + 5), rot, 1, 1, w / 2, h / 2)
+    lg.setColor(1, 1, 1, k)
+    G.display.withShine(function()
+      lg.draw(img, snap(cx), snap(cy), rot, 1, 1, w / 2, h / 2)
+    end, 0.9, -i * 0.12)
+    x = x + w + gap
+  end
+  lg.setColor(1, 1, 1, 1)
 end
 
 local DECO_LEFT = {{id = 40, a = -0.35, dx = -18}, {id = 30, a = -0.12, dx = 0}, {id = 19, a = 0.12, dx = 18}}
@@ -79,11 +124,30 @@ function Title:draw(isTop)
   local F = G.fonts
   fan(DECO_LEFT, 78, 160, self.t, 0)
   fan(DECO_RIGHT, 402, 160, self.t, 2)
-  local lw, lh = S.logo:getWidth() * 2, S.logo:getHeight() * 2
+  for _, m in ipairs(self.motes) do
+    local a = 0.25 + 0.2 * math.sin(self.t * 2 + m.ph)
+    local c = m.gold and P.gold or P.cream
+    lg.setColor(c[1], c[2], c[3], a)
+    lg.rectangle("fill", math.floor((m.x + math.sin(self.t * 0.8 + m.ph) * 6) * 2) / 2, math.floor(m.y * 2) / 2, m.s, m.s)
+  end
   lg.setColor(1, 1, 1, 1)
-  lg.draw(S.logo, 240 - lw / 2, 18 + math.floor(math.sin(self.t * 2) * 3 + 0.5), 0, 2, 2)
-  W.text("previsioni, prese e sorsi", 240, 18 + lh + 6, {font = F.small, color = P.cream, align = "center"})
-  W.drawButtons(self.buttons)
+  self:drawLogo()
+  local lh = S.logoLetters[1]:getHeight()
+  W.text("previsioni, prese e sorsi", 240, 27 + lh, {font = F.small, color = P.cream, align = "center",
+    alpha = intro(self.t, 0.7, 0.4)})
+  local n = 0
+  for _, b in ipairs(self.buttons) do
+    if b.visible ~= false then
+      n = n + 1
+      local k = Ease.backOut(intro(self.t, 0.45 + n * 0.06, 0.35))
+      if k > 0 then
+        lg.push()
+        lg.translate(b.x + b.w / 2, b.y + b.h / 2); lg.scale(k, k); lg.translate(-b.x - b.w / 2, -b.y - b.h / 2)
+        W.drawButton(b)
+        lg.pop()
+      end
+    end
+  end
   W.text("v1.0", 474, 258, {font = F.small, color = P.textDim, align = "right"})
   if self.showRecord then
     W.dim(0.6)

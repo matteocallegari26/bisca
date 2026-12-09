@@ -3,6 +3,7 @@ local Raster = {}
 Raster.__index = Raster
 
 local floor = math.floor
+local ffi = require("ffi")
 
 function Raster.new(w, h)
   return setmetatable({w = w, h = h, data = love.image.newImageData(w, h)}, Raster)
@@ -128,6 +129,103 @@ function Raster:scaled(k)
     for x = 0, self.w - 1 do
       local r, g, b, a = self.data:getPixel(x, y)
       if a > 0 then out:rect(x * k, y * k, k, k, {r, g, b, a}) end
+    end
+  end
+  return out
+end
+
+-- Avvolge un ImageData esistente.
+function Raster.wrap(data)
+  return setmetatable({w = data:getWidth(), h = data:getHeight(), data = data}, Raster)
+end
+
+-- Rettangolo pieno con angoli arrotondati di raggio rad (in pixel).
+function Raster:roundRect(x, y, w, h, rad, c)
+  local x1, y1 = x + w, y + h
+  for yy = y, y1 - 1 do
+    local cy = math.max(y + rad, math.min(y1 - rad, yy + 0.5))
+    for xx = x, x1 - 1 do
+      local cx = math.max(x + rad, math.min(x1 - rad, xx + 0.5))
+      local dx, dy = xx + 0.5 - cx, yy + 0.5 - cy
+      if dx * dx + dy * dy <= rad * rad + 0.01 then self:set(xx, yy, c) end
+    end
+  end
+end
+
+-- Copia ruotata di 180 gradi.
+function Raster:rotated180()
+  local out = Raster.new(self.w, self.h)
+  for y = 0, self.h - 1 do
+    for x = 0, self.w - 1 do
+      local r, g, b, a = self.data:getPixel(x, y)
+      if a > 0 then out.data:setPixel(self.w - 1 - x, self.h - 1 - y, r, g, b, a) end
+    end
+  end
+  return out
+end
+
+-- Scale2x (EPX): raddoppia la risoluzione arrotondando le diagonali.
+-- Fuori dai bordi si ripete il pixel del bordo.
+function Raster:scale2x()
+  local w, h, src = self.w, self.h, self.data
+  local key, col = {}, {}
+  for y = 0, h - 1 do
+    for x = 0, w - 1 do
+      local r, g, b, a = src:getPixel(x, y)
+      local i = y * w + x
+      col[i] = {r, g, b, a}
+      if a == 0 then key[i] = -1
+      else key[i] = ((floor(r * 255 + 0.5) * 256 + floor(g * 255 + 0.5)) * 256 + floor(b * 255 + 0.5)) * 256 + floor(a * 255 + 0.5) end
+    end
+  end
+  local function at(x, y)
+    if x < 0 then x = 0 elseif x >= w then x = w - 1 end
+    if y < 0 then y = 0 elseif y >= h then y = h - 1 end
+    return y * w + x
+  end
+  local out = Raster.new(w * 2, h * 2)
+  local function put(x, y, i)
+    local c = col[i]
+    if c[4] > 0 then out.data:setPixel(x, y, c[1], c[2], c[3], c[4]) end
+  end
+  for y = 0, h - 1 do
+    for x = 0, w - 1 do
+      local p = y * w + x
+      local ia, ib, ic, id = at(x, y - 1), at(x + 1, y), at(x - 1, y), at(x, y + 1)
+      local A, B, C, D = key[ia], key[ib], key[ic], key[id]
+      put(2 * x, 2 * y, (C == A and C ~= D and A ~= B) and ia or p)
+      put(2 * x + 1, 2 * y, (A == B and A ~= C and B ~= D) and ib or p)
+      put(2 * x, 2 * y + 1, (D == C and D ~= B and C ~= A) and ic or p)
+      put(2 * x + 1, 2 * y + 1, (B == D and B ~= A and D ~= C) and id or p)
+    end
+  end
+  return out
+end
+
+-- Ricampiona la zona (sx, sy, sw, sh) di un ImageData rgba8 in ow x oh
+-- facendo la media delle aree (alpha premoltiplicato). Va bene sia per
+-- rimpicciolire sia per ingrandire.
+function Raster.resampleData(src, sx, sy, sw, sh, ow, oh)
+  local SW = src:getWidth()
+  local p = ffi.cast("uint8_t*", src:getFFIPointer())
+  local out = love.image.newImageData(ow, oh)
+  local fx, fy = sw / ow, sh / oh
+  for oy = 0, oh - 1 do
+    local y0, y1 = sy + oy * fy, sy + (oy + 1) * fy
+    for ox = 0, ow - 1 do
+      local x0, x1 = sx + ox * fx, sx + (ox + 1) * fx
+      local ar, ag, ab, aa, tw = 0, 0, 0, 0, 0
+      for yy = floor(y0), math.ceil(y1) - 1 do
+        local wy = math.min(y1, yy + 1) - math.max(y0, yy)
+        for xx = floor(x0), math.ceil(x1) - 1 do
+          local wgt = (math.min(x1, xx + 1) - math.max(x0, xx)) * wy
+          local o = (yy * SW + xx) * 4
+          local a = p[o + 3] / 255 * wgt
+          ar, ag, ab = ar + p[o] / 255 * a, ag + p[o + 1] / 255 * a, ab + p[o + 2] / 255 * a
+          aa, tw = aa + a, tw + wgt
+        end
+      end
+      if aa > 0 then out:setPixel(ox, oy, ar / aa, ag / aa, ab / aa, aa / tw) end
     end
   end
   return out

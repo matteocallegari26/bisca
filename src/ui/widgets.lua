@@ -106,6 +106,10 @@ function Widgets.updateButtons(list, x, y)
   for _, b in ipairs(list) do
     local h = b.visible ~= false and Widgets.hit(b, x, y)
     if h and not b.hover and b.enabled ~= false then Sfx.play("hover") end
+    if (h and true or false) ~= (b.hover and true or false) then
+      local tw = G and G.tween
+      if tw then tw:to(b, 0.12, {hk = h and 1 or 0}, "quadOut") else b.hk = h and 1 or 0 end
+    end
     b.hover = h
   end
 end
@@ -135,10 +139,11 @@ function Widgets.drawButton(b)
   local lg = love.graphics
   local style = STYLES[b.style] or STYLES.primary
   local on = b.enabled ~= false
-  local fill = on and style.fill or P.panelLight
-  local lift = (b.hover and on) and 1 or 0
+  local hk = on and (b.hk or (b.hover and 1 or 0)) or 0
+  local fill = on and P.mix(style.fill, P.white, 0.12 * hk) or P.panelLight
   local x, w, h = b.x, b.w, b.h
-  local y = b.y - lift + math.floor((b.press or 0) * 2 + 0.5)
+  -- posizione arrotondata al mezzo pixel (il canvas ha densità 2)
+  local y = math.floor((b.y - hk * 1.5 + (b.press or 0) * 2) * 2 + 0.5) / 2
   lg.setColor(0, 0, 0, 0.45)
   Widgets.roundRect(b.x + 1, b.y + 2, w, h)
   lg.setColor(P.ink)
@@ -190,7 +195,7 @@ end
 -- Velo scuro su tutto lo schermo (sotto le finestre).
 function Widgets.dim(alpha)
   love.graphics.setColor(P.black[1], P.black[2], P.black[3], alpha or 0.6)
-  love.graphics.rectangle("fill", 0, 0, SCREEN_W, SCREEN_H)
+  love.graphics.rectangle("fill", -60, -40, SCREEN_W + 120, SCREEN_H + 80)
   love.graphics.setColor(1, 1, 1, 1)
 end
 

@@ -4,7 +4,9 @@
 local Palette = require("src.gfx.palette")
 local Shaders = require("src.gfx.shaders")
 
-local Display = {W = 480, H = 270}
+-- Le coordinate di gioco restano 480x270; il canvas interno è RES volte più
+-- grande, così sprite rifiniti, testo e movimenti hanno mezzo pixel di dettaglio.
+local Display = {W = 480, H = 270, RES = 2}
 
 Display.shaderOk = false
 Display.crt = "pieno"
@@ -72,7 +74,7 @@ function Display.setTheme(name)
 end
 
 function Display.init()
-  Display.canvas = love.graphics.newCanvas(Display.W, Display.H)
+  Display.canvas = love.graphics.newCanvas(Display.W * Display.RES, Display.H * Display.RES)
   Display.canvas:setFilter("nearest", "nearest")
   local img = love.image.newImageData(1, 1)
   img:setPixel(0, 0, 1, 1, 1, 1)
@@ -85,7 +87,20 @@ function Display.init()
   else
     print("Shader non disponibili: " .. tostring(swirl) .. " / " .. tostring(crt))
   end
+  local ok3, shine = pcall(love.graphics.newShader, Shaders.SHINE)
+  Display.shine = ok3 and shine or nil
   Display.setTheme("normal")
+end
+
+-- Disegna con il riflesso che scorre (se lo shader c'è). phase sfasa i riflessi.
+function Display.withShine(fn, strength, phase)
+  local s = Display.shine
+  if not s then return fn() end
+  love.graphics.setShader(s)
+  s:send("time", Display.time + (phase or 0))
+  s:send("strength", strength or 1)
+  fn()
+  love.graphics.setShader()
 end
 
 function Display.update(dt)
@@ -111,21 +126,24 @@ function Display.begin()
     Display.swirl:send("colA", themeCur[1])
     Display.swirl:send("colB", themeCur[2])
     Display.swirl:send("colC", themeCur[3])
-    love.graphics.draw(Display.white, 0, 0, 0, Display.W, Display.H)
+    love.graphics.draw(Display.white, 0, 0, 0, Display.W * Display.RES, Display.H * Display.RES)
     love.graphics.setShader()
   else
     for y = 0, Display.H - 1, 6 do
       local t = y / Display.H
       local a, b = themeCur[1], themeCur[2]
       love.graphics.setColor(a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, 1)
-      love.graphics.rectangle("fill", 0, y, Display.W, 6)
+      love.graphics.rectangle("fill", 0, y * Display.RES, Display.W * Display.RES, 6 * Display.RES)
     end
     love.graphics.setColor(1, 1, 1, 1)
   end
+  love.graphics.push()
+  love.graphics.scale(Display.RES, Display.RES)
 end
 
 -- Chiude il fotogramma: canvas a schermo, con il CRT se attivo.
 function Display.finish()
+  love.graphics.pop()
   love.graphics.setCanvas()
   love.graphics.clear(0, 0, 0, 1)
   love.graphics.setColor(1, 1, 1, 1)
@@ -138,7 +156,7 @@ function Display.finish()
     Display.crtShader:send("intensity", INTENSITY[Display.crt] or 1)
     Display.crtShader:send("time", Display.time)
   end
-  love.graphics.draw(Display.canvas, l.ox, l.oy, 0, l.scale, l.scale)
+  love.graphics.draw(Display.canvas, l.ox, l.oy, 0, l.scale / Display.RES, l.scale / Display.RES)
   love.graphics.setShader()
 end
 

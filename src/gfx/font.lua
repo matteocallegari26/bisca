@@ -276,15 +276,23 @@ function Font.imageData(data)
   return img, table.concat(chars)
 end
 
-function Font.make(data)
+-- smooth: raddoppia i glifi con scale2x (diagonali morbide) e li usa a
+-- densità 2, così la misura logica del font non cambia.
+function Font.make(data, smooth)
   local img, glyphs = Font.imageData(data)
-  local f = love.graphics.newImageFont(img, glyphs, 1)
+  local f
+  if smooth then
+    local big = require("src.gfx.raster").wrap(img):scale2x().data
+    f = love.graphics.newFont(love.font.newImageRasterizer(big, glyphs, 2, 2))
+  else
+    f = love.graphics.newImageFont(img, glyphs, 1)
+  end
   f:setFilter("nearest", "nearest")
   return f
 end
 
 function Font.build()
-  return {small = Font.make(Font.SMALL), big = Font.make(Font.BIG)}
+  return {small = Font.make(Font.SMALL), big = Font.make(Font.BIG, true)}
 end
 
 return Font

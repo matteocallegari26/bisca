@@ -75,7 +75,7 @@ function Tour.defineSteps()
       love.graphics.draw(S.back, 362, 6)
       love.graphics.draw(S.heart, 400, 6); love.graphics.draw(S.heartEmpty, 411, 6); love.graphics.draw(S.coin, 422, 6)
       for s = 1, 4 do love.graphics.draw(S.suit[s], 400 + (s - 1) * 9, 18) end
-      love.graphics.draw(S.logo, 362, 64)
+      love.graphics.draw(S.logo, 362, 64, 0, 0.55, 0.55)
     end
     return 10
   end)
@@ -97,15 +97,17 @@ function Tour.defineSteps()
     return 10
   end)
 
-  Tour.add("10_titolo", function() G.scenes.switch("title"); return 40 end)
+  -- titolo con l'animazione d'ingresso già finita, per le finestre sopra
+  local function titleDone() G.scenes.switch("title"); G.scenes.current().t = 5 end
+  Tour.add("10_titolo", function() G.scenes.switch("title"); return 100 end)
   Tour.add("10b_record", function()
-    G.scenes.switch("title"); G.scenes.current():openRecord(); return 10
+    titleDone(); G.scenes.current():openRecord(); return 70
   end)
-  Tour.add("11_opzioni", function() G.scenes.switch("title"); G.scenes.push("options"); return 10 end)
-  Tour.add("12_regole", function() G.scenes.switch("title"); G.scenes.push("rules", {page = 2}); return 10 end)
-  Tour.add("12b_regole", function() G.scenes.switch("title"); G.scenes.push("rules", {page = 4}); return 10 end)
+  Tour.add("11_opzioni", function() titleDone(); G.scenes.push("options"); return 70 end)
+  Tour.add("12_regole", function() titleDone(); G.scenes.push("rules", {page = 2}); return 70 end)
+  Tour.add("12b_regole", function() titleDone(); G.scenes.push("rules", {page = 4}); return 70 end)
   Tour.add("13_pausa", function()
-    G.scenes.switch("title"); G.scenes.push("pause", {confirm = true}); return 10
+    titleDone(); G.scenes.push("pause", {confirm = true}); return 70
   end)
 
   if Tour.extraSteps then Tour.extraSteps(Tour.add) end

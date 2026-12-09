@@ -8,6 +8,15 @@ extern vec3 colA;
 extern vec3 colB;
 extern vec3 colC;
 
+float bayer2(vec2 a) {
+  a = floor(a);
+  return fract(a.x / 2.0 + a.y * a.y * 0.75);
+}
+
+float bayer4(vec2 a) {
+  return bayer2(0.5 * a) * 0.25 + bayer2(a);
+}
+
 vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
   vec2 p = (uv - 0.5) * vec2(480.0 / 270.0, 1.0) * 2.0;
   float r = length(p);
@@ -18,8 +27,14 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
   float t = 0.5 + 0.5 * v;
   vec3 col = mix(colA, colB, smoothstep(0.15, 0.85, t));
   col = mix(col, colC, smoothstep(0.55, 1.0, 0.5 + 0.5 * w) * 0.55);
-  col *= 1.0 - 0.25 * smoothstep(0.6, 1.6, r);
-  col = floor(col * 14.0 + 0.5) / 14.0;
+  col *= 1.0 - 0.28 * smoothstep(0.5, 1.7, r);
+  // bagliore morbido al centro e grana lenta
+  col += 0.035 * (1.0 - smoothstep(0.0, 1.2, r));
+  float grain = fract(sin(dot(floor(sc * 0.5), vec2(12.9898, 78.233)) + floor(time * 8.0)) * 43758.5453);
+  col += (grain - 0.5) * 0.012;
+  // posterizzazione con dithering ordinato 4x4 (sui pixel logici)
+  float d = bayer4(floor(sc * 0.5));
+  col = floor(col * 22.0 + d) / 22.0;
   return vec4(col, 1.0);
 }
 ]]
@@ -71,6 +86,22 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
   float edge = smoothstep(0.0, 0.004, q.x) * smoothstep(0.0, 0.004, 1.0 - q.x)
              * smoothstep(0.0, 0.006, q.y) * smoothstep(0.0, 0.006, 1.0 - q.y);
   return vec4(col * edge, 1.0) * color;
+}
+]]
+
+-- Riflesso che scorre in diagonale sopra uno sprite (jolly rari, carte in evidenza).
+S.SHINE = [[
+extern float time;
+extern float strength;
+
+vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
+  vec4 c = Texel(tex, uv) * color;
+  float band = uv.x * 0.8 + uv.y * 0.6 - mod(time * 0.45, 2.6) + 0.6;
+  float s = smoothstep(0.0, 0.09, band) * (1.0 - smoothstep(0.09, 0.2, band));
+  float s2 = smoothstep(0.24, 0.27, band) * (1.0 - smoothstep(0.27, 0.31, band));
+  vec3 tint = 0.5 + 0.5 * cos(6.2831 * (uv.y + time * 0.2) + vec3(0.0, 2.1, 4.2));
+  c.rgb += (s * 0.55 + s2 * 0.3) * mix(vec3(1.0), tint, 0.45) * strength * c.a;
+  return c;
 }
 ]]
 

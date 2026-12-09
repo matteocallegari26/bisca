@@ -21,4 +21,31 @@ T.it("pila delle scene: enter, leave, push e pop", function()
   T.eq(log, {"enter a!", "enter b", "b key x", "leave b", "a key y", "leave a", "enter b"})
   T.eq(Scenes.current().name, "b"); T.ok(Scenes.has("a")); T.ok(not Scenes.has("zzz"))
 end)
+T.it("go: senza tween cambia scena subito, con tween dopo la tendina e blocca l'input", function()
+  local Scenes = require("src.ui.scenes"); local Tween = require("src.gfx.tween")
+  local presses = 0
+  local function sc() return {press = function() presses = presses + 1 end} end
+  local saved = G.tween
+  G.tween = nil
+  Scenes.reset(); Scenes.register("a", sc()); Scenes.register("b", sc())
+  Scenes.switch("a"); Scenes.go("b"); T.eq(Scenes.current().name, "b")
+  G.tween = Tween.new()
+  Scenes.go("a"); T.eq(Scenes.current().name, "b"); Scenes.press(1, 1); T.eq(presses, 0)
+  for _ = 1, 30 do G.tween:update(1 / 60) end
+  T.eq(Scenes.current().name, "a"); T.ok(Scenes.cover > 0)
+  for _ = 1, 60 do G.tween:update(1 / 60) end
+  T.eq(Scenes.cover, 0); Scenes.press(1, 1); T.eq(presses, 1)
+  G.tween = saved
+end)
+T.it("una finestra aperta sopra un'altra scena entra con un rimbalzo", function()
+  local Scenes = require("src.ui.scenes"); local Tween = require("src.gfx.tween")
+  local saved = G.tween
+  G.tween = Tween.new()
+  Scenes.reset(); Scenes.register("a", {}); Scenes.register("b", {})
+  Scenes.switch("a"); T.eq(Scenes.current().appear, 1)
+  Scenes.push("b"); T.eq(Scenes.current().appear, 0)
+  for _ = 1, 30 do G.tween:update(1 / 60) end
+  T.eq(Scenes.current().appear, 1)
+  G.tween = saved
+end)
 end)

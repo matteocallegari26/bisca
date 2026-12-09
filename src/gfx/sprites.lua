@@ -47,13 +47,6 @@ local PIP_SMALL = {
   [4] = {".ddd.", "dmmmd", "dmlmd", "dmmmd", ".ddd."},
 }
 
-local function drawPip(r, suit, cx, cy, scale)
-  scale = scale or 1
-  local rows = PIP[suit]
-  local w, h = #rows[1] * scale, #rows * scale
-  r:map(rows, suitColors(suit), cx - floor(w / 2), cy - floor(h / 2), {scale = scale})
-end
-
 ---------------------------------------------------------------- ritratti
 
 local function shirtLayer(spec, shirt)
@@ -391,77 +384,252 @@ local function figure(card)
                hat = {type = "crown", c2 = sc.light}, shirt = sc.main, ermine = true, mouth = "flat"})
 end
 
+---------------------------------------------------------------- semi dalle immagini
+
+Sprites.RES = 2
+local K = Sprites.RES
+local ffi = require("ffi")
+
+-- Toglie lo sfondo (trasparente o bianco) collegato ai bordi e ritaglia
+-- l'immagine sul contenuto. Il bianco interno al disegno resta.
+function Sprites.cleanSuit(img)
+  local w, h = img:getWidth(), img:getHeight()
+  local out = img:clone()
+  local p = ffi.cast("uint8_t*", out:getFFIPointer())
+  local function isBg(i)
+    local o = i * 4
+    return p[o + 3] < 26 or (p[o] > 235 and p[o + 1] > 235 and p[o + 2] > 235)
+  end
+  local seen = ffi.new("uint8_t[?]", w * h)
+  local queue, qn = {}, 0
+  local function push(i)
+    if seen[i] == 0 and isBg(i) then seen[i] = 1; qn = qn + 1; queue[qn] = i end
+  end
+  for x = 0, w - 1 do push(x); push((h - 1) * w + x) end
+  for y = 0, h - 1 do push(y * w); push(y * w + w - 1) end
+  local head = 1
+  while head <= qn do
+    local i = queue[head]; head = head + 1
+    p[i * 4 + 3] = 0
+    local x, y = i % w, floor(i / w)
+    if x > 0 then push(i - 1) end
+    if x < w - 1 then push(i + 1) end
+    if y > 0 then push(i - w) end
+    if y < h - 1 then push(i + w) end
+  end
+  local x0, y0, x1, y1 = w, h, -1, -1
+  for y = 0, h - 1 do
+    for x = 0, w - 1 do
+      local o = (y * w + x) * 4
+      if p[o + 3] < 26 then p[o + 3] = 0
+      else
+        if x < x0 then x0 = x end
+        if x > x1 then x1 = x end
+        if y < y0 then y0 = y end
+        if y > y1 then y1 = y end
+      end
+    end
+  end
+  if x1 < 0 then return out end
+  local crop = love.image.newImageData(x1 - x0 + 1, y1 - y0 + 1)
+  crop:paste(out, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+  return crop
+end
+
+-- Adatta un'immagine ritagliata in un quadrato size x size (centrata),
+-- con bordi netti (alpha a soglia) per restare pixel art.
+function Sprites.fitSuit(img, size)
+  local w, h = img:getWidth(), img:getHeight()
+  local s = math.min(size / w, size / h)
+  local ow, oh = math.max(1, floor(w * s + 0.5)), math.max(1, floor(h * s + 0.5))
+  local small = Raster.resampleData(img, 0, 0, w, h, ow, oh)
+  small:mapPixel(function(_, _, r, g, b, a)
+    if a >= 0.4 then return r, g, b, 1 end
+    return 0, 0, 0, 0
+  end)
+  local out = love.image.newImageData(size, size)
+  out:paste(small, floor((size - ow) / 2), floor((size - oh) / 2), 0, 0, ow, oh)
+  return out
+end
+
+local SUIT_FILES = {"bastoni", "spade", "coppe", "denari"}
+local suitArt, suitCache = {}, {}
+
+function Sprites.suitArt(s)
+  if suitArt[s] == nil then
+    local ok, img = pcall(love.image.newImageData, "assets/semi/" .. SUIT_FILES[s] .. ".png")
+    suitArt[s] = ok and Sprites.cleanSuit(img) or false
+  end
+  return suitArt[s] or nil
+end
+
+-- Icona del seme s in un quadrato di lato size (pixel reali). Usa le
+-- immagini dei semi; se mancano, la mappa disegnata a mano.
+local function suitImage(s, size)
+  local key = s .. ":" .. size
+  if not suitCache[key] then
+    local art = Sprites.suitArt(s)
+    if art then
+      suitCache[key] = Raster.wrap(Sprites.fitSuit(art, size))
+    else
+      local rows = PIP[s]
+      local r = Raster.new(#rows[1] + 2, #rows + 2)
+      r:map(rows, suitColors(s), 1, 1)
+      r:outline(INK)
+      local big = r:scale2x()
+      while big.w * 2 <= size do big = big:scale2x() end
+      local out = Raster.new(size, size)
+      out:blit(big, floor((size - big.w) / 2), floor((size - big.h) / 2))
+      suitCache[key] = out
+    end
+  end
+  return suitCache[key]
+end
+Sprites.suitImage = suitImage
+
 ---------------------------------------------------------------- carte
 
-local LC, CC, RC = 11, 16, 22
+local CW, CH = Sprites.CARD_W * K, Sprites.CARD_H * K   -- 68 x 104
+local PIP_SIZE, ACE_SIZE, CORNER_SIZE = 16, 42, 10
+local L2, C2, R2 = 24, 34, 44
 local LAYOUT = {
-  [2] = {{CC, 14}, {CC, 37}},
-  [3] = {{CC, 11}, {CC, 25}, {CC, 39}},
-  [4] = {{LC, 14}, {RC, 14}, {LC, 37}, {RC, 37}},
-  [5] = {{LC, 11}, {RC, 11}, {CC, 25}, {LC, 39}, {RC, 39}},
-  [6] = {{LC, 10}, {RC, 10}, {LC, 25}, {RC, 25}, {LC, 40}, {RC, 40}},
-  [7] = {{LC, 10}, {RC, 10}, {CC, 19}, {LC, 29}, {RC, 29}, {LC, 40}, {RC, 40}},
+  [2] = {{C2, 26}, {C2, 78}},
+  [3] = {{C2, 20}, {C2, 52}, {C2, 84}},
+  [4] = {{L2, 26}, {R2, 26}, {L2, 78}, {R2, 78}},
+  [5] = {{L2, 20}, {R2, 20}, {C2, 52}, {L2, 84}, {R2, 84}},
+  [6] = {{L2, 20}, {R2, 20}, {L2, 52}, {R2, 52}, {L2, 84}, {R2, 84}},
+  [7] = {{L2, 18}, {R2, 18}, {C2, 36}, {L2, 54}, {R2, 54}, {L2, 86}, {R2, 86}},
 }
 
 local RANK_LABEL = {"1", "2", "3", "4", "5", "6", "7", "C", "F", "R"}
 
-local function cardBase(fill)
-  local r = Raster.new(Sprites.CARD_W, Sprites.CARD_H)
-  r:rect(1, 1, 32, 50, fill)
+local function hash(x, y, seed)
+  local n = math.sin(x * 12.9898 + y * 78.233 + (seed or 0) * 37.719) * 43758.5453
+  return n - floor(n)
+end
+
+local function same(c, r, g, b)
+  return math.abs(c[1] - r) < 0.002 and math.abs(c[2] - g) < 0.002 and math.abs(c[3] - b) < 0.002
+end
+
+-- Corpo di carta: contorno scuro di 2 pixel con angoli tondi, smussi chiari
+-- in alto e scuri in basso, grana leggera della carta.
+local function cardBody(w, h, fill, grain)
+  local r = Raster.new(w, h)
+  r:roundRect(0, 0, w, h, 6, INK)
+  r:roundRect(2, 2, w - 4, h - 4, 4, fill)
+  local hi, lo, lo2 = P.mix(fill, P.white, 0.55), P.shade(fill, 0.86), P.shade(fill, 0.93)
+  local function tint(x0, y0, x1, y1, c)
+    r:recolor(x0, y0, x1, y1, function(cr, cg, cb, ca)
+      if same(fill, cr, cg, cb) or same(lo2, cr, cg, cb) then return c[1], c[2], c[3], ca end
+      return cr, cg, cb, ca
+    end)
+  end
+  if grain then
+    r:recolor(2, 2, w - 3, h - 3, function(cr, cg, cb, ca, x, y)
+      if not same(fill, cr, cg, cb) then return cr, cg, cb, ca end
+      local n = hash(x, y)
+      if n < 0.1 then return lo2[1], lo2[2], lo2[3], ca end
+      return cr, cg, cb, ca
+    end)
+  end
+  tint(3, 2, w - 4, 2, hi); tint(2, 3, 2, h - 4, hi)
+  tint(3, h - 3, w - 4, h - 3, lo); tint(w - 3, 3, w - 3, h - 4, lo)
+  tint(3, h - 4, w - 4, h - 4, lo2); tint(w - 4, 3, w - 4, h - 5, lo2)
   return r
 end
 
-local function roundAndOutline(r, w, h)
-  for _, p in ipairs({{1, 1}, {w - 2, 1}, {1, h - 2}, {w - 2, h - 2}}) do r:clear(p[1], p[2]) end
-  r:outline(INK)
+-- Indice d'angolo: il valore (font grande, smussato). Il seme si legge dai
+-- semi centrali, così l'angolo non si confonde con il conteggio.
+local function cornerIndex(card)
+  local sc = P.suit[card.suit]
+  local glyph = Font.body(Font.BIG, RANK_LABEL[card.rank])
+  local g = Raster.new(#glyph[1], #glyph)
+  g:map(glyph, {["#"] = sc.dark}, 0, 0)
+  g = g:scale2x()
+  return g
+end
+
+local function blitCentered(r, img, cx, cy)
+  r:blit(img, cx - floor(img.w / 2), cy - floor(img.h / 2))
 end
 
 local function cardFace(card)
-  local W, H = Sprites.CARD_W, Sprites.CARD_H
-  local r = cardBase(P.cream)
-  r:rect(2, 1, 30, 1, P.white)
-  r:rect(32, 2, 1, 48, P.creamDark)
-  r:rect(2, 50, 30, 1, P.creamDark)
   local sc = P.suit[card.suit]
-  local cols = suitColors(card.suit)
-
-  -- indici negli angoli
-  local glyph = Font.body(Font.SMALL, RANK_LABEL[card.rank])
-  local gw = #glyph[1]
-  local ink = {["#"] = sc.dark}
-  r:map(glyph, ink, 2, 2)
-  r:map(PIP_SMALL[card.suit], cols, 2, 8)
-  r:map(glyph, ink, W - 2 - gw, H - 2 - 5, {flip = true})
-  r:map(PIP_SMALL[card.suit], cols, W - 2 - 5, H - 8 - 5, {flip = true})
+  local r = cardBody(CW, CH, P.cream, true)
+  local idx = cornerIndex(card)
+  r:blit(idx, 5, 5)
+  r:blit(idx:rotated180(), CW - 5 - idx.w, CH - 5 - idx.h)
 
   if card.rank == 1 then
-    drawPip(r, card.suit, 17, 26, 2)
+    -- alone circolare dietro l'asso
+    local halo = P.mix(P.cream, sc.light, 0.35)
+    r:ellipse(34, 52, 24, 24, halo)
+    r:ellipse(34, 52, 22, 22, P.mix(P.cream, sc.light, 0.18))
+    for i = 0, 15 do
+      local a = i * math.pi / 8
+      for d = 23, 26 do
+        r:set(floor(34 + math.cos(a) * d), floor(52 + math.sin(a) * d), halo)
+      end
+    end
+    blitCentered(r, suitImage(card.suit, ACE_SIZE), 34, 52)
   elseif card.rank <= 7 then
-    for _, p in ipairs(LAYOUT[card.rank]) do drawPip(r, card.suit, p[1], p[2], 1) end
+    local pip = suitImage(card.suit, PIP_SIZE)
+    for _, p in ipairs(LAYOUT[card.rank]) do blitCentered(r, pip, p[1], p[2]) end
   else
-    r:rect(4, 13, 26, 26, P.mix(P.cream, sc.light, 0.45))
-    r:frame(4, 13, 26, 26, sc.dark)
-    r:blit(figure(card), 5, 14)
-    r:map(PIP_SMALL[card.suit], cols, 14, 5)
-    r:map(PIP_SMALL[card.suit], cols, W - 14 - 5, H - 5 - 5, {flip = true})
+    local px, py, pw, ph = 8, 22, 52, 52
+    r:roundRect(px, py, pw, ph, 3, sc.dark)
+    local bgA, bgB = P.mix(P.cream, sc.light, 0.5), P.mix(P.cream, sc.light, 0.32)
+    r:roundRect(px + 2, py + 2, pw - 4, ph - 4, 2, bgA)
+    -- raggiera dietro la figura
+    r:recolor(px + 2, py + 2, px + pw - 3, py + ph - 3, function(cr, cg, cb, ca, x, y)
+      local a = math.atan2(y + 0.5 - (py + 20), x + 0.5 - (px + pw / 2))
+      if floor((a + math.pi) / (math.pi / 10)) % 2 == 0 then return bgB[1], bgB[2], bgB[3], ca end
+      return cr, cg, cb, ca
+    end)
+    r:blit(figure(card):scale2x(), px + 2, py + 2)
+    local icon = suitImage(card.suit, 12)
+    r:blit(icon, floor((CW - 12) / 2), 6)
+    r:blit(icon, floor((CW - 12) / 2), CH - 6 - 12)
   end
-  roundAndOutline(r, W, H)
   return r
 end
 
 local function cardBack()
-  local W, H = Sprites.CARD_W, Sprites.CARD_H
-  local r = cardBase(P.redDark)
-  for y = 4, 47 do
-    for x = 4, 29 do
-      if (x + y) % 6 == 0 or (x - y) % 6 == 0 then r:set(x, y, P.red) end
+  local r = cardBody(CW, CH, P.redDark, false)
+  local function lattice(inset)
+    for y = inset, CH - 1 - inset do
+      for x = inset, CW - 1 - inset do
+        local d = (x + y) % 8 == 0 or (x - y) % 8 == 0
+        if d then r:set(x, y, P.red)
+        elseif (x + y) % 8 == 4 and (x - y) % 8 == 4 then r:set(x, y, P.goldDark) end
+      end
     end
   end
-  r:frame(3, 3, 28, 46, P.gold)
-  r:ellipse(17, 26, 8, 10, P.gold)
-  r:ellipse(17, 26, 6.8, 8.8, P.redDark)
-  r:map(Font.body(Font.BIG, "B"), {["#"] = P.gold}, 15, 23)
-  roundAndOutline(r, W, H)
+  lattice(5)
+  r:roundRect(5, 5, CW - 10, CH - 10, 4, P.gold)
+  r:roundRect(7, 7, CW - 14, CH - 14, 3, P.redDark)
+  r:roundRect(9, 9, CW - 18, CH - 18, 2, P.goldDark)
+  r:roundRect(10, 10, CW - 20, CH - 20, 2, P.redDark)
+  lattice(11)
+  -- medaglione centrale
+  r:ellipse(34, 52, 18, 23, INK)
+  r:ellipse(34, 52, 16.5, 21.5, P.gold)
+  r:ellipse(34, 52, 14.5, 19.5, P.redDark)
+  r:ellipse(34, 52, 13, 18, P.mix(P.redDark, P.red, 0.5))
+  local glyph = Font.body(Font.BIG, "B")
+  local g = Raster.new(#glyph[1], #glyph)
+  g:map(glyph, {["#"] = P.gold}, 0, 0)
+  g = g:scaled(4)
+  local sh = Raster.new(g.w, g.h)
+  sh:blit(g, 0, 0)
+  sh:recolor(0, 0, sh.w - 1, sh.h - 1, function(_, _, _, a) return P.ink[1], P.ink[2], P.ink[3], a end)
+  blitCentered(r, sh, 36, 54)
+  blitCentered(r, g, 34, 52)
+  -- semi agli angoli
+  for i, pos in ipairs({{13, 13}, {CW - 23, 13}, {13, CH - 23}, {CW - 23, CH - 23}}) do
+    r:blit(suitImage(i, CORNER_SIZE), pos[1], pos[2])
+  end
   return r
 end
 
@@ -709,24 +877,30 @@ local JOKER_LOOK = {
 
 local function jokerCard(def)
   local look = JOKER_LOOK[def.id] or {emblem = "plusminus", face = {hair = P.hairBrown, hairStyle = "short"}}
-  local W, H = Sprites.JOKER_W, Sprites.JOKER_H
+  local W, H = Sprites.JOKER_W * K, Sprites.JOKER_H * K   -- 60 x 84
   local rc = P.rarity[def.rarity] or P.rarity.comune
-  local r = Raster.new(W, H)
-  r:rect(1, 1, 28, 40, rc)
-  r:rect(1, 1, 28, 1, P.shade(rc, 1.3)); r:rect(1, 1, 1, 40, P.shade(rc, 1.3))
-  r:rect(1, 40, 28, 1, P.shade(rc, 0.7)); r:rect(28, 1, 1, 40, P.shade(rc, 0.7))
+  local r = cardBody(W, H, rc, false)
+  -- finestra del ritratto con bagliore
   local bg = P.mix(P.ink, rc, 0.3)
-  r:rect(3, 3, 24, 24, bg)
-  r:ellipse(15, 13, 10, 9, P.mix(bg, P.white, 0.08))
-  r:rect(3, 27, 24, 1, P.shade(rc, 0.6))
-  r:rect(3, 28, 24, 11, P.mix(P.black, rc, 0.18))
-  r:blit(face(look.face), 3, 3)
-  local e = E[look.emblem]()
-  r:blit(e, 3 + floor((24 - e.w) / 2), 28 + floor((11 - e.h) / 2))
+  r:roundRect(5, 5, 50, 50, 2, P.shade(rc, 0.55))
+  r:rect(6, 6, 48, 48, bg)
+  r:ellipse(30, 27, 21, 19, P.mix(bg, P.white, 0.06))
+  r:ellipse(30, 27, 15, 14, P.mix(bg, P.white, 0.11))
+  r:blit(face(look.face):scale2x(), 6, 6)
+  -- targhetta dell'emblema
+  r:roundRect(5, 56, 50, 24, 2, P.shade(rc, 0.55))
+  r:rect(6, 57, 48, 22, P.mix(P.black, rc, 0.2))
+  r:rect(6, 57, 48, 1, P.mix(P.black, rc, 0.35))
+  local e = E[look.emblem]():scale2x()
+  r:blit(e, 6 + floor((48 - e.w) / 2), 57 + floor((22 - e.h) / 2))
   if def.rarity == "raro" then
-    for _, p in ipairs({{2, 2}, {27, 2}, {2, 39}, {27, 39}}) do r:set(p[1], p[2], P.white) end
+    -- stelline agli angoli
+    for _, p in ipairs({{2, 2}, {W - 3, 2}, {2, H - 3}, {W - 3, H - 3}}) do
+      local x, y = p[1] + (p[1] < 10 and 1 or -1), p[2] + (p[2] < 10 and 1 or -1)
+      r:set(x, y, P.white); r:set(x - 1, y, P.cream); r:set(x + 1, y, P.cream)
+      r:set(x, y - 1, P.cream); r:set(x, y + 1, P.cream)
+    end
   end
-  roundAndOutline(r, W, H)
   return r
 end
 
@@ -769,60 +943,77 @@ local function heart(full)
   else
     r:map(HEART, {r = P.panel, l = P.panelLight}, 1, 1)
   end
-  return outlined(r)
+  r = outlined(r):scale2x()
+  if full then r:set(4, 4, P.white); r:set(5, 4, P.white); r:set(4, 5, P.white) end
+  return r
 end
 
 local function coin()
-  local r = Raster.new(8, 8)
-  r:ellipse(4, 4, 3, 3, P.goldDark)
-  r:ellipse(3.8, 3.8, 2.4, 2.4, P.gold)
-  r:set(3, 2, P.white)
-  return outlined(r)
+  local r = Raster.new(16, 16)
+  r:ellipse(8, 8, 8, 8, INK)
+  r:ellipse(8, 8, 6.6, 6.6, P.goldDark)
+  r:ellipse(7.6, 7.6, 5.8, 5.8, P.gold)
+  r:ellipse(7.8, 7.8, 3.6, 3.6, P.goldDark)
+  r:ellipse(7.6, 7.6, 2.8, 2.8, P.gold)
+  r:set(5, 4, P.white); r:set(4, 5, P.white); r:set(5, 5, P.cream); r:set(6, 4, P.cream)
+  return r
 end
 
-local function suitIcon(s)
-  local r = Raster.new(7, 7)
-  r:map(PIP_SMALL[s], suitColors(s), 1, 1)
-  return outlined(r)
-end
+-- Lettere del logo, una immagine per lettera (per animarle una a una).
+local LOGO_S = 12  -- pixel reali per pixel del font (6 pixel logici)
 
-local function logo()
-  local text = "BISCA"
-  local s, gap = 3, 1
-  local glyphs, wsum = {}, 0
-  for i = 1, #text do
-    glyphs[i] = Font.body(Font.BIG, text:sub(i, i))
-    wsum = wsum + #glyphs[i][1]
+local function logoLetter(ch)
+  local rows = Font.body(Font.BIG, ch)
+  local g = Raster.new(#rows[1], #rows)
+  g:map(rows, {["#"] = P.white}, 0, 0)
+  local pad = 9
+  local gw, gh = g.w * LOGO_S, g.h * LOGO_S
+  local letter = Raster.new(gw + pad * 2, gh + pad * 2)
+  for y = 0, gh - 1 do
+    local t = y / (gh - 1)
+    local col = t < 0.5 and P.mix(P.cream, P.gold, t * 2) or P.mix(P.gold, P.orange, (t - 0.5) * 2)
+    for x = 0, gw - 1 do
+      local _, _, _, a = g.data:getPixel(floor(x / LOGO_S), floor(y / LOGO_S))
+      if a > 0 then letter:set(pad + x, pad + y, col) end
+    end
   end
-  local gw = wsum + gap * (#text - 1)
-  local W, H = gw * s + 7, 7 * s + 7
-  local letters = Raster.new(W, H)
-  local x = 2
-  for _, rows in ipairs(glyphs) do
-    for rr = 1, 7 do
-      for c = 1, #rows[1] do
-        if rows[rr]:sub(c, c) == "#" then
-          for dy = 0, s - 1 do
-            local yy = 2 + (rr - 1) * s + dy
-            local t = (yy - 2) / (7 * s - 1)
-            local col = t < 0.5 and P.mix(P.cream, P.gold, t * 2) or P.mix(P.gold, P.orange, (t - 0.5) * 2)
-            for dx = 0, s - 1 do letters:set(x + (c - 1) * s + dx, yy, col) end
-          end
-        end
+  -- rilievo: chiaro dove sopra c'è vuoto, scuro dove sotto c'è vuoto
+  local body = Raster.new(letter.w, letter.h)
+  body:blit(letter, 0, 0)
+  letter:recolor(0, 0, letter.w - 1, letter.h - 1, function(cr, cg, cb, ca, x, y)
+    if not body:opaque(x, y - 4) then return math.min(1, cr * 0.5 + 0.5), math.min(1, cg * 0.5 + 0.5), math.min(1, cb * 0.5 + 0.48), ca end
+    if not body:opaque(x, y + 4) then return cr * 0.78, cg * 0.62, cb * 0.55, ca end
+    return cr, cg, cb, ca
+  end)
+  for _ = 1, 3 do letter:outline(P.redDark, true) end
+  for _ = 1, 3 do letter:outline(INK, true) end
+  return letter
+end
+
+local function logoLetters()
+  local list = {}
+  for i = 1, #"BISCA" do list[i] = logoLetter(("BISCA"):sub(i, i)) end
+  return list
+end
+
+-- Logo intero (lettere affiancate con ombra), per usi statici.
+local function logo(letters)
+  local gap = -6
+  local w, h = 0, 0
+  for i, l in ipairs(letters) do w = w + l.w + (i > 1 and gap or 0); h = math.max(h, l.h) end
+  local sh = 10
+  local out = Raster.new(w + sh, h + sh)
+  local x = 0
+  for _, l in ipairs(letters) do
+    for yy = 0, l.h - 1 do
+      for xx = 0, l.w - 1 do
+        if l:opaque(xx, yy) then out:set(x + xx + sh, yy + sh, {0.05, 0.04, 0.08, 1}) end
       end
     end
-    x = x + (#rows[1] + gap) * s
+    x = x + l.w + gap
   end
-  letters:outline(P.redDark, true)
-  letters:outline(INK, true)
-  local out = Raster.new(W, H)
-  local shadow = {0.05, 0.04, 0.08, 1}
-  for yy = 0, H - 1 do
-    for xx = 0, W - 1 do
-      if letters:opaque(xx, yy) then out:set(xx + 3, yy + 3, shadow) end
-    end
-  end
-  out:blit(letters, 0, 0)
+  x = 0
+  for _, l in ipairs(letters) do out:blit(l, x, 0); x = x + l.w + gap end
   return out
 end
 
@@ -844,30 +1035,38 @@ end
 ---------------------------------------------------------------- costruzione
 
 function Sprites.buildData()
-  local d = {card = {}, joker = {}, bot = {}, suit = {}}
+  local d = {card = {}, joker = {}, bot = {}, suit = {}, suitBig = {}, logoLetters = {}}
   for id = 1, 40 do d.card[id] = cardFace(Cards.byId[id]).data end
   d.back = cardBack().data
   for _, def in ipairs(Jokers.defs) do d.joker[def.id] = jokerCard(def).data end
-  for i, spec in ipairs(BOTS) do d.bot[i] = face(spec).data end
+  for i, spec in ipairs(BOTS) do d.bot[i] = face(spec):scale2x().data end
   d.heart, d.heartEmpty, d.coin = heart(true).data, heart(false).data, coin().data
-  for s = 1, 4 do d.suit[s] = suitIcon(s).data end
-  d.logo = logo().data
+  for s = 1, 4 do
+    d.suit[s] = suitImage(s, 14).data
+    d.suitBig[s] = suitImage(s, 32).data
+  end
+  local letters = logoLetters()
+  for i, l in ipairs(letters) do d.logoLetters[i] = l.data end
+  d.logo = logo(letters).data
   return d
 end
 
+-- Le immagini hanno densità RES: si disegnano alla loro misura logica.
 local function toImage(data)
-  local img = love.graphics.newImage(data)
+  local img = love.graphics.newImage(data, {dpiscale = Sprites.RES})
   img:setFilter("nearest", "nearest")
   return img
 end
 
 function Sprites.build()
   local d = Sprites.buildData()
-  Sprites.card, Sprites.joker, Sprites.bot, Sprites.suit = {}, {}, {}, {}
+  Sprites.card, Sprites.joker, Sprites.bot, Sprites.suit, Sprites.suitBig = {}, {}, {}, {}, {}
+  Sprites.logoLetters = {}
   for id, data in pairs(d.card) do Sprites.card[id] = toImage(data) end
   for id, data in pairs(d.joker) do Sprites.joker[id] = toImage(data) end
   for i, data in ipairs(d.bot) do Sprites.bot[i] = toImage(data) end
-  for s, data in ipairs(d.suit) do Sprites.suit[s] = toImage(data) end
+  for s = 1, 4 do Sprites.suit[s] = toImage(d.suit[s]); Sprites.suitBig[s] = toImage(d.suitBig[s]) end
+  for i, data in ipairs(d.logoLetters) do Sprites.logoLetters[i] = toImage(data) end
   Sprites.back = toImage(d.back)
   Sprites.heart, Sprites.heartEmpty, Sprites.coin = toImage(d.heart), toImage(d.heartEmpty), toImage(d.coin)
   Sprites.logo = toImage(d.logo)

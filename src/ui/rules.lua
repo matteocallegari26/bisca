@@ -64,7 +64,7 @@ local function suitTable(y)
   for s = 1, 4 do
     local ry = y + (s - 1) * 22
     love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.draw(S.suit[s], BODY_X, ry + 1, 0, 2, 2)
+    love.graphics.draw(S.suitBig[s], BODY_X, ry)
     W.text(Cards.SUIT_NAMES[s], BODY_X + 20, W.textY(F.small, ry, 16), {font = F.small, color = P.suit[s].light})
     for r = 1, 10 do
       local tx = BODY_X + 72 + (r - 1) * 25
