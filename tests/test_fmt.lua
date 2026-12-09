@@ -1,0 +1,11 @@
+local T = require("tests.runner")
+local Fmt = require("src.core.fmt")
+
+T.describe("fmt", function()
+  T.it("separatore delle migliaia e numeri enormi", function()
+    T.eq(Fmt.int(0), "0"); T.eq(Fmt.int(999), "999"); T.eq(Fmt.int(12480), "12.480")
+    T.eq(Fmt.int(1234567), "1.234.567"); T.eq(Fmt.int(12480.9), "12.480")
+    T.eq(Fmt.int(999999999999999), "999.999.999.999.999")
+    T.eq(Fmt.int(2.5e16), "2,50e16")
+  end)
+end)
