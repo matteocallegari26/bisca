@@ -11,4 +11,5 @@ return {
   "tests.test_run",
   "tests.test_flow",
   "tests.test_display",
+  "tests.test_font",
 }

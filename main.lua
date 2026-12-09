@@ -58,6 +58,9 @@ function love.load(argv)
   setupWindow()
   G.display.init()
   G.display.crt = G.settings.get("crt")
+  G.fonts = require("src.gfx.font").build()
+  love.graphics.setFont(G.fonts.small)
+  G.sprites = require("src.gfx.sprites").build()
 
   if mode == "screenshot" then
     G.tour = require("src.debug.tour")

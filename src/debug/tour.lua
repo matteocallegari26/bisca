@@ -1,6 +1,8 @@
 -- Tour degli screenshot: ogni tappa prepara una schermata, aspetta qualche
 -- fotogramma e salva un PNG. Uso: lovec . --screenshot shots
 
+local P = require("src.gfx.palette")
+
 local Tour = {steps = {}, active = false}
 
 function Tour.add(name, setup)
@@ -29,6 +31,70 @@ function Tour.defineSteps()
       love.graphics.setColor(1, 1, 1, 1)
     end
     return 20
+  end)
+
+  Tour.add("01_font", function()
+    local Font = require("src.gfx.font")
+    local chars = Font.chars()
+    G.debugDraw = function()
+      love.graphics.setColor(0, 0, 0, 0.6)
+      love.graphics.rectangle("fill", 4, 4, 472, 262)
+      love.graphics.setColor(1, 1, 1, 1)
+      local y = 8
+      local function lines(font, per, lh)
+        love.graphics.setFont(font)
+        for i = 1, #chars, per do
+          love.graphics.print(table.concat(chars, "", i, math.min(#chars, i + per - 1)), 10, y)
+          y = y + lh
+        end
+      end
+      lines(G.fonts.small, 52, 10)
+      y = y + 6
+      lines(G.fonts.big, 40, 13)
+      y = y + 6
+      local phrase = "Più sorsi per tutti! àèéìòù ×2 +15 ¤7"
+      love.graphics.setFont(G.fonts.small)
+      love.graphics.print(phrase, 10, y)
+      love.graphics.setColor(P.gold)
+      love.graphics.print("È già l'ultima mano: perché? ✓ ✗ … ♥5 (50%) <ok> = \"sì\"; fine.", 10, y + 11)
+      love.graphics.setColor(1, 1, 1, 1)
+      love.graphics.setFont(G.fonts.big)
+      love.graphics.print(phrase, 10, y + 26)
+      love.graphics.print("GIRO 3 - NUOVO RECORD! 1.250", 10, y + 42)
+    end
+    return 10
+  end)
+
+  Tour.add("02_sprites", function()
+    local S = G.sprites
+    G.debugDraw = function()
+      for id = 1, 40 do
+        local suit, rank = math.floor((id - 1) / 10) + 1, (id - 1) % 10 + 1
+        love.graphics.draw(S.card[id], 6 + (rank - 1) * 35, 6 + (suit - 1) * 53)
+      end
+      love.graphics.draw(S.back, 362, 6)
+      love.graphics.draw(S.heart, 400, 6); love.graphics.draw(S.heartEmpty, 411, 6); love.graphics.draw(S.coin, 422, 6)
+      for s = 1, 4 do love.graphics.draw(S.suit[s], 400 + (s - 1) * 9, 18) end
+      love.graphics.draw(S.logo, 362, 64)
+    end
+    return 10
+  end)
+
+  Tour.add("03_jokers", function()
+    local S = G.sprites
+    local defs = require("src.core.jokers").defs
+    G.debugDraw = function()
+      for i, def in ipairs(defs) do
+        local col, row = (i - 1) % 11, math.floor((i - 1) / 11)
+        love.graphics.draw(S.joker[def.id], 6 + col * 32, 6 + row * 44)
+      end
+      for i = 1, 7 do love.graphics.draw(S.bot[i], 6 + (i - 1) * 28, 100) end
+      love.graphics.push()
+      love.graphics.scale(2, 2)
+      for i = 1, 7 do love.graphics.draw(S.bot[i], 3 + (i - 1) * 27, 66) end
+      love.graphics.pop()
+    end
+    return 10
   end)
 
   if Tour.extraSteps then Tour.extraSteps(Tour.add) end

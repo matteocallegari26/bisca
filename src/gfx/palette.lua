@@ -60,5 +60,30 @@ P.themes = {
   title  = {hex("1a1033"), hex("3b2170"), hex("1d6b5a")},
 }
 
+-- Colori extra per ritratti e oggetti.
+P.hairBrown  = hex("6b4226")
+P.hairBlack  = hex("2b2233")
+P.hairGray   = hex("b9b4c4")
+P.hairBlonde = hex("e8c46a")
+P.hairRed    = hex("c4562e")
+P.skinTan    = hex("c98d64")
+P.skinTanDark = hex("9a6444")
+P.navy       = hex("24305e")
+P.teal       = hex("2f9a8f")
+P.tan        = hex("c79a5b")
+P.pinkLight  = hex("f5a8c8")
+P.glass      = hex("bfefff")
+
+-- Mescola due colori (t = 0 → a, t = 1 → b).
+function P.mix(a, b, t)
+  return {a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, 1}
+end
+
+-- Scurisce (f < 1) o schiarisce verso il bianco (f > 1).
+function P.shade(c, f)
+  if f <= 1 then return {c[1] * f, c[2] * f, c[3] * f, 1} end
+  return P.mix(c, {1, 1, 1, 1}, f - 1)
+end
+
 P.hex = hex
 return P
