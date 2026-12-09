@@ -166,6 +166,35 @@ function Tour.defineSteps()
     return {max = 9000, done = function() return tableScene().girosCompleted >= 1 end}
   end)
 
+  Tour.add("29_riepilogo", function()
+    G.scenes.switch("table", {run = Run.new{seed = 42}, speed = 2, autoHuman = true})
+    return {max = 3000, done = function()
+      local sm = tableScene().summary
+      return sm ~= nil and sm.pop > 0.999
+    end}
+  end)
+  Tour.add("30_punteggio", function()
+    local run = Run.new{seed = 42}
+    run.jokers = {J.newInstance("tesoriere"), J.newInstance("serie"), J.newInstance("collezionista")}
+    G.scenes.switch("table", {run = run, speed = 2, autoHuman = true})
+    local hold
+    return {max = 9000, done = function()
+      local sc = tableScene()
+      local a = sc.anim
+      if not hold and a and a:active() and sc.scoreCards and #sc.scoreCards >= 2 and a.plan[a.next - 1] and a.plan[a.next - 1].step.kind == "joker" then hold = 6 end
+      if hold then hold = hold - 1 end
+      return hold ~= nil and hold <= 0
+    end}
+  end)
+  Tour.add("31_sorsi", function()
+    G.scenes.switch("table", {run = Run.new{seed = 5}, speed = 2, autoHuman = true})
+    return {max = 9000, done = function()
+      for _, t in ipairs(G.fx.texts) do
+        if t.text:find("SORSI") and t.t > 0.12 then return true end
+      end
+      return false
+    end}
+  end)
   if Tour.extraSteps then Tour.extraSteps(Tour.add) end
 end
 

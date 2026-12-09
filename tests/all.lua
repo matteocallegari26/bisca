@@ -16,4 +16,5 @@ return {
   "tests.test_sfx",
   "tests.test_widgets",
   "tests.test_layout",
+  "tests.test_scoring_anim",
 }

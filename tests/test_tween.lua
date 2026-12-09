@@ -31,4 +31,8 @@ T.it("particelle a pool fisso, scritte che svaniscono, scossa che si esaurisce",
   for _ = 1, 120 do fx:update(1 / 60) end
   T.eq(fx:aliveCount(), 0); T.eq(#fx.texts, 0); T.eq({fx:offset()}, {0, 0})
 end)
+T.it("quadIn parte lento e arriva a 1", function()
+  local Tween = require("src.gfx.tween")
+  T.ok(Tween.ease.quadIn ~= nil); T.near(Tween.ease.quadIn(0.5), 0.25, 1e-9); T.near(Tween.ease.quadIn(1), 1, 1e-9)
+end)
 end)

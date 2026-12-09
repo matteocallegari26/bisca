@@ -24,6 +24,7 @@ end
 
 Tween.ease = {
   linear = function(t) return t end,
+  quadIn = function(t) return t * t end,
   quadOut = function(t) return 1 - (1 - t) * (1 - t) end,
   cubicInOut = function(t)
     if t < 0.5 then return 4 * t * t * t end

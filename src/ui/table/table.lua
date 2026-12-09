@@ -41,6 +41,7 @@ function Table:enter(params)
   self.mouse = {x = -100, y = -100}
   self.chips, self.mult = 0, 0
   self.girosCompleted = 0
+  self:resetEndMano()
   local info = Layout.INFO
   self.buttons = {
     W.button{x = 12, y = 246, w = 80, h = 14, label = "Pausa", style = "ghost", onClick = function() self:openPause() end},
@@ -59,6 +60,7 @@ end
 
 function Table:newFlow()
   local scene = self
+  if self.shown then self:syncShown() end
   self.flow = Flow.new(self.run, {
     onEvent = function(ev, done) scene:onEvent(ev, done) end,
     autoHuman = self.autoHuman,
@@ -73,6 +75,10 @@ end
 
 function Table:resetMano(mano)
   self.mano = mano
+  if mano then
+    self.chips, self.mult = 0, 0   -- il conteggio della mano prima resta fino alla nuova distribuzione
+    self:syncShown()
+  end
   self.flying = {}
   self.botCards = {}
   self.hand = {}        -- carte del giocatore: {card, arrived, x, y, r, lift, tilt}
@@ -273,11 +279,6 @@ function Table:on_trick(ev, done)
   end)
 end
 
-function Table:on_manoEnd(ev, done)
-  self.selected = nil
-  self:after(0.6 / self:speed(), done)
-end
-
 ---------------------------------------------------------------- azioni del giocatore
 
 function Table:playSelected()
@@ -359,6 +360,7 @@ function Table:update(dt)
       i = i + 1
     end
   end
+  self:updateEndMano(dt)
   for _, tc in ipairs(self.trick) do
     tc.t = tc.t + dt
     if tc.flash then tc.flash = tc.flash + dt * self:speed() end
@@ -465,9 +467,10 @@ local function drawCardImg(img, x, y, r, sx, alpha, sy)
   sx = sx or 1
   sy = sy or sx
   lg.setColor(0, 0, 0, 0.35 * (alpha or 1))
-  lg.draw(img, snap(x + 1.5 * sy), snap(y + 2.5 * sy), r or 0, sx, sy, HALF_W, HALF_H)
+  local ox, oy = img:getWidth() / 2, img:getHeight() / 2
+  lg.draw(img, snap(x + 1.5 * sy), snap(y + 2.5 * sy), r or 0, sx, sy, ox, oy)
   lg.setColor(1, 1, 1, alpha or 1)
-  lg.draw(img, snap(x), snap(y), r or 0, sx, sy, HALF_W, HALF_H)
+  lg.draw(img, snap(x), snap(y), r or 0, sx, sy, ox, oy)
   lg.setColor(1, 1, 1, 1)
 end
 
@@ -479,45 +482,56 @@ end
 function Table:drawLeftPanel()
   local F, S, run = G.fonts, G.sprites, self.run
   local lg = love.graphics
+  local sh, L, bx = self.shown, self:panelLayout(), self.boxFx
   W.panel(4, 4, 96, 262, "dark")
   W.text("GIRO", 12, 12, {font = F.small, color = P.textDim})
   W.text(tostring(math.max(1, run.giro)), 12, 21, {font = F.big, color = P.white})
   W.text("MANO", 54, 12, {font = F.small, color = P.textDim})
   W.text(math.max(1, run.manoIndex) .. "/5", 54, 21, {font = F.big, color = P.white})
-  local y = 36
-  if run.boss then
+  if L.boss then
+    local y = L.boss
     W.panel(8, y, 88, 30, "boss")
     W.text(run.boss.name, 52, y + 5, {font = F.small, color = P.white, align = "center"})
     W.text("BOSS", 52, y + 16, {font = F.small, color = P.pink, align = "center"})
-    y = y + 34
   end
   -- vite
-  W.text("VITE", 12, y, {font = F.small, color = P.textDim})
-  local shown = math.max(5, run.lives)
-  for i = 1, shown do
-    local col, row = (i - 1) % 5, math.floor((i - 1) / 5)
-    local img = i <= run.lives and S.heart or S.heartEmpty
-    lg.draw(img, 12 + col * 11, y + 10 + row * 10)
+  W.text("VITE", 12, L.lives, {font = F.small, color = P.textDim})
+  for i = 1, L.heartSlots do
+    local x, y = self:heartPos(i)
+    lg.draw(i <= sh.lives and S.heart or S.heartEmpty, x, y)
   end
-  y = y + 10 + math.ceil(shown / 5) * 10 + 6
   -- punteggio
+  local y = L.score
   W.text("PUNTI", 12, y, {font = F.small, color = P.textDim})
-  W.text(Fmt.int(run.score), 92, y + 10, {font = F.big, color = P.gold, align = "right"})
-  y = y + 26
-  -- fiches x molt
-  W.panel(8, y, 40, 20, "light")
-  lg.setColor(P.chips); W.roundRect(10, y + 2, 36, 16)
-  W.text(Fmt.int(self.chips), 28, W.textY(F.big, y + 2, 16), {font = F.big, color = P.white, align = "center"})
+  local ks = 1 + bx.score.v * 0.25
+  lg.push()
+  lg.translate(92, y + 17); lg.scale(ks, ks)
+  W.text(Fmt.int(sh.score), 0, -7, {font = F.big, color = bx.score.v > 0.3 and P.white or P.gold, align = "right"})
+  lg.pop()
+  -- fiches x molt: pulsano a ogni passo e "sbattono" al totale
+  y = L.box
+  local slam = bx.slam.v
+  local function box(cx, fill, value, pulse)
+    local k = 1 + pulse * 0.18 + slam * 0.3
+    lg.push()
+    lg.translate(cx, y + 10); lg.scale(k, k); lg.translate(-cx, -(y + 10))
+    W.panel(cx - 20, y, 40, 20, "light")
+    lg.setColor(fill); W.roundRect(cx - 18, y + 2, 36, 16)
+    if pulse > 0 then
+      lg.setColor(1, 1, 1, pulse * 0.35); W.roundRect(cx - 18, y + 2, 36, 16)
+    end
+    W.text(Fmt.int(value), cx, W.textY(F.big, y + 2, 16), {font = F.big, color = P.white, align = "center"})
+    lg.pop()
+  end
+  box(28, P.chips, self.chips, bx.chips.v)
   W.text("×", 52, W.textY(F.big, y + 2, 16), {font = F.big, color = P.white, align = "center"})
-  W.panel(56, y, 40, 20, "light")
-  lg.setColor(P.mult); W.roundRect(58, y + 2, 36, 16)
-  W.text(Fmt.int(self.mult), 76, W.textY(F.big, y + 2, 16), {font = F.big, color = P.white, align = "center"})
-  y = y + 28
+  box(76, P.mult, self.mult, bx.mult.v)
   -- monete e sorsi
+  y = L.coins
   lg.setColor(1, 1, 1, 1)
   lg.draw(S.coin, 12, y)
-  W.text(Fmt.int(run.coins), 24, y - 1, {font = F.big, color = P.gold})
-  W.text("Sorsi: " .. Fmt.int(run.sorsi), 12, y + 14, {font = F.small, color = P.textDim})
+  W.text(Fmt.int(sh.coins), 24, y - 1, {font = F.big, color = P.gold})
+  W.text("Sorsi: " .. Fmt.int(sh.sorsi), 12, y + 14, {font = F.small, color = P.textDim})
   W.drawButtons(self.buttons)
 end
 
@@ -528,8 +542,10 @@ function Table:drawJokers()
     local inst = self.run.jokers[i]
     if inst then
       local img = G.sprites.joker[inst.id]
+      local b = self.jokerBounce[i]
+      local k = 1 + (b and b.v or 0) * 0.25
       local bob = math.sin(self.t * 1.8 + i * 1.3) * 1
-      drawCardImg(img, s.x, s.y + bob, math.sin(self.t * 1.2 + i) * 0.02)
+      drawCardImg(img, s.x, s.y + bob, math.sin(self.t * 1.2 + i) * 0.02 + (b and b.v or 0) * 0.08, k)
     else
       lg.setColor(1, 1, 1, 0.08)
       W.roundRect(s.x - 15, s.y - 21, 30, 42)
@@ -831,6 +847,7 @@ function Table:draw()
   self:drawHand()
   self:drawPredict()
   self:drawFlying()
+  self:drawEndMano(drawCardImg)
   self:drawTooltip()
 end
 
@@ -841,6 +858,7 @@ function Table:pointer(x, y)
 end
 
 function Table:press(x, y)
+  if self:skipEndMano() then return end
   if self.predictButtons and W.pressButtons(self.predictButtons, x, y) then return end
   if W.pressButtons(self.buttons, x, y) then return end
   if W.pressButtons({self.playButton}, x, y) then return end
@@ -868,5 +886,7 @@ function Table:key(k)
     end
   end
 end
+
+require("src.ui.table.end_mano")(Table)
 
 return Table
