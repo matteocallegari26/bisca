@@ -82,8 +82,7 @@ function Flow:actFor(p)
     local n = Bot.predict(view, level, self.run.rng, mano:legalPredictions(p))
     self:emit(mano:predict(p, n))
   elseif mano.phase == "play" then
-    local id = Bot.choosePlay(view, level, self.run.rng) or mano.hands[p][1].id
-    self:emit(mano:play(p, id))
+    self:emit(mano:play(p, Bot.move(view, level, self.run.rng, mano.hands[p])))
   end
 end
 
@@ -95,7 +94,7 @@ function Flow:randomHumanMove()
     self:predict(legal[rng:random(1, #legal)])
   else
     local hand = mano.hands[1]
-    self:play(hand[rng:random(1, #hand)].id)
+    self:play(hand[rng:random(1, #hand)].id, rng:random(0, 1) == 1)
   end
 end
 
@@ -175,9 +174,10 @@ function Flow:predict(n)
   return true
 end
 
-function Flow:play(cardId)
+-- high: per l'Asso di Denari, più alta (vero) o più bassa (falso).
+function Flow:play(cardId, high)
   if self:waitingHuman() ~= "play" then return false end
-  local ev = self.mano:play(1, cardId)
+  local ev = self.mano:play(1, cardId, high)
   if not ev then return false end
   self.timer = nil
   self:emit(ev)

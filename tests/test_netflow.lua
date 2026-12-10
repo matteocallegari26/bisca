@@ -8,7 +8,7 @@ local function game(n, seed, onEvent)
   for i = 1, n + 1 do local id = i <= n and ids[i] or 999
     inbox[id] = {}
     flows[id] = NetFlow.new{me = id, take = function() local t = inbox[id]; inbox[id] = {}; return t end,
-      send = function(msg) if msg.t == "predict" then deliver(assert(m:predict(id, msg.n), "previsione rifiutata")) elseif msg.t == "play" then deliver(assert(m:play(id, msg.card), "giocata rifiutata")) elseif msg.t == "auto" then deliver(m:auto(id)) end end,
+      send = function(msg) if msg.t == "predict" then deliver(assert(m:predict(id, msg.n), "previsione rifiutata")) elseif msg.t == "play" then deliver(assert(m:play(id, msg.card, msg.high), "giocata rifiutata")) elseif msg.t == "auto" then deliver(m:auto(id)) end end,
       onEvent = function(ev, done) if onEvent then onEvent(id, ev, flows[id]) end done() end}
   end
   return m, flows, deliver
@@ -25,7 +25,7 @@ T.it("ognuno è il posto 1 a casa sua e la partita arriva in fondo", function()
       f:update(0.01); local w = f:waitingHuman()
       if w then
         T.eq(m.turn, id); T.eq(f.ids[1], id)
-        if w == "predict" then local l = f.mano:legalPredictions(1); T.eq(l, m.mano:legalPredictions(m:seat(m.turn)), "stesse scelte di chi ospita"); T.ok(f:predict(l[#l])); else T.ok(f:play(f.mano.hands[1][1].id)) end
+        if w == "predict" then local l = f.mano:legalPredictions(1); T.eq(l, m.mano:legalPredictions(m:seat(m.turn)), "stesse scelte di chi ospita"); T.ok(f:predict(l[#l])); else local c = f.mano.hands[1][1]; T.ok(f:play(c.id, require("src.core.cards").isChoice(c) or nil)) end
         T.eq(f:waitingHuman(), nil)   -- non si può rispondere due volte
       end
     end

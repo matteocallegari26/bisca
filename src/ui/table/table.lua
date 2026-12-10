@@ -96,6 +96,7 @@ function Table:resetMano(mano)
   self.hovered = nil
   self.selected = nil
   self.autoPlayPending = false
+  self.choice = nil     -- tasti dell'Asso di Denari (src/ui/table/ace.lua)
   self.pendingWinner = nil
 end
 
@@ -266,7 +267,7 @@ function Table:on_play(ev, done)
     -- in rete la propria carta può essere sconosciuta: si toglie l'ultima
     local v = table.remove(self.hand, idx or #self.hand)
     if v then x0, y0, r0, s0 = v.x or 268, (v.y or 232) - v.lift, v.r or 0, 1 else x0, y0, r0, s0 = 268, 232, 0, 1 end
-    faceDown = self:humanHidden()
+    faceDown = self:humanHidden() and not (v and v.flip)
     if self.selected == v then self.selected = nil end
   else
     local n = self.botCards[ev.player] or 1
@@ -282,10 +283,11 @@ function Table:on_play(ev, done)
   end
   local slot = Layout.trickSlot(m.nPlayers, #self.trick + 1)
   local tc = {card = ev.card, player = ev.player, x0 = x0, y0 = y0, r0 = r0, s0 = s0,
-              tx = slot.x, ty = slot.y, tr = slot.r, t = 0, dur = 0.25 / spd, faceDown = faceDown}
+              tx = slot.x, ty = slot.y, tr = slot.r, t = 0, dur = 0.25 / spd, faceDown = faceDown, high = ev.high}
   self.trick[#self.trick + 1] = tc
   Sfx.play("play", 0.95 + love.math.random() * 0.1)
-  self:after(tc.dur + (faceDown and 0.05 / spd or 0), done)
+  self:after(tc.dur + (faceDown and 0.05 / spd or 0) + (ev.high ~= nil and 0.35 / spd or 0), done)
+  if ev.high ~= nil then self:after(tc.dur, function() self:popAce(tc) end) end
 end
 
 function Table:on_trick(ev, done)
@@ -318,17 +320,15 @@ end
 ---------------------------------------------------------------- azioni del giocatore
 
 function Table:playSelected()
-  if self.selected and self.flow:waitingHuman() == "play" then
-    self.flow:play(self.selected.card.id)
-  end
+  if self.selected then self:throwCard(self.selected) end
 end
 
 function Table:clickHand(v)
   if self.flow:waitingHuman() ~= "play" then return end
   if self.selected == v then
-    self.flow:play(v.card.id)
+    self:throwCard(v)
   else
-    self.selected = v
+    self.selected, self.choice = v, nil
     Sfx.play("click")
   end
 end
@@ -410,16 +410,16 @@ function Table:update(dt)
   if waiting == "predict" and not self.predictButtons then self:buildPredictButtons() end
   if waiting ~= "predict" then self.predictButtons = nil end
   -- con una sola carta non c'è nulla da scegliere: si gioca da sola
-  if waiting == "play" and #self.hand == 1 and not self.autoPlayPending then
+  if waiting == "play" and #self.hand == 1 and not self.autoPlayPending and not self.choice then
     self.autoPlayPending = true
-    local card = self.hand[1].card
     self:after(0.35 / self:speed(), function()
       self.autoPlayPending = false
-      if self.flow:waitingHuman() == "play" then self.flow:play(card.id) end
+      if self.hand[1] then self:throwCard(self.hand[1]) end
     end)
   end
   self.playButton.visible = waiting == "play" and #self.hand > 1
-  self.playButton.enabled = self.selected ~= nil
+  self.playButton.enabled = self.selected ~= nil and not self.choice
+  self:updateAce(dt, waiting)
   local rip = self:canRipensamento()
   local pred = self.mano and self.mano.predictions[1]
   self.ripButtons[1].visible, self.ripButtons[2].visible = rip, rip
@@ -801,6 +801,7 @@ function Table:drawTrick()
     end
     tc.drawX, tc.drawY = x, y
   end
+  for _, tc in ipairs(self.trick) do self:drawAceMark(tc) end
 end
 
 function Table:drawHand()
@@ -811,13 +812,15 @@ function Table:drawHand()
     if v.arrived and v.x then
       local wob = math.sin(self.t * 2 + idx * 1.7) * 1
       local rot = v.r + v.tilt + math.sin(self.t * 1.5 + idx) * 0.015
-      drawCardImg(self:cardImage(v.card, not hidden), v.x, v.y + wob - v.lift, rot)
+      local up, sx = not hidden, 1
+      if v.flip then up = v.flip >= 0.5; sx = math.abs(math.cos(math.pi * v.flip)) end
+      drawCardImg(self:cardImage(v.card, up), v.x, v.y + wob - v.lift, rot, sx, 1, 1)
       if v == self.selected then
         love.graphics.setColor(P.gold[1], P.gold[2], P.gold[3], 0.6 + 0.4 * math.sin(self.t * 8))
         love.graphics.rectangle("fill", v.x - 8, v.y - v.lift + HALF_H + 3, 16, 2)
         love.graphics.setColor(1, 1, 1, 1)
       end
-      if hidden and m.handSize == 1 and not (self.predictButtons and self.hint) then
+      if hidden and not v.flip and m.handSize == 1 and not (self.predictButtons and self.hint) then
         W.text("?", v.x, v.y - HALF_H - 16 + math.sin(self.t * 3) * 2,
           {font = G.fonts.big, color = P.gold, align = "center"})
       end
@@ -858,7 +861,7 @@ function Table:drawInfo()
   W.text(tostring(tw), 4, -7, {font = F.big, color = (tok and tw == tok.value) and P.green or P.white, align = "right"})
   love.graphics.pop()
   if m.dealer == 1 then token(box.x - 2, box.y - 2, I18n.t("table.dealer"), P.white, 1) end
-  if self.flow:waitingHuman() == "play" then
+  if self.flow:waitingHuman() == "play" and not self.choice then
     W.text(I18n.t("table.yourTurn"), 268, 158, {font = F.small, color = P.gold, align = "center",
       alpha = 0.6 + 0.4 * math.sin(self.t * 5)})
   end
@@ -911,20 +914,20 @@ end
 -- Tooltip: carta della mano o della presa sotto il cursore.
 function Table:drawTooltip()
   if self:bossTooltip() then return end
-  local card
-  if self.hovered and not self:humanHidden() then card = self.hovered.card end
+  local card, high
+  if self.hovered and (not self:humanHidden() or self.hovered.flip) then card = self.hovered.card end
   if not card then
     for i = #self.trick, 1, -1 do
       local tc = self.trick[i]
       if tc.drawX and not tc.slide and math.abs(self.mouse.x - tc.drawX) <= HALF_W
          and math.abs(self.mouse.y - tc.drawY) <= HALF_H then
-        card = tc.card
+        card, high = tc.card, tc.high
         break
       end
     end
   end
   if card then
-    W.tooltip(Cards.name(card) .. " — " .. Cards.strengthLabel(card, self.run:rules()), self.mouse.x, self.mouse.y)
+    W.tooltip(Cards.name(card) .. " — " .. Cards.strengthLabel(card, self.run:rules(), high), self.mouse.x, self.mouse.y)
     return
   end
   if self:legendTooltip() then return end
@@ -945,6 +948,7 @@ function Table:draw()
   self:drawInfo()
   self:drawHand()
   self:drawPredict()
+  self:drawAce()
   self:drawFlying()
   self:drawEndMano(drawCardImg)
   self:drawBanner()
@@ -962,6 +966,7 @@ function Table:press(x, y)
   if self:skipIntro() then return end
   if self:skipEndMano() then return end
   if self.predictButtons and W.pressButtons(self.predictButtons, x, y) then return end
+  if self.choice and W.pressButtons(self.choice.buttons, x, y) then return end
   if W.pressButtons(self.buttons, x, y) then return end
   if W.pressButtons({self.playButton}, x, y) then return end
   if W.pressButtons(self.ripButtons, x, y) then return end
@@ -981,7 +986,8 @@ function Table:openPause()
 end
 
 function Table:key(k)
-  if k == "escape" then self:openPause(); return end
+  if k == "escape" then if not self:cancelAce() then self:openPause() end return end
+  if self.choice and (k == "left" or k == "right") then W.click(self.choice.buttons[k == "left" and 1 or 2]); return end
   if k == "return" or k == "space" then self:playSelected(); return end
   if tonumber(k) and self.predictButtons then
     for _, b in ipairs(self.predictButtons) do
@@ -992,6 +998,7 @@ end
 
 Table.drawCardImg, Table.token, Table.livesTag = drawCardImg, token, livesTag
 
+require("src.ui.table.ace")(Table)
 require("src.ui.table.end_mano")(Table)
 require("src.ui.table.intro")(Table)
 require("src.ui.table.legend")(Table)

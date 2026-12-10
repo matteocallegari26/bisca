@@ -30,6 +30,18 @@ function Cards.strength(card, rules)
   return (s - 1) * 10 + (card.rank - 1)
 end
 
+-- L'Asso di Denari: chi lo gioca sceglie se è la più alta o la più bassa.
+function Cards.isChoice(card)
+  return card.suit == 4 and card.rank == 1
+end
+
+-- Forza di una carta giocata. L'Asso di Denari batte tutte le altre (high) o
+-- perde contro tutte, con qualunque ordine dei semi.
+function Cards.playStrength(play, rules)
+  if play.high ~= nil and Cards.isChoice(play.card) then return play.high and 100 or -1 end
+  return Cards.strength(play.card, rules)
+end
+
 -- I quattro semi dal più forte al più debole.
 function Cards.suitOrder(rules)
   if rules and rules.reversedSuits then return {1, 2, 3, 4} end
@@ -59,7 +71,11 @@ function Cards.name(card)
   return I18n.t("card.name", {rank = Cards.rankName(card.rank), suit = Cards.suitName(card.suit)})
 end
 
-function Cards.strengthLabel(card, rules)
+-- high: che cosa è stato scelto per l'Asso di Denari (nil se non è ancora giocato).
+function Cards.strengthLabel(card, rules, high)
+  if Cards.isChoice(card) then
+    return I18n.t(high == nil and "card.choice" or high and "card.highest" or "card.lowest")
+  end
   return I18n.t("card.strength", {n = Cards.strength(card, rules) + 1})
 end
 

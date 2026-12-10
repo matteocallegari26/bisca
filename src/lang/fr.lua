@@ -50,7 +50,7 @@ return {
   ["rules.goal.4"] = "Si à la fin de la main tes plis ne correspondent pas à ton annonce, tu perds une vie par pli d'écart : +N GORGÉES ! Tu commences avec 5 vies (9 au maximum).",
   ["rules.strength.title"] = "FORCE DES CARTES",
   ["rules.strength.1"] = "La couleur compte plus que la valeur : chaque carte d'une couleur plus haute bat toutes celles des couleurs plus basses.",
-  ["rules.strength.foot"] = "C = Cavalier (Cavallo), F = Valet (Fante), R = Roi (Re). Le 2 d'Épées bat le 7 de Bâtons ; le Roi de Deniers bat tout.",
+  ["rules.strength.foot"] = "C = Cavalier (Cavallo), F = Valet (Fante), R = Roi (Re). Le 2 d'Épées bat le 7 de Bâtons. Dans chaque couleur, l'As est la carte la plus faible, sous le 2.",
   ["rules.weaker"] = "plus faible",
   ["rules.stronger"] = "plus forte",
   ["rules.one.title"] = "LA MAIN D'UNE CARTE",
@@ -322,4 +322,14 @@ return {
 
   -- multigiocatore
   ["rules.mp.5"] = "Ici aussi, le donneur annonce en dernier et a un nombre interdit, et dans la main à une carte on dit seulement si l'on prend ou non. Il faut la dernière version du jeu, la même pour tous.",
+
+  -- multigiocatore
+  ["table.aceAsk"] = "Que vaut l'As de Deniers ?",
+  ["table.aceLow"] = "Plus basse",
+  ["table.aceHigh"] = "Plus haute",
+  ["card.choice"] = "la plus haute ou la plus basse : choisis en la jouant",
+  ["card.highest"] = "la plus haute",
+  ["card.lowest"] = "la plus basse",
+  ["rules.strength.ace"] = "Seul l'As de Deniers est spécial : en le jouant, tu choisis s'il est la carte la plus haute, au-dessus du Roi de Deniers, ou la plus basse, sous l'As de Bâtons. Tu prends ou tu ne prends pas.",
+  ["rules.one.5"] = "Si ta carte est l'As de Deniers, elle se dévoile à ton tour et tu choisis si c'est la plus haute ou la plus basse.",
 }

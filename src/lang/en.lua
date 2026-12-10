@@ -50,7 +50,7 @@ return {
   ["rules.goal.4"] = "If your tricks don't match your bid at the end of a hand, you lose a life for each trick of difference: +N SIPS! You start with 5 lives (max 9).",
   ["rules.strength.title"] = "CARD STRENGTH",
   ["rules.strength.1"] = "Suit matters more than value: every card of a higher suit beats all the cards of the lower suits.",
-  ["rules.strength.foot"] = "C = Knight (Cavallo), F = Jack (Fante), R = King (Re). The 2 of Swords beats the 7 of Batons; the King of Coins beats everything.",
+  ["rules.strength.foot"] = "C = Knight (Cavallo), F = Jack (Fante), R = King (Re). The 2 of Swords beats the 7 of Batons. In every suit the Ace is the weakest card, below the 2.",
   ["rules.weaker"] = "weaker",
   ["rules.stronger"] = "stronger",
   ["rules.one.title"] = "THE ONE-CARD HAND",
@@ -322,4 +322,14 @@ return {
 
   -- multigiocatore
   ["rules.mp.5"] = "Here too the dealer bids last and has a forbidden number, and in the one-card hand you only say whether you take it or not. You need the latest version of the game, the same for everyone.",
+
+  -- multigiocatore
+  ["table.aceAsk"] = "What's the Ace of Coins worth?",
+  ["table.aceLow"] = "Lowest",
+  ["table.aceHigh"] = "Highest",
+  ["card.choice"] = "highest or lowest: choose when you play it",
+  ["card.highest"] = "the highest",
+  ["card.lowest"] = "the lowest",
+  ["rules.strength.ace"] = "Only the Ace of Coins is special: when you play it, you choose whether it's the highest card, above the King of Coins, or the lowest, below the Ace of Batons. You either take or you don't.",
+  ["rules.one.5"] = "If your card is the Ace of Coins, it's revealed on your turn and you choose whether it's the highest or the lowest.",
 }

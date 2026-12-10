@@ -239,7 +239,7 @@ local function move(fn)
   end
 end
 H.predict = move(function(m, id, msg) return m:predict(id, msg.n) end)
-H.play = move(function(m, id, msg) return m:play(id, type(msg.card) == "number" and msg.card or 0) end)
+H.play = move(function(m, id, msg) return m:play(id, type(msg.card) == "number" and msg.card or 0, msg.high) end)
 H.auto = move(function(m, id) return m:auto(id) end)
 
 function Rooms:handle(id, msg)

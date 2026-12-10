@@ -80,7 +80,9 @@ end
 function Match:pushTurn(evs, anim)
   self.turn = self.seats[self.mano.turn]
   local phase = self.mano.phase
-  evs[#evs + 1] = {type = "turn", player = self.turn, phase = phase, limit = Match.LIMIT[phase]}
+  -- nella mano da una carta chi ha l'Asso di Denari lo scopre al suo turno: deve scegliere
+  local choice = phase == "play" and self.mano.handSize == 1 and Cards.isChoice(self.mano.hands[self.mano.turn][1]) or nil
+  evs[#evs + 1] = {type = "turn", player = self.turn, phase = phase, limit = Match.LIMIT[phase], choice = choice}
   self.timer = self.gone[self.turn] and anim + 0.8 or anim + Match.LIMIT[phase] + Match.GRACE
 end
 
@@ -91,7 +93,7 @@ function Match:translate(list, auto)
     if e.type == "predict" then
       evs[#evs + 1] = {type = "predict", player = self.seats[e.player], value = e.value, auto = auto}
     elseif e.type == "play" then
-      evs[#evs + 1] = {type = "play", player = self.seats[e.player], card = e.card.id, auto = auto}
+      evs[#evs + 1] = {type = "play", player = self.seats[e.player], card = e.card.id, high = e.high, auto = auto}
     elseif e.type == "trick" then
       evs[#evs + 1] = {type = "trick", winner = self.seats[e.winner], card = e.winningCard.id}
       anim = ANIM.trick
@@ -171,12 +173,12 @@ function Match:predict(id, n, auto)
 end
 
 -- Nella mano da una carta la propria carta non si conosce: si gioca quella.
-function Match:play(id, card, auto)
+function Match:play(id, card, high, auto)
   if self.state ~= "play" or id ~= self.turn or self.mano.phase ~= "play" then return nil end
   local seat = self:seat(id)
   if self.mano.handSize == 1 then card = self.mano.hands[seat][1].id end
   if not Cards.byId[card] then return nil end
-  local list = self.mano:play(seat, card)
+  local list = self.mano:play(seat, card, high)
   return list and self:translate(list, auto)
 end
 
@@ -188,7 +190,8 @@ function Match:auto(id)
   if self.mano.phase == "predict" then
     return self:predict(id, Bot.predict(view, self.level, self.rng, self.mano:legalPredictions(seat)), true)
   end
-  return self:play(id, Bot.choosePlay(view, self.level, self.rng) or self.mano.hands[seat][1].id, true)
+  local card, high = Bot.move(view, self.level, self.rng, self.mano.hands[seat])
+  return self:play(id, card, high, true)
 end
 
 -- Un giocatore se ne va: il banco finisce la mano per lui.
@@ -244,7 +247,7 @@ function Match:snapshot(id)
     for k, c in ipairs(m.hands[i]) do hands[p][k] = c.id end
     left[p], predictions[p], tricks[p] = #m.hands[i], m.predictions[i], m.tricksWon[i]
   end
-  for k, pl in ipairs(m.trick and m.trick.plays or {}) do trick[k] = {player = self.seats[pl.player], card = pl.card.id} end
+  for k, pl in ipairs(m.trick and m.trick.plays or {}) do trick[k] = {player = self.seats[pl.player], card = pl.card.id, high = pl.high} end
   return {type = "snapshot", giro = self.giro, index = self.index, handSize = m.handSize, dealer = self.dealer,
     players = copy(self.seats), lives = copy(self.lives), hands = self:visibleHands(hands, m.handSize, id),
     left = left, predictions = predictions, tricks = tricks, trick = trick, phase = m.phase, turn = self.turn,

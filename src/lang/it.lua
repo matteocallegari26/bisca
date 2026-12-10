@@ -56,7 +56,7 @@ return {
   ["rules.goal.4"] = "Se a fine mano le tue prese non sono quelle previste perdi una vita per ogni presa di differenza: +N SORSI! Parti con 5 vite (massimo 9).",
   ["rules.strength.title"] = "FORZA DELLE CARTE",
   ["rules.strength.1"] = "Il seme conta più del valore: ogni carta di un seme più alto batte tutte quelle dei semi più bassi.",
-  ["rules.strength.foot"] = "C = Cavallo, F = Fante, R = Re. Il 2 di Spade batte il 7 di Bastoni; il Re di Denari batte tutto.",
+  ["rules.strength.foot"] = "C = Cavallo, F = Fante, R = Re. Il 2 di Spade batte il 7 di Bastoni. In ogni seme l'Asso è la carta più debole, sotto il 2.",
   ["rules.weaker"] = "più debole",
   ["rules.stronger"] = "più forte",
   ["rules.one.title"] = "LA MANO DA UNA CARTA",
@@ -336,4 +336,14 @@ return {
 
   -- multigiocatore
   ["rules.mp.5"] = "Anche qui il mazziere parla per ultimo e ha il numero vietato, e nella mano da una carta si dice solo se si prende o no. Serve l'ultima versione del gioco, uguale per tutti.",
+
+  -- multigiocatore
+  ["table.aceAsk"] = "Quanto vale l'Asso di Denari?",
+  ["table.aceLow"] = "Più bassa",
+  ["table.aceHigh"] = "Più alta",
+  ["card.choice"] = "la più alta o la più bassa: scegli quando la tiri",
+  ["card.highest"] = "la più alta",
+  ["card.lowest"] = "la più bassa",
+  ["rules.strength.ace"] = "Solo l'Asso di Denari è speciale: quando lo tiri scegli tu se è la carta più alta, sopra il Re di Denari, o la più bassa, sotto l'Asso di Bastoni. O prendi o no.",
+  ["rules.one.5"] = "Se la tua carta è l'Asso di Denari, quando tocca a te si scopre e scegli se è la più alta o la più bassa.",
 }

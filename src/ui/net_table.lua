@@ -153,8 +153,14 @@ function NetTable:on_snapshot(_, done)
   end
   for i, pl in ipairs(m.trick.plays) do
     local s = Layout.trickSlot(m.nPlayers, i)
-    self.trick[i] = {card = pl.card, player = pl.player, x0 = s.x, y0 = s.y, r0 = s.r, s0 = 1, tx = s.x, ty = s.y, tr = s.r, t = 1, dur = 0.25}
+    self.trick[i] = {card = pl.card, player = pl.player, x0 = s.x, y0 = s.y, r0 = s.r, s0 = 1, tx = s.x, ty = s.y, tr = s.r, t = 1, dur = 0.25, high = pl.high}
   end
+  done()
+end
+
+-- Mano da una carta, tocca a me e la mia è l'Asso di Denari: adesso si sa.
+function NetTable:on_choice(ev, done)
+  if self.hand[1] then self.hand[1].card = ev.card end
   done()
 end
 

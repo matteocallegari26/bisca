@@ -2,6 +2,27 @@
 
 Per ogni versione: cosa è stato aggiunto, cosa è cambiato e cosa è stato tolto.
 
+## 1.3 (10 dicembre 2026)
+
+### Aggiunto
+
+- **Il potere dell'Asso di Denari**: quando lo tiri scegli tu se è la carta più alta del gioco, sopra il Re di Denari, o la più bassa, sotto l'Asso di Bastoni. O prendi di sicuro o non prendi, niente vie di mezzo. Vale contro i bot e in multigiocatore.
+- **I tasti "Più bassa" e "Più alta"**: escono appena sopra le carte quando tiri l'asso. Finché non scegli la carta resta in mano e puoi ancora tirarne un'altra. Da tastiera: freccia sinistra e freccia destra.
+- **Un segno sulla carta**: una volta giocato, sull'asso c'è una freccia in su o in giù, così tutti vedono che cosa è stato scelto.
+- **Nella mano da una carta**, se la tua è l'Asso di Denari, quando tocca a te si scopre e scegli.
+- **Anche i bot lo usano**: lo giocano alto quando devono prendere e basso quando non devono.
+
+### Modificato
+
+- **Il Re di Denari non è più imbattibile**: lo batte l'Asso di Denari giocato come carta più alta.
+- Gli altri tre assi restano i più deboli del loro seme, sotto il 2. Adesso è scritto anche nelle regole dentro il gioco, nelle cinque lingue.
+- Se scade il tempo con La Fretta o in multigiocatore, anche la scelta dell'asso viene fatta al posto tuo.
+- **Multigiocatore: serve la 1.3 per tutti**, anche per chi tiene acceso il server.
+
+### Tolto
+
+- Niente.
+
 ## 1.2 (10 dicembre 2026)
 
 ### Aggiunto

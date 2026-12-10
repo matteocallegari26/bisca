@@ -50,7 +50,7 @@ return {
   ["rules.goal.4"] = "Si al final de la mano tus bazas no coinciden con tu apuesta, pierdes una vida por cada baza de diferencia: ¡+N TRAGOS! Empiezas con 5 vidas (máximo 9).",
   ["rules.strength.title"] = "FUERZA DE LAS CARTAS",
   ["rules.strength.1"] = "El palo cuenta más que el valor: cada carta de un palo más alto gana a todas las de los palos más bajos.",
-  ["rules.strength.foot"] = "C = Caballo (Cavallo), F = Sota (Fante), R = Rey (Re). El 2 de Espadas gana al 7 de Bastos; el Rey de Oros gana a todo.",
+  ["rules.strength.foot"] = "C = Caballo (Cavallo), F = Sota (Fante), R = Rey (Re). El 2 de Espadas gana al 7 de Bastos. En cada palo el As es la carta más débil, por debajo del 2.",
   ["rules.weaker"] = "más débil",
   ["rules.stronger"] = "más fuerte",
   ["rules.one.title"] = "LA MANO DE UNA CARTA",
@@ -322,4 +322,14 @@ return {
 
   -- multigiocatore
   ["rules.mp.5"] = "Aquí también el repartidor habla el último y tiene un número prohibido, y en la mano de una carta solo se dice si te la llevas o no. Hace falta la última versión del juego, la misma para todos.",
+
+  -- multigiocatore
+  ["table.aceAsk"] = "¿Cuánto vale el As de Oros?",
+  ["table.aceLow"] = "Más baja",
+  ["table.aceHigh"] = "Más alta",
+  ["card.choice"] = "la más alta o la más baja: elige al jugarla",
+  ["card.highest"] = "la más alta",
+  ["card.lowest"] = "la más baja",
+  ["rules.strength.ace"] = "Solo el As de Oros es especial: al jugarlo eliges si es la carta más alta, por encima del Rey de Oros, o la más baja, por debajo del As de Bastos. O te llevas la baza o no.",
+  ["rules.one.5"] = "Si tu carta es el As de Oros, se descubre en tu turno y eliges si es la más alta o la más baja.",
 }
