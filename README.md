@@ -1,10 +1,27 @@
-# Bisca
+# Bisca: a pixel art roguelike card game
 
-**Bids, tricks and sips.** The Italian tavern card game becomes a pixel art roguelike: call how many tricks you'll take, miss and drink, hit and score. Jokers to buy, bosses that bend the rules, an endless run and a high score to beat. Play alone against the bots, or with **2 to 8 friends** on your local network or over the internet.
+[![Bisca, the Italian tavern card game as a pixel art roguelike](docs/img/anteprima.jpg)](https://github.com/matteocallegari26/bisca/releases/latest)
 
-![Title screen](docs/img/titolo.png)
+**Bids, tricks and sips.** Bisca is an Italian tavern **trick-taking game**, a cousin of *Oh Hell*: call how many tricks you'll take, miss and drink, hit and score. Here it becomes a **roguelike**, with jokers to buy, bosses that bend the rules, an endless run and a high score to beat. Play alone against the bots, or with **2 to 8 friends** on your local network or over the internet.
 
-[**⬇ Download the Windows installer**](https://github.com/matteocallegari26/bisca/releases/latest/download/BiscaSetup.exe) · [All releases](https://github.com/matteocallegari26/bisca/releases) · [Changelog (in Italian)](CHANGELOG.md)
+### [⬇ Download for Windows (free)](https://github.com/matteocallegari26/bisca/releases/latest/download/BiscaSetup.exe)
+
+[Portable version, no install](https://github.com/matteocallegari26/bisca/releases/latest) · [All releases](https://github.com/matteocallegari26/bisca/releases) · [Changelog (in Italian)](CHANGELOG.md) · [Report a bug or suggest an idea](https://github.com/matteocallegari26/bisca/issues)
+
+- 🃏 **Easy to learn:** 40 Italian cards, one number to bid, and the rules are inside the game.
+- 🎭 **22 jokers and 8 bosses** that make every run different.
+- 🍷 **Solo or multiplayer:** bots at the table, or public and private rooms for up to 8 people.
+- 🎨 **Original pixel art** with animated cards and an optional old-screen effect.
+- 🌍 **Five languages:** English, Italiano, Français, Español, Deutsch.
+
+<p align="center">
+  <img src="docs/img/tavolo.jpg" width="49%" alt="Bidding at a full table of bots in Bisca">
+  <img src="docs/img/punteggio.jpg" width="49%" alt="Scoring a hand: chips times mult">
+  <img src="docs/img/negozio.jpg" width="49%" alt="The shop where you buy jokers">
+  <img src="docs/img/multigiocatore.jpg" width="49%" alt="The multiplayer table">
+</p>
+
+**Contents:** [The game](#the-game) · [Score, jokers and bosses](#score-jokers-and-bosses) · [Multiplayer](#multiplayer) · [Installation](#installation) · [For developers](#for-developers)
 
 ---
 
@@ -20,9 +37,7 @@ You sit at the table with the bots and a 40-card Italian deck.
 - **The bots have 5 lives too** and lose them just like you. Whoever reaches 0 leaves the table and someone else sits down next round. Knock them all out and new challengers arrive at once.
 - **The one-card hand.** The last hand of a round is played with the card "on your forehead": you can't see your own, but you see everyone else's. You only say whether you take the trick or not. If nobody takes it, the last to speak can't either; if at least one does, they must too.
 
-![The table](docs/img/tavolo.png)
-
-![The Ace of Coins](docs/img/asso-di-denari.png)
+![The Ace of Coins](docs/img/asso-di-denari.jpg)
 
 ### Score, jokers and bosses
 
@@ -30,10 +45,6 @@ You sit at the table with the bots and a 40-card Italian deck.
 - **22 jokers** to buy in the shop with your coins: they add chips, mult, multipliers, lives and little tricks. They trigger from left to right, so order matters, and you can drag them around in the shop. You can hold up to 5.
 - **Coins at the end of a round:** 3 to start with, +1 for each bid you hit, interest (+1 every 5 coins, up to +5) and +3 after a boss.
 - **8 bosses**, one every 3 rounds, each changing one rule: reversed suits, bidding blind, your leftmost joker stolen, 8 seconds to decide… Beat the boss and one more bot joins the table (up to 7).
-
-![Scoring](docs/img/punteggio.png)
-
-![The shop](docs/img/negozio.png)
 
 ### Multiplayer
 
@@ -48,11 +59,9 @@ You sit at the table with the bots and a 40-card Italian deck.
 
 The first time you open a room, Windows may ask for network permission: allow it, or the others won't find you.
 
-![The room](docs/img/stanza.png)
+![The room](docs/img/stanza.jpg)
 
-![The multiplayer table](docs/img/multigiocatore.png)
-
-![The Fool's life](docs/img/vita-del-matto.png)
+![The Fool's life](docs/img/vita-del-matto.jpg)
 
 ### Graphics
 
@@ -119,3 +128,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Installer
 | `tests` | automated tests |
 | `tools` | puts the game's icon and name into the executable |
 | `installer` | Inno Setup script |
+
+## Feedback
+
+Found a bug, or have an idea for a joker or a boss? [Open an issue](https://github.com/matteocallegari26/bisca/issues), in English or Italian. If you enjoy the game, a ⭐ on this page helps other people find it.
