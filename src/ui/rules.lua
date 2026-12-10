@@ -12,11 +12,11 @@ local BODY_X, BODY_W = PX + 16, PW - 32
 
 -- Pagine: chiavi dei testi in src/lang.
 local PAGES = {
-  {title = "rules.goal.title", body = {"rules.goal.1", "rules.goal.2", "rules.goal.3", "rules.goal.4"}},
+  {title = "rules.goal.title", body = {"rules.goal.1", "rules.goal.2", "rules.goal.3", "rules.goal.7", "rules.goal.4", "rules.goal.5", "rules.goal.6"}},
   {title = "rules.strength.title", table = true, body = {"rules.strength.1"}, foot = {"rules.strength.foot"}},
-  {title = "rules.one.title", body = {"rules.one.1", "rules.one.2", "rules.one.3"}},
+  {title = "rules.one.title", body = {"rules.one.1", "rules.one.2", "rules.one.4", "rules.one.3"}},
   {title = "rules.score.title", body = {"rules.score.1", "rules.score.2", "rules.score.3", "rules.score.4"}},
-  {title = "rules.mp.title", body = {"rules.mp.1", "rules.mp.2", "rules.mp.3", "rules.mp.4"}},
+  {title = "rules.mp.title", body = {"rules.mp.1", "rules.mp.2", "rules.mp.5", "rules.mp.3", "rules.mp.4"}},
 }
 
 function Rules:enter(params)

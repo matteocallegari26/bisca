@@ -47,7 +47,7 @@ return {
   ["rules.goal.1"] = "Each hand, everyone gets the same number of cards. Before playing, everyone bids how many tricks they will take, from 0 to the number of cards in hand.",
   ["rules.goal.2"] = "In each trick everyone plays one card: the strongest wins, and the winner leads the next trick. You don't have to follow suit.",
   ["rules.goal.3"] = "A round has 5 hands, with 5, 4, 3, 2 and 1 card. The dealer moves on every hand and the player after the dealer bids first.",
-  ["rules.goal.4"] = "If your tricks don't match your bid at the end of a hand, you lose a life for each trick of difference: +N SIPS! You start with 5 lives (max 9). The first time you hit 0 you come back with 1 life, the Fool's life; the second time the game is over.",
+  ["rules.goal.4"] = "If your tricks don't match your bid at the end of a hand, you lose a life for each trick of difference: +N SIPS! You start with 5 lives (max 9).",
   ["rules.strength.title"] = "CARD STRENGTH",
   ["rules.strength.1"] = "Suit matters more than value: every card of a higher suit beats all the cards of the lower suits.",
   ["rules.strength.foot"] = "C = Knight (Cavallo), F = Jack (Fante), R = King (Re). The 2 of Swords beats the 7 of Batons; the King of Coins beats everything.",
@@ -191,7 +191,7 @@ return {
   ["boss.rovescio.name"] = "The Reversal",
   ["boss.rovescio.desc"] = "Suit order reversed: Batons highest, Coins lowest",
   ["boss.notaio.name"] = "The Notary",
-  ["boss.notaio.desc"] = "You always deal and bid last: the bids can't add up to the cards in hand",
+  ["boss.notaio.desc"] = "You are always the dealer: you bid last in every hand, so the forbidden number is always yours",
   ["boss.nebbia.name"] = "The Fog",
   ["boss.nebbia.desc"] = "The bots' bids stay hidden until the end of the hand",
   ["boss.buio.name"] = "The Dark",
@@ -293,8 +293,33 @@ return {
   ["table.suits"] = "SUIT RANK",
   ["table.suitsHint"] = "Suits from strongest to weakest. A card of a stronger suit always beats the others; within a suit the higher rank wins.",
   ["matto.title"] = "FOOL'S LIFE!",
-  ["matto.solo"] = "Back in the game with one life, just this once",
   ["matto.you"] = "First to fall: you come back with one life",
   ["matto.one"] = "{name} is back with one life",
   ["matto.many"] = "Back with one life: {names}",
+
+  -- multigiocatore
+  ["rules.goal.5"] = "The bots have 5 lives too and lose them just like you. Whoever hits 0 leaves the table and another sits down next round; if they all go out, new challengers arrive at once.",
+  ["rules.goal.6"] = "The first at the table to hit 0, you or a bot, comes back with 1 life: the Fool's life, only one per game. When you are the one out of lives, the game is over.",
+  ["tableWon.title"] = "TABLE CLEARED!",
+  ["tableWon.note"] = "All bots are out: new challengers sit down",
+
+  -- multigiocatore
+  ["table.takeOrNot"] = "Will you take it or not?",
+  ["table.take"] = "I'll take it",
+  ["table.pass"] = "I won't",
+  ["table.lastNo"] = "You're last: you can't say {n}",
+  ["table.lastPass"] = "You're last: nobody takes it, so you can't",
+  ["table.lastTake"] = "You're last: someone takes it, so must you",
+  ["rules.goal.7"] = "The dealer bids last and can't say the number that makes the bids add up to the cards in hand: with 5 cards, if the others said 4, the dealer can't say 1.",
+  ["rules.one.4"] = "You only say whether you take it (1) or not (0). The last to speak is bound by the others: if nobody takes it they can't, if at least one does they must.",
+
+  -- multigiocatore
+  ["update.title"] = "UPDATE NEEDED",
+  ["update.body"] = "To play with others you need {new}: you have {mine}. Download it from GitHub and install it over this one, you won't lose anything. You can still play against the bots.",
+  ["update.download"] = "Download",
+  ["update.checking"] = "Checking for the latest version…",
+  ["update.unknown"] = "GitHub isn't answering: make sure you all have the same version.",
+
+  -- multigiocatore
+  ["rules.mp.5"] = "Here too the dealer bids last and has a forbidden number, and in the one-card hand you only say whether you take it or not. You need the latest version of the game, the same for everyone.",
 }

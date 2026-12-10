@@ -25,14 +25,17 @@ function Run.new(opts)
   r.score = 0
   r.sorsi = 0
   r.jokers = {}
-  r.nBots = Config.startBots
+  r.nBots = Config.startBots   -- quanti bot siedono a inizio giro
+  r.bots = {}                  -- {who = personaggio, lives, matto?}, nell'ordine dei posti
+  r.seats = nil                -- posti in gioco nella mano: seats[p] = 1 (giocatore) o 1 + indice in bots
   r.dealer = nil
   r.boss = nil
   r.bossQueue = {}
   r.hitsThisGiro = 0
   r.lifePurchases = 0
   r.gameOver = false
-  r.mattoUsed = false      -- la vita del matto si ha una volta per partita
+  r.mattoUsed = false      -- la vita del matto è una sola per partita: va al primo che cade
+  r.mattoMine = false      -- l'ha avuta il giocatore
   r.shop = nil
   return r
 end
@@ -42,7 +45,7 @@ function Run:rules()
 end
 
 function Run:nPlayers()
-  return 1 + self.nBots
+  return self.seats and #self.seats or 1 + self.nBots
 end
 
 function Run:handSize()
@@ -53,8 +56,43 @@ function Run:botLevel()
   return Bot.levelForGiro(math.max(1, self.giro))
 end
 
+-- Il bot che siede al posto p (2..nPlayers) nella mano in corso.
+function Run:botAt(p)
+  return self.bots[(self.seats and self.seats[p] or p) - 1]
+end
+
 function Run:botName(p)
-  return Config.botNames[p - 1] or ("Bot " .. (p - 1))
+  local b = self:botAt(p)
+  local who = b and b.who or p - 1
+  return Config.botNames[who] or ("Bot " .. who)
+end
+
+-- Il primo personaggio libero dopo quello dato; se sono tutti seduti, lui stesso.
+local function freeWho(self, after)
+  local taken, n = {}, #Config.botNames
+  for _, b in pairs(self.bots) do taken[b.who] = true end
+  for k = 1, n do
+    local who = (after + k - 1) % n + 1
+    if not taken[who] then return who end
+  end
+  return after
+end
+
+-- Riempie il tavolo: ogni posto vuoto o di un eliminato va a un bot nuovo.
+function Run:fillTable()
+  while #self.bots > self.nBots do table.remove(self.bots) end
+  for i = 1, self.nBots do
+    local b = self.bots[i]
+    if not b or b.lives <= 0 then
+      self.bots[i] = {who = freeWho(self, b and b.who or i - 1), lives = Config.startLives}
+    end
+  end
+end
+
+local function botsAlive(self)
+  local n = 0
+  for _, b in ipairs(self.bots) do if b.lives > 0 then n = n + 1 end end
+  return n
 end
 
 local function fillBossQueue(self)
@@ -86,6 +124,7 @@ function Run:startGiro()
   self.manoIndex = 0
   self.hitsThisGiro = 0
   self.boss = nil
+  self:fillTable()
   if self:isBossGiro(self.giro) then self.boss = self:nextBoss() end
   for _, inst in ipairs(self.jokers) do
     local def = Jokers.byId[inst.id]
@@ -96,16 +135,27 @@ end
 
 function Run:newMano()
   self.manoIndex = self.manoIndex + 1
-  local n = self:nPlayers()
   local rules = self:rules()
+  if botsAlive(self) == 0 then self:fillTable() end      -- eliminati tutti: tavolo nuovo
+  self.seats = {1}
+  for i, b in ipairs(self.bots) do if b.lives > 0 then self.seats[#self.seats + 1] = i + 1 end end
+  -- il mazziere gira tra i posti fissi e salta chi è uscito
+  local n = 1 + #self.bots
   if rules.notaio then
     self.dealer = 1
   elseif self.dealer == nil then
     self.dealer = n
   else
-    self.dealer = self.dealer % n + 1
+    local d = math.floor(self.dealer)
+    for _ = 1, n do
+      d = d % n + 1
+      if d == 1 or self.bots[d - 1].lives > 0 then break end
+    end
+    self.dealer = d
   end
-  return Mano.new{nPlayers = n, dealer = self.dealer, handSize = self:handSize(), rng = self.rng, rules = rules}
+  local dealer = 1
+  for p, seat in ipairs(self.seats) do if seat == self.dealer then dealer = p end end
+  return Mano.new{nPlayers = #self.seats, dealer = dealer, handSize = self:handSize(), rng = self.rng, rules = rules}
 end
 
 function Run:finishMano(mano)
@@ -163,13 +213,33 @@ function Run:finishMano(mano)
   end
 
   if hit then self.hitsThisGiro = self.hitsThisGiro + 1 end
-  if self.lives <= 0 then
-    if self.mattoUsed then
-      self.gameOver = true
-    else
-      self.mattoUsed, self.lives, result.matto = true, 1, true
+  -- anche i bot perdono una vita per ogni presa di differenza
+  result.bots = {}
+  for p = 2, self:nPlayers() do
+    local b, want = self:botAt(p), mano.predictions[p]
+    if b and want then
+      local gone = math.min(b.lives, math.abs(want - (mano.tricksWon[p] or 0)))
+      b.lives = b.lives - gone
+      result.bots[#result.bots + 1] = {player = p, lost = gone}
     end
   end
+  -- vita del matto: il primo del tavolo che arriva a 0 torna con una vita, una
+  -- volta per partita; se i primi cadono nella stessa mano tornano tutti
+  if not self.mattoUsed then
+    local back = {}
+    if self.lives <= 0 then back[1], self.lives, self.mattoMine = 1, 1, true end
+    for _, r in ipairs(result.bots) do
+      local b = self:botAt(r.player)
+      if b.lives <= 0 then back[#back + 1] = r.player; b.lives, b.matto = 1, true end
+    end
+    if #back > 0 then self.mattoUsed, result.matto = true, back end
+  end
+  for _, r in ipairs(result.bots) do
+    r.lives = self:botAt(r.player).lives
+    r.out = r.lives <= 0
+  end
+  if self.lives <= 0 then self.gameOver = true end
+  if #result.bots > 0 and botsAlive(self) == 0 then result.tableWon = true end
   result.gameOver = self.gameOver
   return result
 end
@@ -190,10 +260,13 @@ function Run:endGiro()
   }
   b.total = b.base + b.hits + b.interest + b.boss
   self.coins = self.coins + b.total
+  self:fillTable()
   if self.boss and self.nBots < Config.maxBots then
     self.nBots = self.nBots + 1
+    self:fillTable()
     b.newBot = true
-    b.newBotName = self:botName(self.nBots + 1)
+    b.newBotWho = self.bots[self.nBots].who
+    b.newBotName = Config.botNames[b.newBotWho]
   end
   return b
 end
@@ -343,15 +416,16 @@ function Run:serialize()
     shop = {offers = {}, rerolls = self.shop.rerolls, rerollCost = self.shop.rerollCost, lifePrice = self.shop.lifePrice}
     for i, o in ipairs(self.shop.offers) do shop.offers[i] = o end
   end
-  local queue = {}
+  local queue, bots = {}, {}
   for i, id in ipairs(self.bossQueue) do queue[i] = id end
+  for i, b in ipairs(self.bots) do bots[i] = {who = b.who, lives = b.lives, matto = b.matto} end
   return {
     version = Run.VERSION, seed = self.seed, rngState = self.rng:getState(),
     giro = self.giro, manoIndex = self.manoIndex, lives = self.lives, coins = self.coins,
     score = self.score, sorsi = self.sorsi, nBots = self.nBots, dealer = self.dealer,
     bossId = self.boss and self.boss.id or false, bossQueue = queue,
     hitsThisGiro = self.hitsThisGiro, lifePurchases = self.lifePurchases, gameOver = self.gameOver,
-    matto = self.mattoUsed,
+    matto = self.mattoUsed, mattoMine = self.mattoMine, bots = bots,
     jokers = jokers, shop = shop or false,
   }
 end
@@ -365,6 +439,19 @@ function Run.deserialize(t)
   local ok, r = pcall(decodeRun, t)
   if ok then return r end
   return nil
+end
+
+-- I bot salvati; se qualcosa non torna nessuno, e il tavolo si rifà da capo.
+local function readBots(list)
+  local bots, seen = {}, {}
+  if type(list) ~= "table" then return bots end
+  for i, b in ipairs(list) do
+    if type(b) ~= "table" or not Config.botNames[b.who] or seen[b.who] or type(b.lives) ~= "number"
+       or b.lives % 1 ~= 0 or b.lives < 0 or b.lives > Config.startLives then return {} end
+    seen[b.who] = true
+    bots[i] = {who = b.who, lives = b.lives, matto = b.matto == true or nil}
+  end
+  return bots
 end
 
 decodeRun = function(t)
@@ -381,7 +468,10 @@ decodeRun = function(t)
   r.dealer = type(t.dealer) == "number" and t.dealer or nil
   r.hitsThisGiro, r.lifePurchases = t.hitsThisGiro, t.lifePurchases
   r.gameOver = t.gameOver == true
-  r.mattoUsed = t.matto == true      -- i salvataggi di prima non ce l'hanno: spetta ancora
+  r.mattoUsed = t.matto == true      -- i salvataggi della 1.0 non ce l'hanno: spetta ancora
+  -- quelli della 1.1 non dicono di chi è: allora poteva averla solo il giocatore
+  if t.mattoMine == nil then r.mattoMine = r.mattoUsed else r.mattoMine = t.mattoMine == true end
+  r.bots = readBots(t.bots)
   r.boss = (type(t.bossId) == "string" and Bosses.byId[t.bossId]) or nil
   r.bossQueue = {}
   for _, id in ipairs(t.bossQueue) do

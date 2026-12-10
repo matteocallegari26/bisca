@@ -88,6 +88,9 @@ end
 
 function NetTable:nameOf(id) local p = self.people[id]; return p and p.name or "?" end
 function NetTable:imageOf(id) local p = self.people[id]; return G.sprites.bot[p and p.avatar or 1] end
+function NetTable:syncBots() end                 -- qui i posti li dà syncSeats
+function NetTable:botCount() return math.max(0, #self.ids - 1) end
+function NetTable:seatOut(p) return (self.livesShown[self.ids[p]] or 1) <= 0 end
 function NetTable:botImage(p) return self:imageOf(self.ids[p]) end
 function NetTable:playerName(p)
   if p == 1 and not self.flow.watching then return I18n.t("table.you") end
@@ -155,13 +158,6 @@ function NetTable:on_snapshot(_, done)
   done()
 end
 
--- Dove si vedono gli effetti di chi siede al posto p.
-function NetTable:seatPos(p)
-  if p == 1 then return 268, 178 end
-  local s = Layout.seats(self.run.nBots)[p]
-  return s.x, s.y
-end
-
 -- Vite perse a fine mano: un cuore alla volta, insieme per tutti.
 function NetTable:on_lives(ev, done)
   local spd, most = self:speed(), 0
@@ -222,8 +218,7 @@ function NetTable:showMatto(ev, done)
       G.fx:burst(x, y, "coin", 10)
     end
   end
-  local key = #names > 1 and "matto.many" or me and "matto.you" or "matto.one"
-  self:showBanner({title = I18n.t("matto.title"), note = I18n.t(key, {name = names[1], names = table.concat(names, ", ")}), icon = "matto"}, done)
+  self:mattoBanner(names, me, done)
 end
 
 function NetTable:on_matchEnd(ev, done)
@@ -322,21 +317,11 @@ function NetTable:drawLeftPanel()
   W.drawButtons(self.buttons)
 end
 
--- Cuore piccolo con il numero di vite.
-local function livesTag(x, y, n, matto)
-  local lg, S = love.graphics, G.sprites
-  lg.setColor(P.ink); W.roundRect(x - 10, y - 5.5, 20, 11)
-  lg.setColor(P.panelLight); lg.rectangle("fill", x - 9, y - 4.5, 18, 9)
-  lg.setColor(1, 1, 1, 1)
-  lg.draw(n <= 0 and S.heartEmpty or matto and S.heartFool or S.heart, x - 8, y - S.heart:getHeight() * 0.45, 0, 0.9, 0.9)
-  W.text(tostring(n), x + 5, W.textY(G.fonts.small, y - 4.5, 9), {font = G.fonts.small, color = P.white, align = "center"})
-end
-
 function NetTable:drawSeatName(p, x, y)
   local id = self.ids[p]
   local here = self.people[id] and self.people[id].here
   fitText(here and self:nameOf(id) or I18n.t("mp.gone"), x, y, 62, {font = G.fonts.small, color = here and P.cream or P.textDim, align = "center"})
-  livesTag(x - 22, y - 9, self.livesShown[id] or 0, self.mattoShown[id])
+  Table.livesTag(x - 22, y - 9, self.livesShown[id] or 0, self.mattoShown[id])
 end
 
 -- Colonna di destra: tutti i giocatori della partita, dal più in salute.

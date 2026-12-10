@@ -15,6 +15,7 @@ end
 return function(Table)
 
 function Table:on_giroStart(ev, done)
+  self:syncBots()      -- al posto degli eliminati si è seduto qualcuno
   local spd = self:speed()
   G.display.setTheme(ev.boss and "boss_" .. ev.boss.id or "normal")
   local intro = {giro = ev.giro, boss = ev.boss, drop = 0, sign = 0, alpha = 1, t = 0, done = done}

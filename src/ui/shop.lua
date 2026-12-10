@@ -310,7 +310,7 @@ function ShopUI:drawInfo()
   local half = w / 2 - 1.5
   W.stat(x, 11, w, 40, I18n.t("shop.coins"), Fmt.int(run.coins), {color = P.gold, scale = 1.5, icon = S.coin, pulse = self.coinPulse.v})
   W.stat(x, 58, w, 38, I18n.t("shop.score"), Fmt.int(run.score), {color = P.gold, scale = 1.5})
-  W.lives(x, 103, w, I18n.t("shop.lives"), run.lives, math.max(5, run.lives), run.mattoUsed)
+  W.lives(x, 103, w, I18n.t("shop.lives"), run.lives, math.max(5, run.lives), run.mattoMine)
   W.stat(x, 202, half, 27, I18n.t("shop.giro"), tostring(run.giro))
   W.stat(x + half + 3, 202, half, 27, I18n.t("shop.bots"), tostring(run.nBots))
   W.stat(x, 232, w, 27, I18n.t("shop.jokers"), #run.jokers .. "/" .. Config.maxJokers)

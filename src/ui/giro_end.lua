@@ -144,7 +144,7 @@ function GiroEnd:draw()
     local bx = PX + 40
     lg.push()
     lg.translate(bx, by); lg.scale(k, k)
-    W.portrait(S.bot[self.run.nBots], 0, 0)
+    W.portrait(S.bot[self.b.newBotWho], 0, 0)
     lg.pop()
     W.text(I18n.t("giroEnd.newBot"), bx + 24, by - 10, {font = F.small, color = P.textDim, alpha = math.min(1, k)})
     W.text(self.b.newBotName or "", bx + 24, by - 1, {font = F.big, color = P.cream, alpha = math.min(1, k)})

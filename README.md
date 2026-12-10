@@ -1,122 +1,118 @@
 # Bisca
 
-**Previsioni, prese e sorsi.** Il gioco di carte da osteria diventa un roguelike in pixel art: indovini quante prese farai, sbagli e bevi, centri e fai punti. Jolly da comprare, boss che cambiano le regole, una partita senza fine e un record da battere. Da soli contro i bot, o **in 2-8 amici** in rete locale e via internet.
+**Bids, tricks and sips.** The Italian tavern card game becomes a pixel art roguelike: call how many tricks you'll take, miss and drink, hit and score. Jokers to buy, bosses that bend the rules, an endless run and a high score to beat. Play alone against the bots, or with **2 to 8 friends** on your local network or over the internet.
 
-![Schermata del titolo](docs/img/titolo.png)
+![Title screen](docs/img/titolo.png)
 
-[**⬇ Scarica l'installer per Windows**](https://github.com/matteocallegari26/bisca/releases/latest/download/BiscaSetup.exe) · [Tutte le versioni](https://github.com/matteocallegari26/bisca/releases) · [Novità](CHANGELOG.md)
+[**⬇ Download the Windows installer**](https://github.com/matteocallegari26/bisca/releases/latest/download/BiscaSetup.exe) · [All releases](https://github.com/matteocallegari26/bisca/releases) · [Changelog (in Italian)](CHANGELOG.md)
 
 ---
 
-## Il gioco
+## The game
 
-Siedi al tavolo contro i bot con un mazzo di carte italiane da 40.
+You sit at the table with the bots and a 40-card Italian deck.
 
-- **Prevedi le prese.** A ogni mano tutti ricevono lo stesso numero di carte e dichiarano quante prese faranno, da 0 al numero di carte in mano.
-- **Gioca le carte.** In ogni presa vince la carta più forte, e non c'è l'obbligo di rispondere al seme. Il seme conta più del valore: Bastoni < Spade < Coppe < Denari, e dentro il seme 1 … 7, Cavallo, Fante, Re. La scala dei semi è sempre in un angolo del tavolo.
-- **Sbagli? Sorsi!** Perdi una vita per ogni presa di differenza. Parti con 5 vite (massimo 9). La prima volta che arrivi a 0 torni con 1, la **vita del matto**; la seconda la partita finisce.
-- **La mano da una carta.** L'ultima mano del giro si gioca con la carta "sulla fronte": non vedi la tua, ma vedi quelle di tutti gli altri.
+- **Bid your tricks.** Each hand, everyone gets the same number of cards and bids how many tricks they will take, from 0 to the number of cards in hand.
+- **The last bidder is bound.** The dealer bids last and can't say the number that makes the bids add up to the cards in hand. With 5 cards, if the others said 4, the dealer can't say 1. If the others are already over, anything goes.
+- **Play your cards.** The strongest card wins the trick, and you don't have to follow suit. Suit matters more than value: Batons < Swords < Cups < Coins, and within a suit 1 … 7, Knight, Jack, King. The suit ranking is always shown in a corner of the table.
+- **Missed? Sips!** You lose a life for each trick of difference. You start with 5 lives (9 at most). When you reach 0 the game is over, unless you are the first at the table to fall: then you come back with 1, the **Fool's life**, only one per game.
+- **The bots have 5 lives too** and lose them just like you. Whoever reaches 0 leaves the table and someone else sits down next round. Knock them all out and new challengers arrive at once.
+- **The one-card hand.** The last hand of a round is played with the card "on your forehead": you can't see your own, but you see everyone else's. You only say whether you take the trick or not. If nobody takes it, the last to speak can't either; if at least one does, they must too.
 
-![Il tavolo](docs/img/tavolo.png)
+![The table](docs/img/tavolo.png)
 
-### Punti, jolly e boss
+### Score, jokers and bosses
 
-- **Punti = fiches × molt.** Fiches = 10 + valore delle carte catturate; molt = 1 + prese previste. Si fanno punti solo centrando la previsione.
-- **22 jolly** da comprare nel negozio con le monete: aggiungono fiches, molt, moltiplicatori, vite e piccoli trucchi. Si attivano da sinistra a destra, quindi l'ordine conta: nel negozio si trascinano. Se ne tengono fino a 5.
-- **Monete a fine giro:** 3 di base, +1 per ogni mano centrata, interessi (+1 ogni 5 monete, fino a +5) e +3 dopo un boss.
-- **8 boss**, uno ogni 3 giri, ognuno cambia una regola: semi rovesciati, previsioni al buio, il jolly più a sinistra rubato, 8 secondi per decidere… Battuto il boss, al tavolo si siede un bot in più (fino a 7).
+- **Score = chips × mult.** Chips = 10 + the value of the cards you captured; mult = 1 + tricks bid. You only score when you hit your bid.
+- **22 jokers** to buy in the shop with your coins: they add chips, mult, multipliers, lives and little tricks. They trigger from left to right, so order matters, and you can drag them around in the shop. You can hold up to 5.
+- **Coins at the end of a round:** 3 to start with, +1 for each bid you hit, interest (+1 every 5 coins, up to +5) and +3 after a boss.
+- **8 bosses**, one every 3 rounds, each changing one rule: reversed suits, bidding blind, your leftmost joker stolen, 8 seconds to decide… Beat the boss and one more bot joins the table (up to 7).
 
-![Il punteggio](docs/img/punteggio.png)
+![Scoring](docs/img/punteggio.png)
 
-![Il negozio](docs/img/negozio.png)
+![The shop](docs/img/negozio.png)
 
-### Multigiocatore
+### Multiplayer
 
-Da 2 a 8 persone, con le regole della Bisca classica: 5 vite a testa, chi sbaglia la previsione ne perde una per ogni presa di differenza, il primo che arriva a 0 torna con 1 (la vita del matto), vince l'ultimo rimasto. Niente jolly né negozio.
+2 to 8 people, classic Bisca rules: 5 lives each, a missed bid costs one life for each trick of difference, the first to reach 0 comes back with 1 (the Fool's life), and the last one standing wins. No jokers, no shop.
 
-- **Ospiti tu o entri in una stanza.** Le stanze *pubbliche* sono nella lista e si può entrare anche con il codice; in quelle *private* si entra solo con il codice di 5 lettere.
-- **Pubblica o privata si cambia quando vuoi**, prima di creare la stanza, mentre si aspetta e anche a partita in corso.
-- **Chi arriva a partita iniziata guarda** e gioca dalla successiva. Chi finisce le vite resta a guardare.
-- **Rete locale:** stesso Wi-Fi o stesso cavo, e le stanze si trovano da sole. Non serve altro.
-- **Internet:** serve un computer che faccia da server; è il gioco stesso, avviato con `server.bat`. Come si fa: [docs/server.md](docs/server.md).
-- **Stessa versione per tutti**, server compreso.
+- **Host a room or join one.** *Public* rooms are in the list and can also be joined with a code; *private* rooms only open with their 5-letter code.
+- **Switch between public and private whenever you like**: before creating the room, while waiting, even during a game.
+- **Arrive mid-game and you watch**, then play the next one. If you run out of lives you stay and watch.
+- **Local network:** same Wi-Fi or same cable, and rooms find each other. Nothing else needed.
+- **Internet:** one computer has to act as the server. It's the game itself, started with `server.bat`. How to set it up: [docs/server.md](docs/server.md) (in Italian).
+- **You need the latest version.** Opening multiplayer, the game asks GitHub which release is the latest: if yours is older, it stops you and takes you to the download. Everyone in a room, server included, must have the same version. If GitHub can't be reached, for example on a local network with no internet, you can still play together as long as your versions match.
 
-Al primo avvio di una stanza Windows può chiedere il permesso per la rete: va concesso, altrimenti gli altri non ti trovano.
+The first time you open a room, Windows may ask for network permission: allow it, or the others won't find you.
 
-![La stanza](docs/img/stanza.png)
+![The room](docs/img/stanza.png)
 
-![Il tavolo in multigiocatore](docs/img/multigiocatore.png)
+![The multiplayer table](docs/img/multigiocatore.png)
 
-![La vita del matto](docs/img/vita-del-matto.png)
+![The Fool's life](docs/img/vita-del-matto.png)
 
-### Grafica
+### Graphics
 
-Pixel art disegnata a 1920×1080, fino a 3840×2160 sugli schermi più grandi. Le carte sono 136×208 pixel, i jolly 120×168, i ritratti 96×96. L'effetto da vecchio schermo è piatto, senza bordi curvi, e si può ridurre o spegnere dalle Opzioni.
+Pixel art drawn at 1920×1080, up to 3840×2160 on larger screens. Cards are 136×208 pixels, jokers 120×168, portraits 96×96. The old-screen effect is flat, with no curved edges, and you can turn it down or off in the Options.
 
-### Cinque lingue
+### Five languages
 
-Italiano, English, Français, Español e Deutsch. La lingua si sceglie al primo avvio e si cambia quando vuoi dal pulsante con la bandiera in basso a destra nel titolo, oppure dalle Opzioni.
+Italiano, English, Français, Español and Deutsch. You pick one the first time you start the game and can change it whenever you like, with the flag button at the bottom right of the title screen or from the Options.
 
-## Installazione
+## Installation
 
-1. Scarica [`BiscaSetup.exe`](https://github.com/matteocallegari26/bisca/releases/latest/download/BiscaSetup.exe) dall'ultima release.
-2. Avvialo e scegli se installare il gioco **solo per il tuo utente** (non servono permessi di amministratore) o **per tutti gli utenti**.
-3. Trovi Bisca nel menu Start e, se lo chiedi, sul desktop. Si disinstalla da *Impostazioni → App*.
+1. Download [`BiscaSetup.exe`](https://github.com/matteocallegari26/bisca/releases/latest/download/BiscaSetup.exe) from the latest release.
+2. Run it and choose whether to install the game **just for you** (no administrator rights needed) or **for all users**.
+3. You'll find Bisca in the Start menu and, if you ask for it, on the desktop. Uninstall it from *Settings → Apps*.
 
-Serve Windows 10 o 11 a 64 bit.
+Requires 64-bit Windows 10 or 11.
 
-**Senza installare:** scarica lo zip `Bisca-…-portatile.zip` dall'[ultima release](https://github.com/matteocallegari26/bisca/releases/latest), estrai la cartella dove vuoi e avvia `Bisca.exe`.
+**Without installing:** download the `Bisca-…-portatile.zip` from the [latest release](https://github.com/matteocallegari26/bisca/releases/latest), extract the folder wherever you like and run `Bisca.exe`.
 
-> L'installer non è firmato digitalmente: al primo avvio Windows SmartScreen può mostrare "Windows ha protetto il PC". Clicca **Ulteriori informazioni → Esegui comunque**.
+> The installer isn't digitally signed: the first time you run it, Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
 
-### Aggiornare senza perdere nulla
+### Updating without losing anything
 
-- **Con l'installer:** avvia il nuovo `BiscaSetup.exe`. Riconosce la versione installata, propone **Aggiorna** e sostituisce solo i file del gioco, nella stessa cartella.
-- **Con la versione portatile:** chiudi il gioco, estrai il nuovo zip sopra la cartella vecchia e sovrascrivi.
+- **With the installer:** run the new `BiscaSetup.exe`. It recognises the installed version, offers **Update** and replaces only the game files, in the same folder.
+- **With the portable version:** close the game, extract the new zip over the old folder and overwrite.
 
-I salvataggi (partita in corso, record e opzioni) stanno in `%APPDATA%\Bisca`, fuori dalla cartella del gioco: restano dopo ogni aggiornamento e anche dopo la disinstallazione.
+Your saves (current run, high score and options) are in `%APPDATA%\Bisca`, outside the game folder: they survive every update, and uninstalling too.
 
-## Per sviluppatori
+## For developers
 
-Il gioco è scritto in Lua con [LÖVE 11.5](https://love2d.org). Grafica, font, animazioni e suoni sono generati dal codice: pixel art disegnata da dati, font bitmap con lettere accentate, suoni sintetizzati. Le icone dei semi sono immagini dell'autore in `assets/semi`.
+The game is written in Lua with [LÖVE 11.5](https://love2d.org). Graphics, fonts, animations and sounds are generated by code: pixel art drawn from data, bitmap fonts with accented letters, synthesised sounds. The suit icons are the author's own images, in `assets/semi`. Code comments are in Italian.
 
-Con LÖVE installato in `C:\Program Files\LOVE`, dalla cartella del progetto:
+With LÖVE installed in `C:\Program Files\LOVE`, from the project folder:
 
 ```powershell
-# giocare
+# play
 & "C:\Program Files\LOVE\love.exe" .
 
-# test
+# tests
 & "C:\Program Files\LOVE\lovec.exe" . --test
 
-# giro di screenshot in shots\ (anche in un'altra lingua: --lang en|fr|es|de)
+# screenshot tour into shots\ (in another language: --lang en|fr|es|de)
 & "C:\Program Files\LOVE\lovec.exe" . --screenshot shots
 
-# partita di prova tra più copie del gioco (anche con -Internet)
+# test match between several copies of the game (also with -Internet)
 powershell -ExecutionPolicy Bypass -File tests\prova-rete.ps1 -Giocatori 4
 
-# server per internet, senza finestra
+# internet server, no window
 & "C:\Program Files\LOVE\lovec.exe" . --server
 
-# eseguibile in dist\Bisca e installer dist\BiscaSetup.exe (serve Inno Setup 6)
+# executable in dist\Bisca and installer dist\BiscaSetup.exe (needs Inno Setup 6)
 powershell -ExecutionPolicy Bypass -File build.ps1 -Installer
 ```
 
-| Cartella | Contenuto |
+| Folder | Contents |
 |---|---|
-| `src/core` | regole, bot, jolly, boss, punteggio, partita |
-| `src/ui` | scene: titolo, tavolo, negozio, fine giro, opzioni, regole, lingua, multigiocatore |
-| `src/net` | multigiocatore: regole in rete, stanze, server, ricerca in rete locale |
-| `src/gfx` | schermo con effetto CRT, font, sprite, animazioni, particelle |
-| `src/audio` | effetti sonori sintetizzati |
-| `src/lang` | testi nelle cinque lingue |
-| `tests` | test automatici |
-| `installer` | script di Inno Setup |
-
----
-
-## English
-
-**Bisca** is a roguelike take on the Italian tavern card game: bid how many tricks you'll take, miss and drink, hit and score. Buy jokers, beat bosses that bend the rules, and chase your high score in an endless run. Or play classic Bisca with 2 to 8 friends: host a public or private room on your local network, or run the bundled server to play over the internet. Retro pixel art, CRT effect, playable in Italian, English, French, Spanish and German.
-
-[Download the Windows installer](https://github.com/matteocallegari26/bisca/releases/latest/download/BiscaSetup.exe) (Windows 10/11, 64-bit). The installer is unsigned, so SmartScreen may warn you: choose *More info → Run anyway*.
+| `src/core` | rules, bots, jokers, bosses, scoring, runs |
+| `src/flow` | order of events between rules and screens |
+| `src/ui` | scenes: title, table, shop, end of round, options, rules, language, multiplayer |
+| `src/net` | multiplayer: network rules, rooms, server, local network search, latest version check |
+| `src/gfx` | screen with CRT effect, fonts, sprites, animations, particles |
+| `src/audio` | synthesised sound effects |
+| `src/lang` | texts in the five languages |
+| `tests` | automated tests |
+| `tools` | puts the game's icon and name into the executable |
+| `installer` | Inno Setup script |

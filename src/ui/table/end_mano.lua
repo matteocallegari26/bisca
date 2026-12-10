@@ -43,7 +43,7 @@ return function(Table)
 -- finché l'animazione non li "consegna" (il punteggio vola, i cuori si spezzano).
 function Table:syncShown()
   local r = self.run
-  self.shown = {score = r.score, lives = r.lives, coins = r.coins, sorsi = r.sorsi, matto = r.mattoUsed}
+  self.shown = {score = r.score, lives = r.lives, coins = r.coins, sorsi = r.sorsi, matto = r.mattoMine}
 end
 
 function Table:resetEndMano()
@@ -106,8 +106,8 @@ function Table:on_manoEnd(ev, done)
   end
   self.summary = {rows = rows, pop = 0}
   tween(self.summary, 0.25 / spd, {pop = 1}, "backOut")
-  -- solo per ridere: i bot che sbagliano "bevono" anche loro
-  local seats = Layout.seats(self.run.nBots)
+  -- chi sbaglia beve: le vite dei bot scendono subito dopo (on_botLives)
+  local seats = Layout.seats(self:botCount())
   for _, r in ipairs(rows) do
     if r.player ~= 1 and not r.ok and fx() then
       local s = seats[r.player]
@@ -265,15 +265,72 @@ function Table:on_miss(ev, done)
   self:after(lost * gap + 1.0 / spd, done)
 end
 
--- Vita del matto: il cuore torna, con il cartello.
-function Table:on_matto(_, done)
+-- Vite perse dai bot: un cuore alla volta, insieme per tutti, mentre il tavolo
+-- va avanti con i punti o con le vite del giocatore (done arriva subito).
+function Table:on_botLives(ev, done)
+  local spd, most, bots = self:speed(), 0, self.bots
+  local gap, out = 0.28 / spd, false
+  for _, r in ipairs(ev.rows) do most = math.max(most, r.lost); out = out or r.out end
+  for k = 1, most do
+    self:after((k - 1) * gap, function()
+      for _, r in ipairs(ev.rows) do
+        if r.lost >= k then
+          bots[r.player].lives = math.max(0, bots[r.player].lives - 1)
+          local x, y = self:seatPos(r.player)
+          if fx() then fx():burst(x - 20, y + 6, "spark", 4) end
+        end
+      end
+    end)
+  end
+  if out then
+    self:after(most * gap, function()
+      Sfx.play("boss")
+      for _, r in ipairs(ev.rows) do
+        local x, y = self:seatPos(r.player)
+        if r.out and fx() then fx():popText(I18n.t("mp.out"), x, y - 6, P.red, {big = false, dur = 1.6 / spd}) end
+      end
+    end)
+  end
+  self.botsBusy = self.t + most * gap + (out and 1.0 or 0.2) / spd
+  done()
+end
+
+-- Aspetta che le vite dei bot abbiano finito di cadere.
+function Table:on_botLivesEnd(_, done)
+  self:after(math.max(0, (self.botsBusy or 0) - self.t), done)
+end
+
+-- Vita del matto: i cuori tornano, con il cartello.
+function Table:on_matto(ev, done)
   -- il tempo che la scritta dei sorsi se ne vada
   self:after(0.35, function()
-    local x, y = self:heartPos(1)
-    self.shown.lives, self.shown.matto = 1, true
-    if fx() then fx():burst(x + 7, y + 6, "coin", 12) end
-    self:showBanner({title = I18n.t("matto.title"), note = I18n.t("matto.solo"), icon = "matto"}, done)
+    local names, me = {}, false
+    for _, p in ipairs(ev.players) do
+      names[#names + 1] = self:playerName(p)
+      local x, y = self:seatPos(p)
+      if p == 1 then
+        me = true
+        self.shown.lives, self.shown.matto = 1, true
+        x, y = self:heartPos(1); x, y = x + 7, y + 6
+      else
+        self.bots[p].lives, self.bots[p].matto = 1, true
+      end
+      if fx() then fx():burst(x, y, "coin", 12) end
+    end
+    self:mattoBanner(names, me, done)
   end)
+end
+
+-- names: chi torna in gioco; me: c'è anche chi gioca qui.
+function Table:mattoBanner(names, me, done)
+  local key = #names > 1 and "matto.many" or me and "matto.you" or "matto.one"
+  self:showBanner({title = I18n.t("matto.title"), note = I18n.t(key, {name = names[1], names = table.concat(names, ", ")}), icon = "matto"}, done)
+end
+
+-- Eliminati tutti i bot: se ne siedono altri.
+function Table:on_tableWon(_, done)
+  if fx() then fx():burst(268, 60, "coin", 24) end
+  self:showBanner({title = I18n.t("tableWon.title"), note = I18n.t("tableWon.note")}, done)
 end
 
 -- Cartello al centro del tavolo: entra, si lascia leggere, esce.

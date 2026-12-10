@@ -11,6 +11,7 @@ T.it("si disegna almeno in Full HD, di più sugli schermi più grandi", function
 end)
 T.it("finestra iniziale: la più grande che sta sullo schermo, a mezzi passi", function()
   T.eq({Display.windowSize(1920, 1080)}, {1680, 945}); T.eq({Display.windowSize(1366, 768)}, {1200, 675}); T.eq({Display.windowSize(640, 400)}, {480, 270})
+  T.eq({Display.windowSize(1920, 1200)}, {1680, 945}, "non larga quanto lo schermo"); T.eq({Display.windowSize(3840, 2160)}, {3360, 1890})
 end)
 T.it("toGame: schermo piatto, gli angoli restano angoli; nil sulle bande nere", function()
   Display._setWindowForTest(800, 800)
@@ -25,6 +26,14 @@ T.it("toGame bloccato al bordo: un rilascio fuori dallo schermo arriva comunque"
   Display._setWindowForTest(800, 800)
   local gx, gy = Display.toGame(400, 5, true); T.near(gx, 240, 1e-6); T.eq(gy, 0)
   Display._setWindowForTest(nil)
+end)
+T.it("Windows non ingrandisce il gioco da sé: un pixel del gioco è un pixel dello schermo", function()
+  if love.system.getOS() ~= "Windows" then return end
+  local ffi = require("ffi")
+  ffi.cdef[[void *GetThreadDpiAwarenessContext(void); int GetAwarenessFromDpiAwarenessContext(void *);]]
+  local u = ffi.load("user32")
+  T.eq(u.GetAwarenessFromDpiAwarenessContext(u.GetThreadDpiAwarenessContext()), 2)
+  require("src.gfx.dpi").enable()              -- chiamarla due volte non dà errori
 end)
 T.it("opzioni di default", function() T.eq(Settings.defaults, {speed = 1, volume = 0.7, crt = "pieno", fullscreen = false}) end)
 end)

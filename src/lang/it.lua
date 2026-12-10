@@ -53,7 +53,7 @@ return {
   ["rules.goal.1"] = "A ogni mano tutti ricevono lo stesso numero di carte. Prima di giocare ognuno dichiara quante prese farà, da 0 al numero di carte in mano.",
   ["rules.goal.2"] = "In ogni presa ognuno gioca una carta: vince la più forte e chi vince apre la presa successiva. Non c'è l'obbligo di rispondere al seme.",
   ["rules.goal.3"] = "Un giro ha 5 mani, con 5, 4, 3, 2 e 1 carta. Il mazziere ruota a ogni mano e il primo a parlare è chi gli sta dopo.",
-  ["rules.goal.4"] = "Se a fine mano le tue prese non sono quelle previste perdi una vita per ogni presa di differenza: +N SORSI! Parti con 5 vite (massimo 9). La prima volta che arrivi a 0 torni con 1 vita, la vita del matto; la seconda la partita finisce.",
+  ["rules.goal.4"] = "Se a fine mano le tue prese non sono quelle previste perdi una vita per ogni presa di differenza: +N SORSI! Parti con 5 vite (massimo 9).",
   ["rules.strength.title"] = "FORZA DELLE CARTE",
   ["rules.strength.1"] = "Il seme conta più del valore: ogni carta di un seme più alto batte tutte quelle dei semi più bassi.",
   ["rules.strength.foot"] = "C = Cavallo, F = Fante, R = Re. Il 2 di Spade batte il 7 di Bastoni; il Re di Denari batte tutto.",
@@ -205,7 +205,7 @@ return {
   ["boss.rovescio.name"] = "Il Rovescio",
   ["boss.rovescio.desc"] = "Ordine dei semi invertito: Bastoni il più alto, Denari il più basso",
   ["boss.notaio.name"] = "Il Notaio",
-  ["boss.notaio.desc"] = "Sei sempre il mazziere e prevedi per ultimo: la somma delle previsioni non può essere uguale alle carte in mano",
+  ["boss.notaio.desc"] = "Sei sempre il mazziere: parli per ultimo in ogni mano, quindi il numero vietato tocca sempre a te",
   ["boss.nebbia.name"] = "La Nebbia",
   ["boss.nebbia.desc"] = "Le previsioni dei bot sono nascoste fino alla fine della mano",
   ["boss.buio.name"] = "Il Buio",
@@ -307,8 +307,33 @@ return {
   ["table.suits"] = "FORZA SEMI",
   ["table.suitsHint"] = "I semi dal più forte al più debole. Una carta di un seme più forte batte sempre le altre; nello stesso seme vince il valore più alto.",
   ["matto.title"] = "VITA DEL MATTO!",
-  ["matto.solo"] = "Torni in gioco con una vita, per questa volta",
   ["matto.you"] = "Sei il primo a cadere: torni con una vita",
   ["matto.one"] = "{name} torna in gioco con una vita",
   ["matto.many"] = "Tornano con una vita: {names}",
+
+  -- multigiocatore
+  ["rules.goal.5"] = "Anche i bot hanno 5 vite e le perdono come te. Chi arriva a 0 esce dal tavolo e al giro dopo si siede un altro; se li elimini tutti arrivano subito nuovi sfidanti.",
+  ["rules.goal.6"] = "Il primo al tavolo che arriva a 0, tu o un bot, torna con 1 vita: è la vita del matto, una sola per partita. Quando le vite le finisci tu, la partita finisce.",
+  ["tableWon.title"] = "TAVOLO RIPULITO!",
+  ["tableWon.note"] = "Bot tutti fuori: si siedono nuovi sfidanti",
+
+  -- multigiocatore
+  ["table.takeOrNot"] = "Prendi o non prendi?",
+  ["table.take"] = "Prendo",
+  ["table.pass"] = "Non prendo",
+  ["table.lastNo"] = "Sei l'ultimo: non puoi dire {n}",
+  ["table.lastPass"] = "Sei l'ultimo: nessuno prende, non puoi prendere",
+  ["table.lastTake"] = "Sei l'ultimo: qualcuno prende, devi prendere",
+  ["rules.goal.7"] = "Il mazziere parla per ultimo e non può dire il numero che porta la somma delle previsioni pari alle carte in mano: con 5 carte, se gli altri hanno detto 4, non può dire 1.",
+  ["rules.one.4"] = "Si dice solo se si prende (1) o no (0). L'ultimo a parlare è legato agli altri: se nessuno prende non può prendere, se almeno uno prende deve prendere.",
+
+  -- multigiocatore
+  ["update.title"] = "SERVE L'ULTIMA VERSIONE",
+  ["update.body"] = "Per giocare insieme agli altri serve la {new}: tu hai la {mine}. Scaricala da GitHub e installala sopra, non perdi nulla. Contro i bot puoi giocare anche così.",
+  ["update.download"] = "Scarica",
+  ["update.checking"] = "Controllo se hai l'ultima versione…",
+  ["update.unknown"] = "GitHub non risponde: giocate tutti con la stessa versione.",
+
+  -- multigiocatore
+  ["rules.mp.5"] = "Anche qui il mazziere parla per ultimo e ha il numero vietato, e nella mano da una carta si dice solo se si prende o no. Serve l'ultima versione del gioco, uguale per tutti.",
 }

@@ -76,17 +76,29 @@ function Mano:deal()
   return events
 end
 
-function Mano:legalPredictions(p)
+-- Il numero che l'ultimo a parlare (il mazziere) non può dire: quello che
+-- porterebbe la somma delle previsioni pari alle carte in mano. Se gli altri
+-- l'hanno già superata è negativo, cioè nessun vincolo.
+-- Con una carta sola si dice se si prende (1) o no (0): se nessuno prende non
+-- può prendere, se almeno uno prende deve prendere.
+function Mano.lastForbidden(handSize, sum)
+  if handSize == 1 then return sum == 0 and 1 or 0 end
+  return handSize - sum
+end
+
+-- Le previsioni possibili per il posto p; vale anche per la copia in rete
+-- (src/net/netflow.lua), che ha gli stessi campi.
+function Mano.legalPredictions(m, p)
   local forbidden
-  if self.rules.notaio and p == self.order[self.nPlayers] then
+  if p == m.dealer then
     local sum = 0
-    for q, v in pairs(self.predictions) do
+    for q, v in pairs(m.predictions) do
       if q ~= p then sum = sum + v end
     end
-    forbidden = self.handSize - sum
+    forbidden = Mano.lastForbidden(m.handSize, sum)
   end
   local list = {}
-  for v = 0, self.handSize do
+  for v = 0, m.handSize do
     if v ~= forbidden then list[#list + 1] = v end
   end
   return list

@@ -31,8 +31,11 @@ function Display.resFor(winW, winH)
 end
 
 -- Finestra iniziale per uno schermo: multipli di mezzo della misura di gioco.
+-- In alto e in basso resta posto per il titolo e la barra di Windows, che
+-- crescono con il ridimensionamento dello schermo; ai lati si vede la scrivania.
 function Display.windowSize(deskW, deskH)
-  local k = math.max(1, math.floor(math.min(deskW / Display.W, (deskH - 80) / Display.H) * 2) / 2)
+  local free = math.max(80, deskH * 0.1)
+  local k = math.max(1, math.floor(math.min((deskW - 40) / Display.W, (deskH - free) / Display.H) * 2) / 2)
   return Display.W * k, Display.H * k
 end
 

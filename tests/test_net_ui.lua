@@ -45,11 +45,23 @@ end)
 T.it("vita del matto al tavolo: cartello con il nome giusto e cuore segnato nelle mani dopo", function()
   local I18n = require("src.i18n")
   for id, key in ipairs({"matto.you", "matto.one"}) do
-    local o = Fake.new{n = 3, seed = 6, delay = 0.02}; o.autoMe = true; local done = setup(o); o:startMatch{[id] = 1}; o:update(0); Scenes.switch("netTable"); local t = Scenes.current(); local note
+    local o = Fake.new{n = 3, seed = 6, delay = 0.02}; o.autoMe = true; local done = setup(o); local l = {30, 30, 30}; l[id] = 1; o:startMatch(l); o:update(0); Scenes.switch("netTable"); local t = Scenes.current(); local note
     T.ok(run(o, function() if t.banner then note = t.banner.note end return note end, 300)); T.eq(o:match().matto, {id}); T.eq(note, I18n.t(key, {name = t:nameOf(id)}))
     T.eq(t.livesShown[id], 1); T.eq(t.mattoShown, {[id] = true}); local g = t.run.manoIndex
     T.ok(run(o, function() return t.run.manoIndex ~= g end, 60)); T.eq(t.mattoShown, {[id] = true}); done()
   end
+end)
+T.it("con una versione vecchia il multigiocatore è bloccato e si può solo scaricare o tornare indietro", function()
+  local Latest = require("src.net.latest"); local o = Fake.new{n = 1, seed = 2}; local done = setup(o); Scenes.switch("online", {online = o}); local m = Scenes.current(); local created, opened, url = 0, false, love.system.openURL
+  o.create = function() created = created + 1 end; o.join = o.create; o.room = nil; o.update = function() end; love.system.openURL = function(u) opened = u end
+  local function click(b) m:update(0); m:press(b.x + 3, b.y + 3) end
+  m.codeField.value = "KRTVA"
+  Latest.state, Latest.version = "checking", nil; click(m.createButton); click(m.joinButton); m.codeField.focus = true; m:key("return"); T.eq(created, 0, "mentre controlla si aspetta")
+  Latest.state, Latest.version = "old", "9.9"; click(m.createButton); click(m.joinButton); m:key("return"); T.eq(created, 0, "bloccato"); T.eq(opened, Latest.URL)
+  opened = false; click(m.downloadButton); T.eq(opened, Latest.URL)
+  Latest.state = "unknown"; click(m.createButton); click(m.joinButton); T.eq(created, 2, "senza internet si gioca in rete locale")
+  Latest.state = "ok"; click(m.createButton); T.eq(created, 3)
+  Latest.state, Latest.version, love.system.openURL = "idle", nil, url; done()
 end)
 T.it("chi entra a partita in corso guarda e poi gioca la prossima", function()
   local o = Fake.new{n = 4, seed = 2, delay = 0.02, host = 2, watch = true}; local done = setup(o); Scenes.switch("online"); o:startMatch{[2] = 1, [3] = 1, [4] = 1}; o:update(0)

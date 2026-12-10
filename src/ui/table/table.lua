@@ -83,6 +83,7 @@ function Table:resetMano(mano)
     self.chips, self.mult = 0, 0   -- il conteggio della mano prima resta fino alla nuova distribuzione
     self:syncShown()
   end
+  self:syncBots()
   self.flying = {}
   self.botCards = {}
   self.hand = {}        -- carte del giocatore: {card, arrived, x, y, r, lift, tilt}
@@ -154,7 +155,7 @@ function Table:handSlots()
 end
 
 function Table:backPos(p, i)
-  local s = Layout.seats(self.run.nBots)[p]
+  local s = Layout.seats(self:botCount())[p]
   local n = self.mano and self.mano.handSize or 5
   local x0 = s.x - ((n - 1) * 5) / 2
   return x0 + (i - 1) * 5, s.y + 33
@@ -162,15 +163,40 @@ end
 
 -- Dove si mostra la carta scoperta di un bot (mano da una carta).
 function Table:frontPos(p)
-  local s = Layout.seats(self.run.nBots)[p]
+  local s = Layout.seats(self:botCount())[p]
   return s.x, s.y + 40
 end
 
 -- Dove si mostra la carta svelata dal Baro: verso il centro del tavolo.
 function Table:revealPos(p)
-  local s = Layout.seats(self.run.nBots)[p]
+  local s = Layout.seats(self:botCount())[p]
   local dx = s.x > 300 and -40 or 40
   return s.x + dx, s.y + 2
+end
+
+-- Chi siede al tavolo, come lo si vede: resta indietro rispetto alla partita
+-- finché le animazioni non hanno tolto le vite. bots[p] per i posti 2..n.
+function Table:syncBots()
+  self.bots = {}
+  for p = 2, self.run:nPlayers() do
+    local b = self.run:botAt(p)
+    if b then self.bots[p] = {who = b.who, lives = b.lives, matto = b.matto, name = self.run:botName(p)} end
+  end
+end
+
+function Table:botCount()
+  local n = 0
+  while self.bots[n + 2] do n = n + 1 end
+  return n
+end
+
+function Table:seatOut(p) return self.bots[p] ~= nil and self.bots[p].lives <= 0 end
+
+-- Dove si vedono gli effetti di chi siede al posto p.
+function Table:seatPos(p)
+  if p == 1 then return 268, 178 end
+  local s = Layout.seats(self:botCount())[p]
+  return s.x, s.y
 end
 
 -- Dove vanno le carte vinte.
@@ -179,7 +205,7 @@ function Table:winnerPos(p)
     local info = Layout.INFO
     return info.x + info.w / 2, info.y + 19
   end
-  local s = Layout.seats(self.run.nBots)[p]
+  local s = Layout.seats(self:botCount())[p]
   return s.x, s.y
 end
 
@@ -210,6 +236,9 @@ function Table:on_deal(ev, done)
   self:after(0.12 / spd, done)
 end
 
+-- Con una carta sola si dice solo se si prende o no.
+local TAKE = {[0] = "table.pass", [1] = "table.take"}
+
 function Table:on_predict(ev, done)
   local spd = self:speed()
   local tok = {value = ev.value, pop = 0}
@@ -217,6 +246,13 @@ function Table:on_predict(ev, done)
   if G.tween then G.tween:to(tok, 0.32 / spd, {pop = 1}, "backOut") else tok.pop = 1 end
   Sfx.play("click")
   if ev.player == 1 then self.predictButtons = nil end
+  -- con una carta sola chi parla dice "prendo" o "non prendo" (non con La Nebbia)
+  if self.mano.handSize == 1 and ev.player ~= 1 and not self.run:rules().hidePredictions and G.fx then
+    local x, y = self:seatPos(ev.player)
+    local txt = I18n.t(TAKE[ev.value])
+    x = math.max(Layout.LEFT_PANEL.w + 4 + G.fonts.small:getWidth(txt) / 2, x)      -- fuori dal pannello a sinistra
+    G.fx:popText(txt, x, math.max(14, y - 20), ev.value == 1 and P.gold or P.cream, {big = false, dur = 1.1 / spd})
+  end
   self:after(0.25 / spd, done)
 end
 
@@ -446,18 +482,27 @@ end
 
 function Table:buildPredictButtons()
   local m = self.mano
-  local legal = {}
-  for _, v in ipairs(m:legalPredictions(1)) do legal[v] = true end
-  local n = m.handSize
-  local bw, gap = 20, 4
+  local legal, allowed = {}, m:legalPredictions(1)
+  for _, v in ipairs(allowed) do legal[v] = true end
+  local n, one = m.handSize, m.handSize == 1
+  local bw, gap = one and 86 or 20, one and 6 or 4
   local total = (n + 1) * bw + n * gap
   local x0 = math.floor(268 - total / 2)
   self.predictButtons = {}
+  local banned
   for v = 0, n do
-    local b = W.button{x = x0 + v * (bw + gap), y = 172, w = bw, h = 18, label = tostring(v),
-      style = "primary", font = G.fonts.big, enabled = legal[v] == true,
+    if not legal[v] then banned = v end
+    local btn = W.button{x = x0 + v * (bw + gap), y = 172, w = bw, h = 18, label = tostring(v), tkey = one and TAKE[v] or nil,
+      style = "primary", font = one and G.fonts.small or G.fonts.big, enabled = legal[v] == true,
       onClick = function() self.flow:predict(v) end}
-    self.predictButtons[#self.predictButtons + 1] = b
+    btn.value = v
+    self.predictButtons[v + 1] = btn
+  end
+  -- a chi parla per ultimo si dice perché una scelta è spenta
+  if one then
+    self.predictPrompt = I18n.t(banned == 1 and "table.lastPass" or banned == 0 and "table.lastTake" or "table.takeOrNot")
+  else
+    self.predictPrompt = banned and I18n.t("table.lastNo", {n = banned}) or I18n.t("table.howMany")
   end
   self.hint = self.run:indovinoHint(m)
 end
@@ -605,10 +650,23 @@ function Table:trickCounter(p, x, y, value, ok)
 end
 
 -- Ritratto e nome di chi siede al posto p.
-function Table:botImage(p) return G.sprites.bot[p - 1] end
-function Table:playerName(p) return p == 1 and I18n.t("table.you") or self.run:botName(p) end
+function Table:botImage(p) return G.sprites.bot[self.bots[p].who] end
+function Table:playerName(p) return p == 1 and I18n.t("table.you") or self.bots[p].name end
+
+-- Cuore piccolo con il numero di vite.
+local function livesTag(x, y, n, matto)
+  local lg, S = love.graphics, G.sprites
+  lg.setColor(P.ink); W.roundRect(x - 10, y - 5.5, 20, 11)
+  lg.setColor(P.panelLight); lg.rectangle("fill", x - 9, y - 4.5, 18, 9)
+  lg.setColor(1, 1, 1, 1)
+  lg.draw(n <= 0 and S.heartEmpty or matto and S.heartFool or S.heart, x - 8, y - S.heart:getHeight() * 0.45, 0, 0.9, 0.9)
+  W.text(tostring(n), x + 5, W.textY(G.fonts.small, y - 4.5, 9), {font = G.fonts.small, color = P.white, align = "center"})
+end
+
 function Table:drawSeatName(p, x, y)
-  W.text(self.run:botName(p), x, y, {font = G.fonts.small, color = P.cream, align = "center"})
+  local b = self.bots[p]
+  W.text(b.name, x, y, {font = G.fonts.small, color = b.lives > 0 and P.cream or P.textDim, align = "center"})
+  livesTag(x - 22, y - 9, b.lives, b.matto)
 end
 
 -- Occhio sopra la carta svelata dal Baro.
@@ -624,10 +682,10 @@ end
 function Table:drawBots()
   local lg = love.graphics
   local S, run, m = G.sprites, self.run, self.mano
-  local seats = Layout.seats(run.nBots)
+  local seats = Layout.seats(self:botCount())
   local hidePred = run:rules().hidePredictions and m and m.phase ~= "done"
   local baro = self:canBaro()
-  for p = 2, run.nBots + 1 do
+  for p = 2, self:botCount() + 1 do
     local s = seats[p]
     local x, y = s.x, s.y
     local active = m and m.turn == p and (m.phase == "predict" or m.phase == "play")
@@ -643,6 +701,10 @@ function Table:drawBots()
       W.roundRect(x - 16, y - 16, 32, 32, 4)
     end
     W.portrait(self:botImage(p), x, y)
+    if self:seatOut(p) then
+      lg.setColor(P.ink[1], P.ink[2], P.ink[3], 0.65); lg.rectangle("fill", x - 12, y - 12, 24, 24)
+      lg.setColor(1, 1, 1, 1)
+    end
     self:drawSeatName(p, x, y + 15)
     if m and m.dealer == p then token(x - 20, y - 9, I18n.t("table.dealer"), P.white, 1) end
     local tok = self.tokens[p]
@@ -755,7 +817,7 @@ function Table:drawHand()
         love.graphics.rectangle("fill", v.x - 8, v.y - v.lift + HALF_H + 3, 16, 2)
         love.graphics.setColor(1, 1, 1, 1)
       end
-      if hidden and m.handSize == 1 then
+      if hidden and m.handSize == 1 and not (self.predictButtons and self.hint) then
         W.text("?", v.x, v.y - HALF_H - 16 + math.sin(self.t * 3) * 2,
           {font = G.fonts.big, color = P.gold, align = "center"})
       end
@@ -829,11 +891,16 @@ end
 function Table:drawPredict()
   if not self.predictButtons then return end
   local F = G.fonts
-  local a = 0.75 + 0.25 * math.sin(self.t * 4)
-  W.text(I18n.t("table.howMany"), 268, 158, {font = F.small, color = P.cream, align = "center", alpha = a})
+  local a = 0.87 + 0.13 * math.sin(self.t * 4)
+  local lg, prompt = love.graphics, self.predictPrompt
+  local k = math.min(1, 204 / F.small:getWidth(prompt))      -- tra i due posti ai lati
+  lg.push()
+  lg.translate(268, 158 + (1 - k) * 4); lg.scale(k, k)
+  W.text(prompt, 0, 0, {font = F.small, color = P.cream, align = "center", alpha = a})
+  lg.pop()
   W.drawButtons(self.predictButtons)
   if self.hint then
-    local txt = I18n.t("table.hint", {n = self.hint})
+    local txt = I18n.t("table.hint", {n = self.mano.handSize == 1 and I18n.t(TAKE[self.hint]) or self.hint})
     local w = F.small:getWidth(txt) + 10
     love.graphics.setColor(P.ink[1], P.ink[2], P.ink[3], 0.8)
     W.roundRect(math.floor(268 - w / 2), 193, w, 11)
@@ -899,8 +966,8 @@ function Table:press(x, y)
   if W.pressButtons({self.playButton}, x, y) then return end
   if W.pressButtons(self.ripButtons, x, y) then return end
   if self:canBaro() then
-    local seats = Layout.seats(self.run.nBots)
-    for p = 2, self.run.nBots + 1 do
+    local seats = Layout.seats(self:botCount())
+    for p = 2, self:botCount() + 1 do
       local s = seats[p]
       if math.abs(x - s.x) <= 14 and math.abs(y - s.y) <= 14 then self:useBaro(p); return end
     end
@@ -918,12 +985,12 @@ function Table:key(k)
   if k == "return" or k == "space" then self:playSelected(); return end
   if tonumber(k) and self.predictButtons then
     for _, b in ipairs(self.predictButtons) do
-      if b.label == k and b.enabled then W.click(b) end
+      if b.value == tonumber(k) and b.enabled then W.click(b) end
     end
   end
 end
 
-Table.drawCardImg, Table.token = drawCardImg, token
+Table.drawCardImg, Table.token, Table.livesTag = drawCardImg, token, livesTag
 
 require("src.ui.table.end_mano")(Table)
 require("src.ui.table.intro")(Table)

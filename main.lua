@@ -215,7 +215,8 @@ end
 
 function love.keypressed(key)
   if key == "f11" or (key == "return" and love.keyboard.isDown("lalt", "ralt")) then
-    toggleFullscreen()
+    -- nel giro di screenshot cambierebbe la misura delle immagini
+    if mode ~= "screenshot" then toggleFullscreen() end
     return
   end
   if G.scenes then G.scenes.key(key, love.keyboard.isDown("lctrl", "rctrl")) end
