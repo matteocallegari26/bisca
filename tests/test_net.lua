@@ -39,6 +39,19 @@ end)
 T.it("rete locale: codice inesistente, messaggio chiaro", function()
   local a = player("Anna"); a:open(); a:join("ZZZZZ"); T.ok(pump({a}, function() return a.error end)); T.eq(a.error, "net.noRoom"); T.eq(a.busy, nil); a:close()
 end)
+T.it("dati strani da un altro PC: elenco e stanza ripuliti o scartati", function()
+  local o = player("Anna", "net", "127.0.0.1"); local box = {}; o.nextList = math.huge
+  o.client = {state = "ready", send = function() end, close = function() end, update = function() local b = box; box = {}; return b end}
+  box = {{t = "rooms", rooms = {{code = "ABCDE", name = "Ok\1\2", n = 2, max = 8, state = "game"}, {code = "ABCDE"}, {code = 5, name = "x", n = 1, max = 8}, 7, {code = "zzzzz", name = "", n = 1, max = 8, state = {}}}}}
+  o:update(0); T.eq(#o.rooms, 2); T.eq({o.rooms[1].name, o.rooms[1].state}, {"Ok", "game"}); T.eq({o.rooms[2].code, o.rooms[2].state}, {"ZZZZZ", "lobby"})
+  box = {{t = "rooms"}, {t = "room", code = "ABCDE"}, {t = "room", code = "ABCDE", host = 1, members = {{id = 1, name = "a", avatar = 99}}}, {t = "ev"}, {t = "left", key = 5}, {t = "error"}, {t = {}}}
+  o:update(0); T.eq(o.room, nil)
+  box = {{t = "room", code = "ABCDE", host = 1, public = true, state = "lobby", members = {{id = 1, name = "a\3", avatar = 2}}}}; o:update(0); T.eq(o.room.members[1].name, "a"); T.eq(o.room.max, 8)
+end)
+T.it("rete locale: la stanza che ho chiuso io non resta nella lista", function()
+  local a, b = player("Anna"), player("Bruno"); a:open(); b:open(); a:create(true); T.ok(pump({a, b}, function() return a.room and #b.rooms == 1 end)); a.found[a.room.code] = {code = a.room.code, seen = a.t}
+  a:leave(); a:update(0); T.eq(#a.rooms, 0); shutdown({a, b})
+end)
 T.it("internet: lista, crea, codice, capo che passa", function()
   local s = Server.new{port = PORTS.port + 5}; local addr = "127.0.0.1:" .. s.port
   local a, b = player("Anna", "net", addr), player("Bruno", "net", addr); local all = {s, a, b}; a:open(); b:open(); a:create(true)

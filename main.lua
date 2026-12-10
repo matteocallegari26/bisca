@@ -19,7 +19,7 @@ end
 
 local function setupWindow(a)
   if mode == "netplay" then
-    love.window.setMode(960, 540, {resizable = true, vsync = 0})
+    love.window.setMode(a.w or 960, a.h or 540, {resizable = true, vsync = 0})
     return
   end
   if mode == "screenshot" then

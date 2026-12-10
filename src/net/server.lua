@@ -63,7 +63,12 @@ function Server:receive(id, data)
   end
   local msg = #data <= MAX_IN and Codec.decode(data)
   if not msg then return end
-  if self.key and msg.t == "hello" and msg.key == self.key then self.rooms.owner = id end
+  if self.key and msg.t == "hello" and msg.key == self.key then
+    self.rooms.owner = id
+    -- chi ospita può tenere ferma la finestra a lungo (la trascina, il PC
+    -- rallenta): non per questo la stanza chiude a tutti
+    l.peer:timeout(64, 120000, 180000)
+  end
   self.rooms:handle(id, msg)
 end
 

@@ -30,7 +30,7 @@ function Client:update(dt)
   local ok, ev = pcall(self.host.service, self.host, 0)
   while ok and ev do
     if ev.type == "connect" then
-      self.peer:timeout(32, 6000, 15000)
+      if self.key then self.peer:timeout(64, 120000, 180000) else self.peer:timeout(32, 6000, 15000) end
       self:send({t = "hello", v = Rooms.VERSION, name = self.name, key = self.key})
     elseif ev.type == "receive" then
       local m = Codec.decode(ev.data)

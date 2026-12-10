@@ -31,6 +31,26 @@ function Online.cleanAddress(s)
   return host .. ":" .. port
 end
 
+-- Quel che arriva da altri PC si ripulisce: una riga dell'elenco…
+local function cleanEntry(r)
+  if type(r) ~= "table" or type(r.n) ~= "number" or type(r.name) ~= "string" then return nil end
+  local code = Rooms.cleanCode(r.code)
+  return code and {code = code, name = Rooms.cleanName(r.name), n = r.n, max = Rooms.MAX, state = r.state == "game" and "game" or "lobby"}
+end
+
+-- … e una stanza. nil se manca qualcosa.
+local function cleanRoom(m)
+  if type(m.members) ~= "table" or not Rooms.cleanCode(m.code) then return nil end
+  local members = {}
+  for i, p in ipairs(m.members) do
+    local a = type(p) == "table" and p.avatar
+    if i > Rooms.MAX or type(a) ~= "number" or a < 1 or a > Rooms.MAX or a % 1 ~= 0 or type(p.id) ~= "number" then return nil end
+    members[i] = {id = p.id, name = Rooms.cleanName(p.name), avatar = a}
+  end
+  return {code = Rooms.cleanCode(m.code), public = m.public == true, host = m.host, state = m.state == "game" and "game" or "lobby",
+    members = members, max = Rooms.MAX}
+end
+
 function Online:isHost() return self.room ~= nil and self.room.host == self.me end
 
 -- Dati di un giocatore della stanza.
@@ -173,6 +193,7 @@ function Online:leave()
     stopServer(self)
     self.hostKey = nil
   end
+  self.found, self.rooms = {}, {}
   self.nextList, self.nextSearch = 0, 0
 end
 
@@ -203,11 +224,11 @@ function Online:readAnswers(udp)
     if m and m.q == "bisca!" and type(m.port) == "number" and type(m.rooms) == "table" then
       local address = ip .. ":" .. m.port
       for _, r in ipairs(m.rooms) do
-        if self.codeUntil and r.code == self.want.code then return self:link(address) end
-        if type(r.n) == "number" and type(r.max) == "number" and type(r.name) == "string" and Rooms.cleanCode(r.code) then
-          -- la stessa stanza risponde da più schede di rete: resta una
-          self.found[r.code] = {code = r.code, name = Rooms.cleanName(r.name), n = r.n, max = r.max,
-            state = r.state == "game" and "game" or "lobby", address = address, seen = self.t}
+        if self.codeUntil and type(r) == "table" and r.code == self.want.code then return self:link(address) end
+        local e = cleanEntry(r)
+        if e then
+          e.address, e.seen = address, self.t
+          self.found[e.code] = e      -- la stessa stanza risponde da più schede di rete: resta una
         end
       end
     end
@@ -239,22 +260,27 @@ function M:welcome(m)
   self.me, self.linking = m.id, nil
   if self.want then self:send(self.want); self.want = nil end
 end
-function M:rooms(m) self.rooms = m.rooms end
+function M:rooms(m)
+  self.rooms = {}
+  for _, r in ipairs(type(m.rooms) == "table" and m.rooms or {}) do self.rooms[#self.rooms + 1] = cleanEntry(r) end
+end
 function M:room(m)
-  if self.leaving then return end
-  self.room, self.busy, self.error = m, nil, nil
+  local room = cleanRoom(m)
+  if self.leaving or not room then return end
+  self.room, self.busy, self.error = room, nil, nil
 end
 function M:ev(m)
   if self.leaving then return end
+  if type(m.list) ~= "table" then return end
   for _, e in ipairs(m.list) do self.events[#self.events + 1] = e end
   self.sawEvents = true
 end
 function M:left(m)
   if self.leaving then self.leaving = nil; return end
-  self.room, self.left, self.events = nil, m.key, {}
+  self.room, self.left, self.events = nil, type(m.key) == "string" and m.key or "net.lost", {}
 end
 function M:error(m)
-  self:fail(m.key)
+  self:fail(type(m.key) == "string" and m.key or "net.noServer")
   -- in rete locale il collegamento serviva solo a quella stanza
   if self.mode == "lan" and not self.room then self.dropSoon = true end
 end

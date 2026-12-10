@@ -77,7 +77,7 @@ function step.netTable(sc, o)
     if NetPlay.role == "host" and sc.run.manoIndex == 2 then W.click(sc.visButton) end
     local l = {}
     for _, id in ipairs(sc.order) do l[#l + 1] = sc:nameOf(id) .. "=" .. sc.livesShown[id] end
-    say("mano", key, o.room and (o.room.public and "pubblica" or "privata"), table.concat(l, " "), sc.flow.watching and "(guardo)" or "")
+    say("mano", key, o.room and (o.room.public and "pubblica" or "privata"), table.concat(l, " "), love.timer.getFPS() .. " fps", sc.flow.watching and "(guardo)" or "")
   end
   if sc.result and not NetPlay.over then
     NetPlay.over = true

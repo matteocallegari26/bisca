@@ -117,6 +117,7 @@ function Tour.defineSteps()
   Tour.add("11_opzioni", function() titleDone(); G.scenes.push("options"); return 70 end)
   Tour.add("12_regole", function() titleDone(); G.scenes.push("rules", {page = 2}); return 70 end)
   Tour.add("12b_regole", function() titleDone(); G.scenes.push("rules", {page = 4}); return 70 end)
+  Tour.add("12c_regole", function() titleDone(); G.scenes.push("rules", {page = 5}); return 70 end)
   Tour.add("13_pausa", function()
     titleDone(); G.scenes.push("pause", {confirm = true}); return 70
   end)

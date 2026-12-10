@@ -76,6 +76,8 @@ try {
 Copy-Item (Join-Path $loveDir '*.dll') $dist
 Copy-Item (Join-Path $loveDir 'license.txt') $dist
 Copy-Item assets\bisca.ico $dist
+# server per giocare via internet (docs\server.md)
+[IO.File]::WriteAllText((Join-Path $dist 'server.bat'), "@echo off`r`n`"%~dp0Bisca.exe`" --server %*`r`n")
 
 # 6. Smoke test dell'eseguibile
 Write-Host '[5/7] Smoke test...'

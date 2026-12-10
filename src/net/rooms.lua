@@ -10,7 +10,7 @@ local Match = require("src.net.match")
 local Rooms = {}
 Rooms.__index = Rooms
 
-Rooms.VERSION = 1
+Rooms.VERSION = 1      -- da aumentare quando cambiano i messaggi
 Rooms.MAX = 8
 Rooms.MIN = 2
 Rooms.NAME_MAX = 12
