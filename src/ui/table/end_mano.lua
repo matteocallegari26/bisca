@@ -341,7 +341,7 @@ function Table:drawSummary()
       lg.rectangle("fill", x + 4, ry - 1, w - 8, rh)
       lg.setColor(1, 1, 1, 1)
     end
-    local name = r.player == 1 and I18n.t("table.you") or self.run:botName(r.player)
+    local name = self:playerName(r.player)
     W.text(name, cx[1], ry, {font = F.small, color = r.player == 1 and P.gold or P.cream})
     W.text(tostring(r.pred), cx[2], ry, {font = F.small, color = P.white, align = "center"})
     W.text(tostring(r.tricks), cx[3], ry, {font = F.small, color = P.white, align = "center"})

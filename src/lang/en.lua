@@ -280,4 +280,12 @@ return {
   ["rules.mp.2"] = "Whoever runs out of lives watches. The last one left wins; if everyone falls in the same hand, there's a tiebreak with one life each.",
   ["rules.mp.3"] = "Public rooms are in the list, private ones need the code. The host can switch at any time, even during the match.",
   ["rules.mp.4"] = "You have 25 seconds to bid and 20 to play a card: after that the house plays for you.",
+
+  -- multigiocatore
+  ["mp.turn"] = "TURN",
+  ["mp.sum"] = "BIDS",
+  ["mp.retry"] = "Retry",
+
+  -- multigiocatore
+  ["mp.lanHint"] = "Players on your own network, Wi-Fi or cable, will find you.",
 }

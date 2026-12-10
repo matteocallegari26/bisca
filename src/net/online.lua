@@ -145,6 +145,8 @@ function Online:needClient()
     dropClient(self)
     self:connectInternet()
   elseif self.client.state == "ready" then
+    -- il nome può essere cambiato dopo il collegamento
+    self:send{t = "hello", v = Rooms.VERSION, name = self.name}
     self:send(self.want)
     self.want = nil
   end

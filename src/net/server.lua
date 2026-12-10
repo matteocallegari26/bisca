@@ -12,10 +12,11 @@ Server.__index = Server
 
 local MAX_PER_SECOND = 60      -- messaggi; oltre, si stacca
 local MAX_IN = 2048            -- byte di un messaggio in arrivo
+local MAX_SAME_IP = 32         -- collegamenti dallo stesso indirizzo
 
 -- opts: port, search (porta della ricerca locale, nil = spenta), key, peers.
 function Server.new(opts)
-  local s = setmetatable({ids = {}, links = {}, nextId = 1}, Server)
+  local s = setmetatable({ids = {}, links = {}, perIp = {}, nextId = 1}, Server)
   local tries = opts.exact and 1 or Ports.tries
   for i = 0, tries - 1 do
     local ok, h = pcall(enet.host_create, "*:" .. (opts.port + i), opts.peers or 64, 1)
@@ -46,7 +47,9 @@ function Server:send(id, msg)
 end
 
 local function drop(self, id)
-  self.ids[self.links[id].peer:index()] = nil
+  local l = self.links[id]
+  self.ids[l.peer:index()] = nil
+  self.perIp[l.ip] = self.perIp[l.ip] > 1 and self.perIp[l.ip] - 1 or nil
   self.links[id] = nil
   self.rooms:disconnect(id)
 end
@@ -91,12 +94,18 @@ function Server:step(ms)
   while ev do
     local idx = ev.peer:index()
     if ev.type == "connect" then
-      local id = self.nextId
-      self.nextId = id + 1
-      self.ids[idx] = id
-      self.links[id] = {peer = ev.peer, count = 0}
-      ev.peer:timeout(32, 6000, 15000)
-      self.rooms:connect(id)
+      local ip = tostring(ev.peer):match("^(.*):%d+$") or "?"
+      if (self.perIp[ip] or 0) >= MAX_SAME_IP then
+        ev.peer:disconnect()
+      else
+        local id = self.nextId
+        self.nextId = id + 1
+        self.ids[idx] = id
+        self.perIp[ip] = (self.perIp[ip] or 0) + 1
+        self.links[id] = {peer = ev.peer, ip = ip, count = 0}
+        ev.peer:timeout(32, 6000, 15000)
+        self.rooms:connect(id, ip)
+      end
     elseif self.ids[idx] then
       if ev.type == "receive" then self:receive(self.ids[idx], ev.data) else drop(self, self.ids[idx]) end
     end

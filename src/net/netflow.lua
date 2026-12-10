@@ -82,7 +82,7 @@ end
 function E:turn(e)
   local m = self.mano
   m.turn, m.phase = self:seatOf(e.player), e.phase
-  self.sent, self.left = false, e.limit
+  self.sent, self.left, self.limit = false, e.limit, e.limit
 end
 
 function E:predict(e)
@@ -103,7 +103,7 @@ function E:trick(e)
   m.tricksWon[p] = m.tricksWon[p] + 1
   m.trickLog[#m.trickLog + 1] = {winner = p}
   m.trick = {plays = {}}
-  m.turn = nil
+  m.turn, self.left = nil, nil
   return {{type = "trick", winner = p, winningCard = card(e.card)}}
 end
 
@@ -161,9 +161,9 @@ function NetFlow:update(dt)
     end)
   end
   self.seq:update(dt)
-  if self:waitingHuman() and self.left then
-    self.left = self.left - dt
-    if self.left <= 0 then
+  if self.left and not self.seq:busy() then
+    self.left = math.max(0, self.left - dt)
+    if self.left <= 0 and self:waitingHuman() then
       self.sent = true
       self.sendMsg({t = "auto"})
     end

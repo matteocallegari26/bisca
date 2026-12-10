@@ -47,7 +47,7 @@ T.it("il pulsante in basso a destra del titolo apre la scelta e i testi cambiano
   lb.onClick(); T.eq(Scenes.current().name, "language")
   byLabel(Scenes.current().buttons, "English").onClick()
   T.eq(Scenes.current().name, "title"); T.eq(Settings.get("lang"), "en")
-  T.ok(byLabel(title.buttons, "Play") ~= nil)
+  T.ok(byLabel(title.buttons, "Play offline") ~= nil)
   done()
 end)
 T.it("dalle opzioni si cambia lingua", function()

@@ -227,7 +227,8 @@ function Table:on_play(ev, done)
   if ev.player == 1 then
     local idx
     for i, v in ipairs(self.hand) do if v.card.id == ev.card.id then idx = i end end
-    local v = idx and table.remove(self.hand, idx)
+    -- in rete la propria carta può essere sconosciuta: si toglie l'ultima
+    local v = table.remove(self.hand, idx or #self.hand)
     if v then x0, y0, r0, s0 = v.x or 268, (v.y or 232) - v.lift, v.r or 0, 1 else x0, y0, r0, s0 = 268, 232, 0, 1 end
     faceDown = self:humanHidden()
     if self.selected == v then self.selected = nil end
@@ -239,7 +240,7 @@ function Table:on_play(ev, done)
       x0, y0 = self:backPos(ev.player, n); s0 = BACK_SCALE
     end
     r0 = 0
-    faceDown = m.handSize ~= 1
+    faceDown = m.handSize ~= 1 or self.flow.watching == true
     self.botCards[ev.player] = math.max(0, n - 1)
     if self.revealed[ev.player] and self.revealed[ev.player].id == ev.card.id then self.revealed[ev.player] = nil end
   end
@@ -476,8 +477,7 @@ local function drawCardImg(img, x, y, r, sx, alpha, sy)
 end
 
 function Table:cardImage(card, faceUp)
-  if faceUp and card then return G.sprites.card[card.id] end
-  return G.sprites.back
+  return faceUp and card and G.sprites.card[card.id] or G.sprites.back
 end
 
 function Table:drawLeftPanel()
@@ -604,6 +604,13 @@ function Table:trickCounter(p, x, y, value, ok)
   lg.pop()
 end
 
+-- Ritratto e nome di chi siede al posto p.
+function Table:botImage(p) return G.sprites.bot[p - 1] end
+function Table:playerName(p) return p == 1 and I18n.t("table.you") or self.run:botName(p) end
+function Table:drawSeatName(p, x, y)
+  W.text(self.run:botName(p), x, y, {font = G.fonts.small, color = P.cream, align = "center"})
+end
+
 -- Occhio sopra la carta svelata dal Baro.
 local function eye(x, y)
   local lg = love.graphics
@@ -616,7 +623,7 @@ end
 
 function Table:drawBots()
   local lg = love.graphics
-  local F, S, run, m = G.fonts, G.sprites, self.run, self.mano
+  local S, run, m = G.sprites, self.run, self.mano
   local seats = Layout.seats(run.nBots)
   local hidePred = run:rules().hidePredictions and m and m.phase ~= "done"
   local baro = self:canBaro()
@@ -635,8 +642,8 @@ function Table:drawBots()
       lg.setColor(P.gold[1], P.gold[2], P.gold[3], a)
       W.roundRect(x - 16, y - 16, 32, 32, 4)
     end
-    W.portrait(S.bot[p - 1], x, y)
-    W.text(run:botName(p), x, y + 15, {font = F.small, color = P.cream, align = "center"})
+    W.portrait(self:botImage(p), x, y)
+    self:drawSeatName(p, x, y + 15)
     if m and m.dealer == p then token(x - 20, y - 9, I18n.t("table.dealer"), P.white, 1) end
     local tok = self.tokens[p]
     if tok then token(x + 20, y - 9, hidePred and "?" or tostring(tok.value), P.gold, tok.pop) end
@@ -654,7 +661,7 @@ function Table:drawBots()
       if landed then
         if m and m.handSize == 1 and m.hands[p][1] then
           local fx, fy = self:frontPos(p)
-          drawCardImg(S.card[m.hands[p][1].id], fx, fy, math.sin(self.t * 1.5 + p) * 0.03, FRONT_SCALE)
+          drawCardImg(self:cardImage(m.hands[p][1], true), fx, fy, math.sin(self.t * 1.5 + p) * 0.03, FRONT_SCALE)
         else
           local bx, by = self:backPos(p, i)
           drawCardImg(S.back, bx, by, (i - (n + 1) / 2) * 0.08, BACK_SCALE)
@@ -790,7 +797,7 @@ function Table:drawInfo()
   love.graphics.pop()
   if m.dealer == 1 then token(box.x - 2, box.y - 2, I18n.t("table.dealer"), P.white, 1) end
   if self.flow:waitingHuman() == "play" then
-    W.text(I18n.t("table.yourTurn"), box.x + box.w / 2, box.y - 28, {font = F.small, color = P.gold, align = "center",
+    W.text(I18n.t("table.yourTurn"), 268, 158, {font = F.small, color = P.gold, align = "center",
       alpha = 0.6 + 0.4 * math.sin(self.t * 5)})
   end
   W.drawButtons(self.ripButtons)
@@ -912,6 +919,8 @@ function Table:key(k)
     end
   end
 end
+
+Table.drawCardImg, Table.token = drawCardImg, token
 
 require("src.ui.table.end_mano")(Table)
 require("src.ui.table.intro")(Table)

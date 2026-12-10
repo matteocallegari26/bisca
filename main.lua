@@ -9,7 +9,7 @@ local defaultErrorHandler = love.errorhandler or love.errhand
 
 -- In modalità automatiche un errore stampa il messaggio ed esce con codice 1.
 function love.errorhandler(msg)
-  if mode == "smoke" or mode == "screenshot" or mode == "icon" then
+  if mode == "smoke" or mode == "screenshot" or mode == "icon" or mode == "netplay" or mode == "server" then
     print("ERRORE: " .. tostring(msg))
     print(debug.traceback())
     os.exit(1)
@@ -18,6 +18,10 @@ function love.errorhandler(msg)
 end
 
 local function setupWindow(a)
+  if mode == "netplay" then
+    love.window.setMode(960, 540, {resizable = true, vsync = 0})
+    return
+  end
   if mode == "screenshot" then
     love.window.setMode(a.w or 1920, a.h or 1080, {resizable = false, vsync = 0, borderless = true})
     return
@@ -69,11 +73,18 @@ local function startScenes(a)
   scenes.register("giroEnd", require("src.ui.giro_end"))
   scenes.register("shop", require("src.ui.shop"))
   scenes.register("gameOver", require("src.ui.gameover"))
+  scenes.register("online", require("src.ui.online_menu"))
+  scenes.register("room", require("src.ui.room"))
+  scenes.register("netTable", require("src.ui.net_table"))
+  scenes.register("netMenu", require("src.ui.net_menu"))
   G.scenes = scenes
 
   if mode == "screenshot" then
     G.tour = require("src.debug.tour")
     G.tour.run(a.dir, a.only)
+  elseif mode == "netplay" then
+    G.tour = require("src.debug.netplay")
+    G.tour.run(a)
   else
     -- al primo avvio (nessuna lingua salvata) si sceglie la lingua
     scenes.switch(require("src.ui.language").startScene(G.settings), {first = true})
@@ -81,9 +92,24 @@ local function startScenes(a)
   end
 end
 
+-- Server delle stanze per internet: niente finestra, solo una console.
+local function startServer(port)
+  local Server, Ports = require("src.net.server"), require("src.net.ports")
+  local ok, s = pcall(Server.new, {port = port or Ports.port, peers = 1024, exact = true})
+  if not ok then
+    print("Server di Bisca: la porta " .. (port or Ports.port) .. " è occupata.")
+    love.event.quit(1)
+    return
+  end
+  io.stdout:setvbuf("no")
+  print("Server di Bisca acceso sulla porta " .. s.port .. " (UDP). Chiudi questa finestra per spegnerlo.")
+  G.server = s
+end
+
 function love.load(argv)
   local a = Args.parse(argv or {})
   mode = a.mode
+  if a.mode == "server" then return startServer(a.port) end
   if a.mode == "test" then
     local T = require("tests.runner")
     local fails = T.run(a.filter)
@@ -137,13 +163,31 @@ function love.load(argv)
   end
 end
 
+-- Ogni tanto il server dice quanta gente c'è.
+local lastCount = ""
+local function updateServer()
+  G.server:step(20)
+  local players, rooms = 0, G.server.rooms.count
+  for _ in pairs(G.server.links) do players = players + 1 end
+  local count = players .. " collegati, " .. rooms .. " stanze"
+  if count ~= lastCount then
+    lastCount = count
+    print(os.date("%H:%M:%S") .. "  " .. count)
+  end
+end
+
 function love.update(dt)
   if mode == "test" then return end
+  if mode == "server" then
+    if G.server then updateServer() end
+    return
+  end
   if mode == "screenshot" then dt = 1 / 60 end
   G.display.update(dt)
   G.tween:update(dt)
   G.fx:update(dt)
   if G.loading then G.loading:update(dt); return end
+  if G.online then G.online:update(dt) end
   if G.scenes then G.scenes.update(dt) end
   if G.tour then G.tour.update(dt) end
   if mode == "smoke" then
@@ -156,7 +200,7 @@ function love.update(dt)
 end
 
 function love.draw()
-  if mode == "test" then return end
+  if mode == "test" or mode == "server" then return end
   G.display.crt = G.settings.get("crt")
   G.display.begin()
   local dx, dy = G.fx:offset()
@@ -174,7 +218,17 @@ function love.keypressed(key)
     toggleFullscreen()
     return
   end
-  if G.scenes then G.scenes.key(key) end
+  if G.scenes then G.scenes.key(key, love.keyboard.isDown("lctrl", "rctrl")) end
+end
+
+function love.textinput(t)
+  if G.scenes then G.scenes.text(t) end
+end
+
+-- Chiudendo il gioco gli altri lo sanno subito, senza aspettare.
+function love.quit()
+  if G.online then pcall(function() G.online:close() end); G.online = nil end
+  if G.server then pcall(function() G.server:close() end); G.server = nil end
 end
 
 -- Movimento e rilascio fuori dall'immagine arrivano sul bordo più vicino:

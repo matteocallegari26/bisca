@@ -280,4 +280,12 @@ return {
   ["rules.mp.2"] = "Wer keine Leben mehr hat, sieht zu. Wer zuletzt übrig bleibt, gewinnt; fallen alle in derselben Hand, gibt es ein Stechen mit je einem Leben.",
   ["rules.mp.3"] = "Öffentliche Räume stehen in der Liste, private brauchen den Code. Der Gastgeber kann das jederzeit ändern, auch während der Partie.",
   ["rules.mp.4"] = "Du hast 25 Sekunden für die Ansage und 20 für eine Karte: Danach spielt die Bank für dich.",
+
+  -- multigiocatore
+  ["mp.turn"] = "AM ZUG",
+  ["mp.sum"] = "ANSAGEN",
+  ["mp.retry"] = "Nochmal",
+
+  -- multigiocatore
+  ["mp.lanHint"] = "Wer im selben Netz ist, WLAN oder Kabel, findet dich von selbst.",
 }

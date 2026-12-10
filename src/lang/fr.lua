@@ -280,4 +280,12 @@ return {
   ["rules.mp.2"] = "Qui n'a plus de vies regarde. Le dernier en jeu gagne ; si tous tombent dans la même main, on joue la belle avec une vie chacun.",
   ["rules.mp.3"] = "Les salles publiques sont dans la liste, les privées demandent le code. L'hôte peut changer à tout moment, même pendant la partie.",
   ["rules.mp.4"] = "Tu as 25 secondes pour annoncer et 20 pour jouer une carte : ensuite la banque choisit pour toi.",
+
+  -- multigiocatore
+  ["mp.turn"] = "AU TOUR DE",
+  ["mp.sum"] = "ANNONCES",
+  ["mp.retry"] = "Réessayer",
+
+  -- multigiocatore
+  ["mp.lanHint"] = "Ceux qui sont sur ton réseau, Wi-Fi ou câble, te trouvent seuls.",
 }

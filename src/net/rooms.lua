@@ -21,7 +21,8 @@ local known = {}
 for _, ch in ipairs(Font.chars()) do known[ch] = true end
 
 -- Nome mostrabile: solo caratteri che il gioco sa disegnare, al massimo 12.
-function Rooms.cleanName(s)
+-- typing: lascia lo spazio finale, chi scrive sta per aggiungere altro.
+function Rooms.cleanName(s, typing)
   local out = {}
   if type(s) == "string" and #s <= 200 then
     for _, ch in ipairs(Font.chars(s)) do
@@ -29,7 +30,7 @@ function Rooms.cleanName(s)
       if #out == Rooms.NAME_MAX then break end
     end
   end
-  while out[#out] == " " do out[#out] = nil end
+  while not typing and out[#out] == " " do out[#out] = nil end
   return table.concat(out)
 end
 
@@ -44,11 +45,13 @@ end
 -- esce, la stanza chiude), maxRooms.
 function Rooms.new(opts)
   return setmetatable({rng = opts.rng, send = opts.send, owner = opts.owner, maxRooms = opts.maxRooms or 500,
-    peers = {}, byCode = {}, count = 0, time = 0}, Rooms)
+    peers = {}, byCode = {}, count = 0, time = 0, guards = {}}, Rooms)
 end
 
-function Rooms:connect(id)
-  self.peers[id] = {bad = 0, badUntil = 0}
+-- address (senza porta) serve a contare i codici sbagliati anche tra un
+-- collegamento e l'altro.
+function Rooms:connect(id, address)
+  self.peers[id] = {address = address or id}
 end
 
 function Rooms:error(id, key) self.send(id, {t = "error", key = key}) end
@@ -161,6 +164,7 @@ end
 local H = {}
 
 function H:hello(id, p, msg)
+  if p.room then return end
   if msg.v ~= Rooms.VERSION then return self:error(id, "net.version") end
   local name = Rooms.cleanName(msg.name)
   p.name = name ~= "" and name or ("Ospite " .. self.rng:random(10, 99))
@@ -180,15 +184,16 @@ end
 
 function H:join(id, p, msg)
   if p.room then return end
-  if self.time < p.badUntil then return self:error(id, "net.tooMany") end
+  local g = self.guards[p.address]
+  if g and g.bad >= BAD_CODES then return self:error(id, "net.tooMany") end
   local code = Rooms.cleanCode(msg.code)
   local room = code and self.byCode[code]
   if not room then
-    p.bad = p.bad + 1
-    if p.bad >= BAD_CODES then p.bad, p.badUntil = 0, self.time + BAD_WAIT; return self:error(id, "net.tooMany") end
-    return self:error(id, "net.noRoom")
+    g = g or {bad = 0}
+    g.bad, g.untilTime = g.bad + 1, self.time + BAD_WAIT
+    self.guards[p.address] = g
+    return self:error(id, g.bad >= BAD_CODES and "net.tooMany" or "net.noRoom")
   end
-  p.bad = 0
   if #room.members >= Rooms.MAX then return self:error(id, "net.full") end
   enter(self, id, room)
 end
@@ -248,6 +253,9 @@ end
 
 function Rooms:update(dt)
   self.time = self.time + dt
+  for a, g in pairs(self.guards) do
+    if self.time > g.untilTime then self.guards[a] = nil end
+  end
   for _, r in pairs(self.byCode) do
     if r.match then self:sendEvents(r, r.match:update(dt)) end
   end

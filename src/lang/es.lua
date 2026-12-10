@@ -280,4 +280,12 @@ return {
   ["rules.mp.2"] = "Quien se queda sin vidas mira. Gana el último; si caen todos en la misma mano, hay desempate con una vida cada uno.",
   ["rules.mp.3"] = "Las salas públicas están en la lista; a las privadas se entra con el código. El anfitrión puede cambiarlo cuando quiera, incluso durante la partida.",
   ["rules.mp.4"] = "Tienes 25 segundos para apostar y 20 para jugar una carta: después la banca elige por ti.",
+
+  -- multigiocatore
+  ["mp.turn"] = "LE TOCA A",
+  ["mp.sum"] = "APUESTAS",
+  ["mp.retry"] = "Reintentar",
+
+  -- multigiocatore
+  ["mp.lanHint"] = "Quien esté en tu misma red, wifi o cable, te encuentra solo.",
 }

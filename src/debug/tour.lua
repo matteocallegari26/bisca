@@ -301,6 +301,94 @@ function Tour.defineSteps()
       return hold ~= nil and hold <= 0
     end}
   end)
+  -- multigiocatore: stanze finte (src/debug/fake_online.lua)
+  local Fake = require("src.debug.fake_online")
+  local function menuRooms(o, list)
+    o.leaving, o.room, o.update = nil, nil, function() end
+    o.rooms = list
+    return o
+  end
+  Tour.add("60_mp_menu", function()
+    local o = menuRooms(Fake.new{n = 1}, {
+      {code = "KRTVA", name = "Ornella", n = 5, max = 8, state = "lobby"}, {code = "BQMZE", name = "Gino", n = 2, max = 8, state = "lobby"},
+      {code = "WXYPL", name = "Conte Max", n = 8, max = 8, state = "lobby"}, {code = "FTRSA", name = "Zia Pina", n = 4, max = 8, state = "game"}})
+    o.mode = "lan"
+    G.scenes.switch("online", {online = o})
+    return 40
+  end)
+  Tour.add("61_mp_internet", function()
+    local o = menuRooms(Fake.new{n = 1}, {})
+    o.client, o.error, o.server = nil, "net.noServer", "gioco.esempio.it"
+    G.scenes.switch("online", {online = o})
+    local m = G.scenes.current()
+    m.serverField.value, m.codeField.value, m.codeField.focus = "gioco.esempio.it", "KRT", true
+    return 40
+  end)
+  Tour.add("62_mp_stanza", function()
+    G.online = Fake.new{n = 6, seed = 4}
+    G.online:update(0)
+    G.scenes.switch("room")
+    return 40
+  end)
+  Tour.add("63_mp_ospite", function()
+    G.online = Fake.new{n = 2, seed = 9, host = 2, public = false}
+    G.online:update(0)
+    G.scenes.switch("room")
+    return 40
+  end)
+  local function netTable(o, lives, params)
+    G.online = o
+    o:update(0)
+    o:startMatch(lives)
+    o:update(0)
+    G.scenes.switch("netTable", params or {speed = 2})
+    return G.scenes.current()
+  end
+  Tour.add("64_mp_tavolo", function()
+    local o = Fake.new{n = 8, seed = 12, delay = 0.35}
+    local t = netTable(o, {[1] = 4, [3] = 2, [5] = 1, [7] = 3})
+    return {max = 4000, done = function()
+      if t.flow:waitingHuman() == "predict" then t.flow:predict(1) end
+      return t.flow:waitingHuman() == "play" and #t.trick >= 2
+    end}
+  end)
+  Tour.add("65_mp_fronte", function()
+    local o = Fake.new{n = 5, seed = 12, delay = 0.2}
+    o.autoMe = true
+    local t = netTable(o, nil, {speed = 4})
+    return {max = 20000, done = function()
+      local m = t.mano
+      return m and m.handSize == 1 and not t:dealing() and m.predictions[2] ~= nil and m.predictions[3] ~= nil
+    end}
+  end)
+  Tour.add("66_mp_vite", function()
+    local o = Fake.new{n = 6, seed = 12, delay = 0.2}
+    o.autoMe = true
+    local t = netTable(o, {[1] = 1, [2] = 1, [3] = 1, [4] = 1, [5] = 1, [6] = 1}, {speed = 2})
+    return {max = 9000, done = function()
+      for _, x in ipairs(G.fx.texts) do if x.t > 0.3 and x.text == I18n.t("mp.out") then return true end end
+      return t.result ~= nil
+    end}
+  end)
+  Tour.add("67_mp_guarda", function()
+    local o = Fake.new{n = 5, seed = 21, delay = 0.6, host = 2, watch = true}
+    local t = netTable(o, {[4] = 2})
+    return {max = 4000, done = function() return t.mano and #t.trick >= 3 end}
+  end)
+  Tour.add("68_mp_risultati", function()
+    local o = Fake.new{n = 8, seed = 3, delay = 0.1}
+    local t = netTable(o)
+    t:onEvent({type = "matchEnd", winner = 1, ranking = {1, 4, 2, 8, 3, 5, 7, 6}}, function() end)
+    return {max = 900, done = function() return t.result and t.result.pop > 0.999 and t.result.t > 1 end}
+  end)
+  Tour.add("69_mp_menu", function()
+    local o = Fake.new{n = 4, seed = 3, delay = 0.4}
+    netTable(o)
+    o.mode = "lan"
+    G.scenes.push("netMenu", {confirm = true})
+    return 60
+  end)
+
   Tour.add("50_fine_partita", function()
     Save.remove("record")
     local run = Run.new{seed = 1234}

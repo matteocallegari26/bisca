@@ -294,4 +294,12 @@ return {
   ["rules.mp.2"] = "Chi finisce le vite guarda. Vince l'ultimo rimasto; se cadono tutti nella stessa mano, si fa lo spareggio con una vita a testa.",
   ["rules.mp.3"] = "Le stanze pubbliche stanno nella lista, alle private si entra solo con il codice. Chi ospita può cambiarle in ogni momento, anche durante la partita.",
   ["rules.mp.4"] = "Hai 25 secondi per la previsione e 20 per giocare una carta: poi sceglie il banco al posto tuo.",
+
+  -- multigiocatore
+  ["mp.turn"] = "TOCCA A",
+  ["mp.sum"] = "PREVISTE",
+  ["mp.retry"] = "Riprova",
+
+  -- multigiocatore
+  ["mp.lanHint"] = "Chi è sulla tua stessa rete, Wi-Fi o cavo, ti trova da solo.",
 }

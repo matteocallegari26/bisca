@@ -39,14 +39,16 @@ function Title:enter()
   self.confirmNew = false
   self.canContinue = Title.hasSavedRun()
   local function newGame() if G.startGame then G.startGame(false) end end
-  local bx, bw, bh, y = 190, 100, 16, 104
+  -- con la partita da continuare i pulsanti sono sette: si stringono un po'
+  local step = self.canContinue and 19 or 21
+  local bx, bw, bh, y = 184, 112, 16, 104
   local function add(tkey, style, fn, visible)
     local b = W.button{x = bx, y = y, w = bw, h = bh, tkey = tkey, style = style, onClick = fn, visible = visible}
-    if visible ~= false then y = y + 20 end
+    if visible ~= false then y = y + step end
     return b
   end
   self.buttons = {
-    -- con una partita salvata, Gioca chiede conferma prima di cancellarla
+    -- contro i bot: con una partita salvata chiede conferma prima di cancellarla
     add("title.play", "primary", function()
       if self.canContinue then self.confirmNew = true else newGame() end
     end),
@@ -54,6 +56,7 @@ function Title:enter()
       -- se il salvataggio non regge, Continua sparisce
       if G.startGame and G.startGame(true) == false then self:enter() end
     end, self.canContinue),
+    add("title.online", "primary", function() Scenes.go("online") end),
     add("common.rules", "secondary", function() Scenes.push("rules") end),
     add("common.options", "secondary", function() Scenes.push("options") end),
     add("title.record", "secondary", function() self:openRecord() end),

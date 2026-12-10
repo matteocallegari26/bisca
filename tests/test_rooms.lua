@@ -41,6 +41,13 @@ T.it("codice sbagliato: errore; troppi tentativi: bloccato per un po'", function
   for _ = 1, 10 do r:handle(2, {t = "join", code = "ZZZZZ"}) end; T.eq(r.last(2, "error").key, "net.tooMany")
   r:handle(2, {t = "join", code = code}); T.eq(r.last(2, "room"), nil); r:update(61); r:handle(2, {t = "join", code = code}); T.ok(r.last(2, "room"))
 end)
+T.it("i tentativi sbagliati contano per indirizzo: ricollegarsi non azzera il blocco", function()
+  local r = new(); local code = r.host(1, false)
+  for i = 1, 8 do local id = 10 + i; r:connect(id, "9.9.9.9"); r:handle(id, {t = "hello", v = Rooms.VERSION, name = "X"}); r:handle(id, {t = "join", code = "ZZZZZ"}); r:disconnect(id) end
+  r:connect(30, "9.9.9.9"); r:handle(30, {t = "hello", v = Rooms.VERSION, name = "X"}); r:handle(30, {t = "join", code = code}); T.eq(r.last(30, "error").key, "net.tooMany")
+  r:connect(31, "8.8.8.8"); r:handle(31, {t = "hello", v = Rooms.VERSION, name = "Y"}); r:handle(31, {t = "join", code = code}); T.ok(r.last(31, "room"))
+  r:update(61); r:handle(30, {t = "join", code = code}); T.ok(r.last(30, "room")); r:update(1); T.eq(next(r.guards), nil)
+end)
 T.it("se il capo esce il ruolo passa, e la stanza vuota sparisce", function()
   local r = new(); local code = r.host(1, true); r.join(2, "Due", code); r:disconnect(1); T.eq(r.last(2, "room").host, 2); r:handle(2, {t = "leave"})
   r.join(3, "Tre"); r:handle(3, {t = "list"}); T.eq(r.last(3, "rooms").rooms, {}); r:handle(3, {t = "join", code = code}); T.eq(r.last(3, "error").key, "net.noRoom")

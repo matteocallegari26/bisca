@@ -1,5 +1,8 @@
 -- Parsing degli argomenti da riga di comando.
--- Modalità: game (default), test, screenshot, smoke, icon.
+-- Modalità: game (default), test, screenshot, smoke, icon, server.
+-- Server del multigiocatore per internet: --server [porta].
+-- Prova in rete con più copie del gioco: --netplay host:3 | join[:CODICE],
+-- con --address host:porta per passare da un server (vedi tests/prova-rete.ps1).
 -- Giro di screenshot: --lang xx la lingua, --only a,b le tappe, --size LxA la finestra.
 
 local Args = {}
@@ -33,6 +36,15 @@ function Args.parse(list)
         r.w, r.h = tonumber(w), tonumber(h)
         i = i + 1
       end
+    elseif a == "--netplay" then
+      r.mode = "netplay"
+      if nxtIsValue then r.role, r.arg = nxt:match("^(%a+):?(.*)$"); i = i + 1 end
+    elseif a == "--address" then
+      if nxtIsValue then r.address = nxt; i = i + 1 end
+    elseif a == "--server" then
+      r.mode = "server"
+      local port = nxtIsValue and tonumber(nxt)
+      if port and port >= 1 and port <= 65535 and port == math.floor(port) then r.port = port; i = i + 1 end
     elseif a == "--smoke" then
       r.mode = "smoke"
     elseif a == "--make-icon" then
