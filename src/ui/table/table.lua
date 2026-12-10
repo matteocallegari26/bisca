@@ -21,7 +21,7 @@ local HALF_W, HALF_H = 17, 26
 local BACK_SCALE = 0.3
 local FRONT_SCALE = 0.6     -- carte dei bot scoperte nella mano da una carta
 
-local function snap(v) return math.floor(v * 2 + 0.5) / 2 end
+local snap = require("src.gfx.display").snap
 local function clamp01(v) return math.max(0, math.min(1, v)) end
 
 ---------------------------------------------------------------- stato
@@ -227,7 +227,8 @@ function Table:on_play(ev, done)
   if ev.player == 1 then
     local idx
     for i, v in ipairs(self.hand) do if v.card.id == ev.card.id then idx = i end end
-    local v = idx and table.remove(self.hand, idx)
+    -- in rete la propria carta può essere sconosciuta: si toglie l'ultima
+    local v = table.remove(self.hand, idx or #self.hand)
     if v then x0, y0, r0, s0 = v.x or 268, (v.y or 232) - v.lift, v.r or 0, 1 else x0, y0, r0, s0 = 268, 232, 0, 1 end
     faceDown = self:humanHidden()
     if self.selected == v then self.selected = nil end
@@ -239,7 +240,7 @@ function Table:on_play(ev, done)
       x0, y0 = self:backPos(ev.player, n); s0 = BACK_SCALE
     end
     r0 = 0
-    faceDown = m.handSize ~= 1
+    faceDown = m.handSize ~= 1 or self.flow.watching == true
     self.botCards[ev.player] = math.max(0, n - 1)
     if self.revealed[ev.player] and self.revealed[ev.player].id == ev.card.id then self.revealed[ev.player] = nil end
   end
@@ -476,8 +477,7 @@ local function drawCardImg(img, x, y, r, sx, alpha, sy)
 end
 
 function Table:cardImage(card, faceUp)
-  if faceUp and card then return G.sprites.card[card.id] end
-  return G.sprites.back
+  return faceUp and card and G.sprites.card[card.id] or G.sprites.back
 end
 
 function Table:drawLeftPanel()
@@ -485,54 +485,47 @@ function Table:drawLeftPanel()
   local lg = love.graphics
   local sh, L, bx = self.shown, self:panelLayout(), self.boxFx
   W.panel(4, 4, 96, 262, "dark")
-  W.text(I18n.t("table.giro"), 12, 12, {font = F.small, color = P.textDim})
-  W.text(tostring(math.max(1, run.giro)), 12, 21, {font = F.big, color = P.white})
-  W.text(I18n.t("table.mano"), 54, 12, {font = F.small, color = P.textDim})
-  W.text(math.max(1, run.manoIndex) .. "/5", 54, 21, {font = F.big, color = P.white})
+  local half = L.w / 2 - 1.5
+  W.stat(L.x, L.top, half, L.topH, I18n.t("table.giro"), tostring(math.max(1, run.giro)))
+  W.stat(L.x + half + 3, L.top, half, L.topH, I18n.t("table.mano"), math.max(1, run.manoIndex) .. "/5")
   if L.boss then
-    local y = L.boss
-    W.panel(8, y, 88, 30, "boss")
-    W.text(Bosses.name(run.boss.id), 52, y + 5, {font = F.small, color = P.white, align = "center"})
-    W.text(I18n.t("table.boss"), 52, y + 16, {font = F.small, color = P.pink, align = "center"})
+    W.panel(L.x, L.boss, L.w, L.bossH, "boss")
+    W.text(I18n.t("table.boss"), 52, L.boss + 4, {font = F.small, color = P.pink, align = "center"})
+    W.text(Bosses.name(run.boss.id), 52, L.boss + 15, {font = F.small, color = P.white, align = "center"})
   end
-  -- vite
-  W.text(I18n.t("table.lives"), 12, L.lives, {font = F.small, color = P.textDim})
-  for i = 1, L.heartSlots do
-    local x, y = self:heartPos(i)
-    lg.draw(i <= sh.lives and S.heart or S.heartEmpty, x, y)
-  end
-  -- punteggio
-  local y = L.score
-  W.text(I18n.t("table.score"), 12, y, {font = F.small, color = P.textDim})
-  local ks = 1 + bx.score.v * 0.25
-  lg.push()
-  lg.translate(92, y + 17); lg.scale(ks, ks)
-  W.text(Fmt.int(sh.score), 0, -7, {font = F.big, color = bx.score.v > 0.3 and P.white or P.gold, align = "right"})
-  lg.pop()
+  W.stat(L.x, L.score, L.w, L.scoreH, I18n.t("table.score"), Fmt.int(sh.score),
+    {color = bx.score.v > 0.3 and P.white or P.gold, scale = 1.5, pulse = bx.score.v})
   -- fiches x molt: pulsano a ogni passo e "sbattono" al totale
-  y = L.box
+  local y, h = L.box, L.boxH
   local slam = bx.slam.v
-  local function box(cx, fill, value, pulse)
+  local function box(x, w, fill, value, pulse)
     local k = 1 + pulse * 0.18 + slam * 0.3
+    local cx, cy = x + w / 2, y + h / 2
     lg.push()
-    lg.translate(cx, y + 10); lg.scale(k, k); lg.translate(-cx, -(y + 10))
-    W.panel(cx - 20, y, 40, 20, "light")
-    lg.setColor(fill); W.roundRect(cx - 18, y + 2, 36, 16)
+    lg.translate(cx, cy); lg.scale(k, k); lg.translate(-cx, -cy)
+    lg.setColor(0, 0, 0, 0.4); W.roundRect(x + 0.75, y + 1.5, w, h, 4)
+    lg.setColor(P.ink); W.roundRect(x, y, w, h, 4)
+    lg.setColor(P.shade(fill, 0.56)); W.roundRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5, 3.5)
+    lg.setColor(fill); W.roundRect(x + 0.75, y + 0.75, w - 1.5, h - 3, 3.5)
+    lg.setColor(P.mix(fill, P.white, 0.4)); lg.rectangle("fill", x + 4, y + 0.75, w - 8, 0.75)
+    lg.setColor(1, 1, 1, 0.07); lg.rectangle("fill", x + 1.5, y + 1.5, w - 3, h * 0.42)
     if pulse > 0 then
-      lg.setColor(1, 1, 1, pulse * 0.35); W.roundRect(cx - 18, y + 2, 36, 16)
+      lg.setColor(1, 1, 1, math.min(1, pulse) * 0.35); W.roundRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5, 3.5)
     end
-    W.text(Fmt.num(value), cx, W.textY(F.big, y + 2, 16), {font = F.big, color = P.white, align = "center"})
+    local text = Fmt.num(value)
+    local ts = W.fitScale(F.big, text, w - 6, 1.5)
+    lg.translate(cx, cy - 0.75); lg.scale(ts, ts)
+    W.text(text, 0, -6.5, {font = F.big, color = P.white, align = "center"})
     lg.pop()
   end
-  box(28, P.chips, self.chips, bx.chips.v)
-  W.text("×", 52, W.textY(F.big, y + 2, 16), {font = F.big, color = P.white, align = "center"})
-  box(76, P.mult, self.mult, bx.mult.v)
+  local bw = L.w / 2 - 6
+  box(L.x, bw, P.chips, self.chips, bx.chips.v)
+  W.text("×", 52, W.textY(F.big, y, h - 1), {font = F.big, color = P.white, align = "center"})
+  box(L.x + L.w - bw, bw, P.mult, self.mult, bx.mult.v)
+  W.lives(L.x, L.lives, L.w, I18n.t("table.lives"), sh.lives, L.heartSlots)
   -- monete e sorsi
-  y = L.coins
-  lg.setColor(1, 1, 1, 1)
-  lg.draw(S.coin, 12, y)
-  W.text(Fmt.int(sh.coins), 24, y - 1, {font = F.big, color = P.gold})
-  W.text(I18n.t("table.sorsi", {n = Fmt.int(sh.sorsi)}), 12, y + 14, {font = F.small, color = P.textDim})
+  W.stat(L.x, L.coins, half, L.coinsH, I18n.t("shop.coins"), Fmt.int(sh.coins), {color = P.gold, icon = S.coin})
+  W.stat(L.x + half + 3, L.coins, half, L.coinsH, I18n.t("table.sorsi"), Fmt.int(sh.sorsi))
   W.drawButtons(self.buttons)
 end
 
@@ -559,9 +552,7 @@ function Table:drawJokers()
         lg.setColor(1, 1, 1, 1)
       end
     else
-      lg.setColor(1, 1, 1, 0.08)
-      W.roundRect(s.x - 15, s.y - 21, 30, 42)
-      lg.setColor(1, 1, 1, 1)
+      W.slot(s.x - 15, s.y - 21, 30, 42)
     end
   end
 end
@@ -581,12 +572,21 @@ local function token(x, y, text, fill, pop)
   if k <= 0 then return end
   lg.push()
   lg.translate(x, y); lg.scale(k, k)
-  lg.setColor(P.ink); lg.circle("fill", 0, 0.5, 7.5)
-  lg.setColor(fill); lg.circle("fill", 0, 0, 6.5)
-  lg.setColor(1, 1, 1, 0.35); lg.rectangle("fill", -3, -5, 6, 1)
+  lg.setColor(0, 0, 0, 0.35); lg.circle("fill", 0.5, 1.5, 8.25)
+  lg.setColor(P.ink); lg.circle("fill", 0, 0, 8.25)
+  lg.setColor(P.shade(fill, 0.62)); lg.circle("fill", 0, 0, 7.5)
+  lg.setColor(fill); lg.circle("fill", 0, -0.5, 7)
+  -- tacche sul bordo e piattello al centro
+  lg.setColor(P.ink[1], P.ink[2], P.ink[3], 0.55)
+  for i = 0, 5 do
+    local a = i * math.pi / 3 + math.pi / 6
+    lg.arc("fill", 0, -0.5, 7, a - 0.2, a + 0.2)
+  end
+  lg.setColor(P.shade(fill, 0.62)); lg.circle("fill", 0, -0.25, 5.5)
+  lg.setColor(P.mix(fill, P.white, 0.35)); lg.circle("fill", 0, -0.5, 5.25)
   lg.pop()
   if k > 0.6 then
-    W.text(text, x, W.textY(G.fonts.big, y - 7, 14), {font = G.fonts.big, color = P.ink, align = "center", shadow = false})
+    W.text(text, x, W.textY(G.fonts.big, y - 7.5, 14), {font = G.fonts.big, color = P.ink, align = "center", shadow = false})
   end
 end
 
@@ -604,6 +604,13 @@ function Table:trickCounter(p, x, y, value, ok)
   lg.pop()
 end
 
+-- Ritratto e nome di chi siede al posto p.
+function Table:botImage(p) return G.sprites.bot[p - 1] end
+function Table:playerName(p) return p == 1 and I18n.t("table.you") or self.run:botName(p) end
+function Table:drawSeatName(p, x, y)
+  W.text(self.run:botName(p), x, y, {font = G.fonts.small, color = P.cream, align = "center"})
+end
+
 -- Occhio sopra la carta svelata dal Baro.
 local function eye(x, y)
   local lg = love.graphics
@@ -616,7 +623,7 @@ end
 
 function Table:drawBots()
   local lg = love.graphics
-  local F, S, run, m = G.fonts, G.sprites, self.run, self.mano
+  local S, run, m = G.sprites, self.run, self.mano
   local seats = Layout.seats(run.nBots)
   local hidePred = run:rules().hidePredictions and m and m.phase ~= "done"
   local baro = self:canBaro()
@@ -629,17 +636,14 @@ function Table:drawBots()
       local hov = math.abs(self.mouse.x - x) <= 14 and math.abs(self.mouse.y - y) <= 14
       local a = (hov and 0.9 or 0.45) + 0.3 * math.sin(self.t * 5 + p)
       lg.setColor(P.purple[1], P.purple[2], P.purple[3], a)
-      W.roundRect(x - 17, y - 17, 34, 34)
+      W.roundRect(x - 17, y - 17, 34, 34, 4.5)
     elseif active then
       local a = 0.55 + 0.45 * math.sin(self.t * 6)
       lg.setColor(P.gold[1], P.gold[2], P.gold[3], a)
-      W.roundRect(x - 16, y - 16, 32, 32)
+      W.roundRect(x - 16, y - 16, 32, 32, 4)
     end
-    lg.setColor(P.ink); W.roundRect(x - 14, y - 14, 28, 28)
-    lg.setColor(P.panel); lg.rectangle("fill", x - 13, y - 13, 26, 26)
-    lg.setColor(1, 1, 1, 1)
-    lg.draw(S.bot[p - 1], x - 12, y - 12)
-    W.text(run:botName(p), x, y + 15, {font = F.small, color = P.cream, align = "center"})
+    W.portrait(self:botImage(p), x, y)
+    self:drawSeatName(p, x, y + 15)
     if m and m.dealer == p then token(x - 20, y - 9, I18n.t("table.dealer"), P.white, 1) end
     local tok = self.tokens[p]
     if tok then token(x + 20, y - 9, hidePred and "?" or tostring(tok.value), P.gold, tok.pop) end
@@ -657,7 +661,7 @@ function Table:drawBots()
       if landed then
         if m and m.handSize == 1 and m.hands[p][1] then
           local fx, fy = self:frontPos(p)
-          drawCardImg(S.card[m.hands[p][1].id], fx, fy, math.sin(self.t * 1.5 + p) * 0.03, FRONT_SCALE)
+          drawCardImg(self:cardImage(m.hands[p][1], true), fx, fy, math.sin(self.t * 1.5 + p) * 0.03, FRONT_SCALE)
         else
           local bx, by = self:backPos(p, i)
           drawCardImg(S.back, bx, by, (i - (n + 1) / 2) * 0.08, BACK_SCALE)
@@ -793,7 +797,7 @@ function Table:drawInfo()
   love.graphics.pop()
   if m.dealer == 1 then token(box.x - 2, box.y - 2, I18n.t("table.dealer"), P.white, 1) end
   if self.flow:waitingHuman() == "play" then
-    W.text(I18n.t("table.yourTurn"), box.x + box.w / 2, box.y - 28, {font = F.small, color = P.gold, align = "center",
+    W.text(I18n.t("table.yourTurn"), 268, 158, {font = F.small, color = P.gold, align = "center",
       alpha = 0.6 + 0.4 * math.sin(self.t * 5)})
   end
   W.drawButtons(self.ripButtons)
@@ -808,8 +812,8 @@ function Table:drawTimer()
   local lg = love.graphics
   local x, y, w = 196, 148, 144
   local f = clamp01(left / limit)
-  lg.setColor(P.ink); W.roundRect(x - 1, y - 1, w + 2, 6)
-  lg.setColor(P.panel); lg.rectangle("fill", x, y, w, 4)
+  lg.setColor(P.ink); W.roundRect(x - 1, y - 1, w + 2, 6, 3)
+  lg.setColor(P.panel); W.roundRect(x, y, w, 4, 2)
   local col = left < 3 and P.red or P.gold
   if left < 3 then
     local a = 0.7 + 0.3 * math.sin(self.t * 14)
@@ -817,7 +821,7 @@ function Table:drawTimer()
   else
     lg.setColor(col)
   end
-  lg.rectangle("fill", x, y, w * f, 4)
+  W.roundRect(x, y, w * f, 4, 2)
   lg.setColor(1, 1, 1, 1)
   W.text(string.format("%d", math.ceil(left)), x + w + 6, y - 3, {font = G.fonts.small, color = col})
 end
@@ -915,6 +919,8 @@ function Table:key(k)
     end
   end
 end
+
+Table.drawCardImg, Table.token = drawCardImg, token
 
 require("src.ui.table.end_mano")(Table)
 require("src.ui.table.intro")(Table)

@@ -1,6 +1,6 @@
 # Bisca
 
-**Previsioni, prese e sorsi.** Il gioco di carte da osteria diventa un roguelike in pixel art: indovini quante prese farai, sbagli e bevi, centri e fai punti. Jolly da comprare, boss che cambiano le regole, una partita senza fine e un record da battere.
+**Previsioni, prese e sorsi.** Il gioco di carte da osteria diventa un roguelike in pixel art: indovini quante prese farai, sbagli e bevi, centri e fai punti. Jolly da comprare, boss che cambiano le regole, una partita senza fine e un record da battere. Da soli contro i bot, o **in 2-8 amici** in rete locale e via internet.
 
 ![Schermata del titolo](docs/img/titolo.png)
 
@@ -30,6 +30,26 @@ Siedi al tavolo contro i bot con un mazzo di carte italiane da 40.
 
 ![Il negozio](docs/img/negozio.png)
 
+### Multigiocatore
+
+Da 2 a 8 persone, con le regole della Bisca classica: 5 vite a testa, chi sbaglia la previsione le perde, vince l'ultimo rimasto. Niente jolly né negozio.
+
+- **Ospiti tu o entri in una stanza.** Le stanze *pubbliche* sono nella lista e si può entrare anche con il codice; in quelle *private* si entra solo con il codice di 5 lettere.
+- **Pubblica o privata si cambia quando vuoi**, prima di creare la stanza, mentre si aspetta e anche a partita in corso.
+- **Chi arriva a partita iniziata guarda** e gioca dalla successiva. Chi finisce le vite resta a guardare.
+- **Rete locale:** stesso Wi-Fi o stesso cavo, e le stanze si trovano da sole. Non serve altro.
+- **Internet:** serve un computer che faccia da server; è il gioco stesso, avviato con `server.bat`. Come si fa: [docs/server.md](docs/server.md).
+
+Al primo avvio di una stanza Windows può chiedere il permesso per la rete: va concesso, altrimenti gli altri non ti trovano.
+
+![La stanza](docs/img/stanza.png)
+
+![Il tavolo in multigiocatore](docs/img/multigiocatore.png)
+
+### Grafica
+
+Pixel art disegnata a 1920×1080, fino a 3840×2160 sugli schermi più grandi. Le carte sono 136×208 pixel, i jolly 120×168, i ritratti 96×96. L'effetto da vecchio schermo è piatto, senza bordi curvi, e si può ridurre o spegnere dalle Opzioni.
+
 ### Cinque lingue
 
 Italiano, English, Français, Español e Deutsch. La lingua si sceglie al primo avvio e si cambia quando vuoi dal pulsante con la bandiera in basso a destra nel titolo, oppure dalle Opzioni.
@@ -46,7 +66,12 @@ Serve Windows 10 o 11 a 64 bit.
 
 > L'installer non è firmato digitalmente: al primo avvio Windows SmartScreen può mostrare "Windows ha protetto il PC". Clicca **Ulteriori informazioni → Esegui comunque**.
 
-I salvataggi (partita in corso, record e opzioni) stanno in `%APPDATA%\Bisca` e restano anche dopo la disinstallazione.
+### Aggiornare senza perdere nulla
+
+- **Con l'installer:** avvia il nuovo `BiscaSetup.exe`. Riconosce la versione installata, propone **Aggiorna** e sostituisce solo i file del gioco, nella stessa cartella.
+- **Con la versione portatile:** chiudi il gioco, estrai il nuovo zip sopra la cartella vecchia e sovrascrivi.
+
+I salvataggi (partita in corso, record e opzioni) stanno in `%APPDATA%\Bisca`, fuori dalla cartella del gioco: restano dopo ogni aggiornamento e anche dopo la disinstallazione.
 
 ## Per sviluppatori
 
@@ -64,6 +89,12 @@ Con LÖVE installato in `C:\Program Files\LOVE`, dalla cartella del progetto:
 # giro di screenshot in shots\ (anche in un'altra lingua: --lang en|fr|es|de)
 & "C:\Program Files\LOVE\lovec.exe" . --screenshot shots
 
+# partita di prova tra più copie del gioco (anche con -Internet)
+powershell -ExecutionPolicy Bypass -File tests\prova-rete.ps1 -Giocatori 4
+
+# server per internet, senza finestra
+& "C:\Program Files\LOVE\lovec.exe" . --server
+
 # eseguibile in dist\Bisca e installer dist\BiscaSetup.exe (serve Inno Setup 6)
 powershell -ExecutionPolicy Bypass -File build.ps1 -Installer
 ```
@@ -71,7 +102,8 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Installer
 | Cartella | Contenuto |
 |---|---|
 | `src/core` | regole, bot, jolly, boss, punteggio, partita |
-| `src/ui` | scene: titolo, tavolo, negozio, fine giro, opzioni, regole, lingua |
+| `src/ui` | scene: titolo, tavolo, negozio, fine giro, opzioni, regole, lingua, multigiocatore |
+| `src/net` | multigiocatore: regole in rete, stanze, server, ricerca in rete locale |
 | `src/gfx` | schermo con effetto CRT, font, sprite, animazioni, particelle |
 | `src/audio` | effetti sonori sintetizzati |
 | `src/lang` | testi nelle cinque lingue |
@@ -82,6 +114,6 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Installer
 
 ## English
 
-**Bisca** is a roguelike take on the Italian tavern card game: bid how many tricks you'll take, miss and drink, hit and score. Buy jokers, beat bosses that bend the rules, and chase your high score in an endless run. Retro pixel art, CRT effect, playable in Italian, English, French, Spanish and German.
+**Bisca** is a roguelike take on the Italian tavern card game: bid how many tricks you'll take, miss and drink, hit and score. Buy jokers, beat bosses that bend the rules, and chase your high score in an endless run. Or play classic Bisca with 2 to 8 friends: host a public or private room on your local network, or run the bundled server to play over the internet. Retro pixel art, CRT effect, playable in Italian, English, French, Spanish and German.
 
 [Download the Windows installer](https://github.com/matteocallegari26/bisca/releases/latest/download/BiscaSetup.exe) (Windows 10/11, 64-bit). The installer is unsigned, so SmartScreen may warn you: choose *More info → Run anyway*.

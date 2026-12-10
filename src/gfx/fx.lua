@@ -33,13 +33,22 @@ function Fx:burst(x, y, kind, n)
     p.gravity = k.gravity
     p.maxLife = rand(k.life[1], k.life[2])
     p.life = p.maxLife
-    p.size = k.size
+    p.size, p.kind = k.size, kind
+    p.spin, p.phase = rand(8, 18), rand(0, 6.28)
     p.color = k.colors[love.math.random(1, #k.colors)]
   end
 end
 
 function Fx:popText(text, x, y, color, opts)
   opts = opts or {}
+  -- se lì vicino ce n'è un'altra appena nata, questa si mette sotto
+  local moved = true
+  while moved do
+    moved = false
+    for _, o in ipairs(self.texts) do
+      if o.t < 0.35 and math.abs(o.x - x) < 12 and math.abs(o.y - y) < 10 then y = o.y + 10; moved = true end
+    end
+  end
   self.texts[#self.texts + 1] = {text = tostring(text), x = x, y = y, color = color or P.white,
     t = 0, dur = opts.dur or 0.8, big = opts.big ~= false}
 end
@@ -100,10 +109,23 @@ function Fx:draw()
   for _, p in ipairs(self.parts) do
     if p.alive then
       local a = math.min(1, p.life / (p.maxLife * 0.4))
-      lg.setColor(p.color[1], p.color[2], p.color[3], a)
-      lg.rectangle("fill", math.floor(p.x), math.floor(p.y), p.size, p.size)
+      local c = p.color
+      if p.kind == "spark" then
+        -- scintilla: scia lungo il moto, con la punta chiara
+        lg.setColor(c[1], c[2], c[3], a)
+        lg.setLineWidth(0.75)
+        lg.line(p.x, p.y, p.x - p.vx * 0.035, p.y - p.vy * 0.035)
+        lg.setColor(1, 1, 1, a); lg.rectangle("fill", p.x - 0.5, p.y - 0.5, 1, 1)
+      else
+        -- monete e fiches: dischi che girano in aria
+        local w = math.max(0.35, math.abs(math.cos(p.life * p.spin + p.phase)))
+        lg.setColor(P.ink[1], P.ink[2], P.ink[3], a); lg.ellipse("fill", p.x, p.y, 2.1 * w + 0.4, 2.1)
+        lg.setColor(c[1], c[2], c[3], a); lg.ellipse("fill", p.x, p.y, 1.6 * w + 0.1, 1.6)
+        lg.setColor(1, 1, 1, a * 0.45); lg.ellipse("fill", p.x - 0.3 * w, p.y - 0.4, 0.6 * w, 0.6)
+      end
     end
   end
+  lg.setLineWidth(1)
   local fonts = G and G.fonts
   local prev = lg.getFont()
   for _, t in ipairs(self.texts) do

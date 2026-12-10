@@ -20,17 +20,17 @@ if (-not (Test-Path $love) -or -not (Test-Path $lovec)) {
 }
 
 # 2. Test
-Write-Host '[1/6] Test...'
+Write-Host '[1/7] Test...'
 & $lovec . --test
 if ($LASTEXITCODE -ne 0) { Fail 'i test non passano' }
 
 # 3. Icona
-Write-Host '[2/6] Icona...'
+Write-Host '[2/7] Icona...'
 & $lovec . --make-icon assets\bisca.ico
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path assets\bisca.ico)) { Fail "l'icona non è stata creata" }
 
 # 4. bisca.love: main.lua, conf.lua, src\ e assets\ (nomi con "/")
-Write-Host '[3/6] bisca.love...'
+Write-Host '[3/7] bisca.love...'
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 New-Item -ItemType Directory -Force build | Out-Null
@@ -59,7 +59,7 @@ if ($bad.Count -gt 0) { Fail 'nel bisca.love ci sono nomi con "\"' }
 Write-Host "      $count file"
 
 # 5. Eseguibile: love.exe + bisca.love, con le DLL di LÖVE e l'icona
-Write-Host '[4/6] Eseguibile...'
+Write-Host '[4/7] Eseguibile...'
 $dist = Join-Path $root 'dist\Bisca'
 if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 New-Item -ItemType Directory -Force $dist | Out-Null
@@ -76,15 +76,33 @@ try {
 Copy-Item (Join-Path $loveDir '*.dll') $dist
 Copy-Item (Join-Path $loveDir 'license.txt') $dist
 Copy-Item assets\bisca.ico $dist
+# server per giocare via internet (docs\server.md)
+[IO.File]::WriteAllText((Join-Path $dist 'server.bat'), "@echo off`r`n`"%~dp0Bisca.exe`" --server %*`r`n")
 
 # 6. Smoke test dell'eseguibile
-Write-Host '[5/6] Smoke test...'
+Write-Host '[5/7] Smoke test...'
 $p = Start-Process -FilePath $exe -ArgumentList '--smoke' -Wait -PassThru
 if ($p.ExitCode -ne 0) { Fail "lo smoke test dell'eseguibile è fallito (codice $($p.ExitCode))" }
 
-# 7. Installer (facoltativo)
+# 7. Versione portatile: lo zip della cartella. Contiene solo i file del gioco,
+#    quindi estrarlo sopra quella vecchia la aggiorna. I salvataggi stanno in
+#    %APPDATA%\Bisca e non c'entrano.
+Write-Host '[6/7] Versione portatile...'
+$portable = Join-Path $root 'dist\Bisca-1.0-portatile.zip'
+if (Test-Path $portable) { Remove-Item $portable -Force }
+$zip = [IO.Compression.ZipFile]::Open($portable, 'Create')
+try {
+  foreach ($f in Get-ChildItem $dist -Recurse -File) {
+    $name = 'Bisca/' + $f.FullName.Substring($dist.Length + 1).Replace('\', '/')
+    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $f.FullName, $name, 'Optimal') | Out-Null
+  }
+} finally {
+  $zip.Dispose()
+}
+
+# 8. Installer (facoltativo)
 if ($Installer) {
-  Write-Host '[6/6] Installer...'
+  Write-Host '[7/7] Installer...' 
   $candidates = @(
     'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
     (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')
@@ -94,8 +112,8 @@ if ($Installer) {
   & $iscc installer\bisca.iss
   if ($LASTEXITCODE -ne 0) { Fail "la compilazione dell'installer è fallita" }
   if (-not (Test-Path dist\BiscaSetup.exe)) { Fail 'dist\BiscaSetup.exe non è stato creato' }
-  Write-Host "Fatto: $exe e dist\BiscaSetup.exe" -ForegroundColor Green
+  Write-Host "Fatto: $exe, $portable e dist\BiscaSetup.exe" -ForegroundColor Green
 } else {
-  Write-Host '[6/6] Installer saltato (usa -Installer)'
+  Write-Host '[7/7] Installer saltato (usa -Installer)'
   Write-Host "Fatto: $exe" -ForegroundColor Green
 }

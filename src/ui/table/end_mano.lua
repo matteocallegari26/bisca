@@ -15,7 +15,7 @@ local CHIPS_LIGHT = {0.61, 0.82, 1, 1}
 local GREEN_LIGHT = {0.56, 0.85, 0.54, 1}
 
 local function clamp01(v) return math.max(0, math.min(1, v)) end
-local function snap(v) return math.floor(v * 2 + 0.5) / 2 end
+local snap = require("src.gfx.display").snap
 
 local num = Fmt.num
 
@@ -57,23 +57,27 @@ function Table:resetEndMano()
   self.totalFly = nil
 end
 
--- Posizioni delle righe del pannello di sinistra.
+-- Posizioni delle righe del pannello di sinistra: il blocco in alto (giro,
+-- boss, punti, fiches x molt, vite) si stringe quando le righe sono tante;
+-- monete e sorsi restano in fondo, sopra Pausa.
 function Table:panelLayout()
-  local L, y = {}, 36
-  if self.run.boss then L.boss = y; y = y + 34 end
-  L.lives = y
+  local L = {x = 10, w = 84, top = 11, topH = 27, bossH = 30, scoreH = 38, boxH = 26, coins = 214, coinsH = 27}
   L.heartSlots = math.max(5, self.shown.lives, self.run.lives)
-  y = y + 10 + math.ceil(L.heartSlots / 5) * 10 + 6
-  L.score = y; y = y + 26
-  L.box = y; y = y + 28
-  L.coins = y
+  L.livesH = W.livesHeight(L.heartSlots)
+  local boss = self.run.boss ~= nil
+  local used = L.topH + (boss and L.bossH or 0) + L.scoreH + L.boxH + L.livesH
+  local gap = math.min(7, (L.coins - 2 - L.top - used) / (boss and 5 or 4))
+  local y = L.top + L.topH + gap
+  if boss then L.boss = y; y = y + L.bossH + gap end
+  L.score = y; y = y + L.scoreH + gap
+  L.box = y; y = y + L.boxH + gap
+  L.lives = y
   return L
 end
 
 function Table:heartPos(i)
   local L = self:panelLayout()
-  local col, row = (i - 1) % 5, math.floor((i - 1) / 5)
-  return 12 + col * 11, L.lives + 10 + row * 10
+  return W.heartPos(L.x, L.lives, L.w, i)
 end
 
 function Table:bounceJoker(i)
@@ -211,13 +215,13 @@ function Table:scoreFinal(res, skipped)
     Sfx.play("coin")
     if fx() then
       fx():shake(math.min(5, 0.8 + digits * 0.6), 0.3)
-      fx():burst(70, L.score + 16, "chip", 10 + digits * 3)
+      fx():burst(52, L.score + 24, "chip", 10 + digits * 3)
     end
   end
   if skipped then arrive(); return end
   Sfx.play("trick")
   self.totalFly = {value = res.total, t = 0, dur = 0.45 / spd,
-    x0 = 52, y0 = L.box + 10, x1 = 70, y1 = L.score + 16, onArrive = arrive}
+    x0 = 52, y0 = L.box + 13, x1 = 52, y1 = L.score + 24, onArrive = arrive}
 end
 
 ---------------------------------------------------------------- sbaglio e premi
@@ -239,7 +243,7 @@ function Table:on_miss(ev, done)
         local x, y = self:heartPos(idx)
         self.breaking[#self.breaking + 1] = {x = x, y = y, t = 0, dur = 0.7}
         self.shown.lives = idx - 1
-        if fx() then fx():burst(x + 4, y + 4, "spark", 6) end
+        if fx() then fx():burst(x + 7, y + 6, "spark", 6) end
       end
       Sfx.play("life")
       if fx() then fx():shake(2, 0.15) end
@@ -254,7 +258,7 @@ function Table:on_miss(ev, done)
     if (ev.coinsLost or 0) > 0 then
       self.shown.coins = self.shown.coins - ev.coinsLost
       local L = self:panelLayout()
-      if fx() then fx():popText("-" .. ev.coinsLost .. " ¤", 40, L.coins - 6, P.gold, {dur = 1}) end
+      if fx() then fx():popText("-" .. ev.coinsLost .. " ¤", 31, L.coins - 6, P.gold, {dur = 1}) end
     end
   end)
   self:after(lost * gap + 1.0 / spd, done)
@@ -337,7 +341,7 @@ function Table:drawSummary()
       lg.rectangle("fill", x + 4, ry - 1, w - 8, rh)
       lg.setColor(1, 1, 1, 1)
     end
-    local name = r.player == 1 and "Tu" or self.run:botName(r.player)
+    local name = self:playerName(r.player)
     W.text(name, cx[1], ry, {font = F.small, color = r.player == 1 and P.gold or P.cream})
     W.text(tostring(r.pred), cx[2], ry, {font = F.small, color = P.white, align = "center"})
     W.text(tostring(r.tricks), cx[3], ry, {font = F.small, color = P.white, align = "center"})
@@ -363,7 +367,7 @@ end
 function Table:drawBreaking()
   local lg = love.graphics
   local img = G.sprites.heart
-  local iw, ih = img:getWidth(), img:getHeight()
+  local iw, ih, hs = img:getWidth(), img:getHeight(), W.HEART_K
   self.heartQuads = self.heartQuads or {
     love.graphics.newQuad(0, 0, iw / 2, ih, iw, ih),
     love.graphics.newQuad(iw / 2, 0, iw / 2, ih, iw, ih),
@@ -374,8 +378,8 @@ function Table:drawBreaking()
     local dx = 3 * Ease.quadOut(clamp01(k * 2))
     local dy = 30 * k * k
     lg.setColor(1, 1, 1, a)
-    lg.draw(img, self.heartQuads[1], snap(h.x - dx + iw / 4), snap(h.y + dy + ih / 2), -0.6 * k, 1, 1, iw / 4, ih / 2)
-    lg.draw(img, self.heartQuads[2], snap(h.x + iw / 2 + dx + iw / 4), snap(h.y + dy + ih / 2), 0.6 * k, 1, 1, iw / 4, ih / 2)
+    lg.draw(img, self.heartQuads[1], snap(h.x - dx + iw * hs / 4), snap(h.y + dy + ih * hs / 2), -0.6 * k, hs, hs, iw / 4, ih / 2)
+    lg.draw(img, self.heartQuads[2], snap(h.x + dx + iw * hs * 0.75), snap(h.y + dy + ih * hs / 2), 0.6 * k, hs, hs, iw / 4, ih / 2)
   end
   lg.setColor(1, 1, 1, 1)
 end

@@ -13,6 +13,10 @@ local valid = {
   fullscreen = function(v) return type(v) == "boolean" end,
   -- nessuna lingua salvata = primo avvio: il gioco la chiede
   lang = function(v) return I18n.valid(v) end,
+  -- multigiocatore: nome, rete locale o internet, indirizzo del server
+  name = function(v) return type(v) == "string" and #v <= 48 end,
+  netMode = function(v) return v == "lan" or v == "net" end,
+  server = function(v) return type(v) == "string" and #v <= 80 end,
 }
 
 Settings.values = {}

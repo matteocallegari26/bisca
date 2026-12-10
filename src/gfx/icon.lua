@@ -65,7 +65,6 @@ end
 
 function Icon.art(size)
   local P = require("src.gfx.palette")
-  local Sprites = require("src.gfx.sprites")
   local Raster = require("src.gfx.raster")
   local out = love.image.newImageData(size, size)
   local m, rad = size * 0.03, size * 0.2
@@ -96,7 +95,7 @@ function Icon.art(size)
       end
     end
   end
-  local art = Sprites.suitArt(3)
+  local art = require("src.gfx.suits").art(3)
   if art then
     local s = size * 0.62
     local w, h = art:getDimensions()

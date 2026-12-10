@@ -70,11 +70,10 @@ function Language.drawFlag(code, x, y, w, h)
   lg.setColor(1, 1, 1, 1)
 end
 
--- y effettiva di un pulsante (si solleva al passaggio del mouse), per
--- disegnarci sopra la bandiera allineata.
-function Language.buttonY(b)
-  local hk = b.enabled ~= false and (b.hk or (b.hover and 1 or 0)) or 0
-  return math.floor((b.y - hk * 1.5 + (b.press or 0) * 2) * 2 + 0.5) / 2
+-- Bandiera sulla faccia di un pulsante, a dx dal bordo, centrata in altezza.
+function Language.flagOn(b, code, dx, w, h)
+  local y, fh = W.buttonFace(b)
+  Language.drawFlag(code, b.x + dx, y + math.floor((fh - h) * 2 + 0.5) / 4, w, h)
 end
 
 ---------------------------------------------------------------- scena
@@ -125,7 +124,7 @@ function Language:draw()
   love.graphics.rectangle("fill", PX + 12, PY + 26, PW - 24, 1)
   for _, b in ipairs(self.buttons) do
     W.drawButton(b)
-    Language.drawFlag(b.lang, b.x + 7, Language.buttonY(b) + 4, 15, 10)
+    Language.flagOn(b, b.lang, 7, 15, 10)
   end
 end
 

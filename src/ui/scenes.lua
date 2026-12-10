@@ -72,11 +72,19 @@ local function top(method, ...)
   if s and s[method] then return s[method](s, ...) end
 end
 
-function Scenes.update(dt) top("update", dt) end
+-- Si aggiorna la scena in cima; sotto, solo quelle "live" (il tavolo in rete
+-- va avanti anche con il menu aperto).
+function Scenes.update(dt)
+  local list = {}
+  for i, s in ipairs(Scenes.stack) do list[i] = s end
+  for i = 1, #list - 1 do if list[i].live then list[i]:update(dt) end end
+  if #list > 0 and Scenes.current() == list[#list] then top("update", dt) end
+end
+function Scenes.text(t) if not Scenes.going then top("text", t) end end
 function Scenes.pointer(x, y) top("pointer", x, y) end
 function Scenes.press(x, y) if not Scenes.going then top("press", x, y) end end
 function Scenes.release(x, y) if not Scenes.going then top("release", x, y) end end
-function Scenes.key(k) if not Scenes.going then top("key", k) end end
+function Scenes.key(k, ctrl) if not Scenes.going then top("key", k, ctrl) end end
 
 function Scenes.draw()
   local lg = love.graphics

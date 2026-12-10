@@ -106,8 +106,10 @@ function GameOver:draw()
     local blink = (math.floor(self.t * 4) % 2 == 0) and P.gold or P.white
     lg.push()
     lg.translate(PX + PW / 2, PY + 92); lg.scale(b, b); lg.rotate(math.sin(self.t * 3) * 0.04)
-    lg.setColor(P.ink); W.roundRect(-58, -9, 116, 18)
-    lg.setColor(P.mult); lg.rectangle("fill", -57, -8, 114, 16)
+    lg.setColor(0, 0, 0, 0.4); W.roundRect(-57, -7, 116, 18, 4)
+    lg.setColor(P.ink); W.roundRect(-58, -9, 116, 18, 4)
+    lg.setColor(P.shade(P.mult, 0.6)); W.roundRect(-57.25, -8.25, 114.5, 16.5, 3.5)
+    lg.setColor(P.mult); W.roundRect(-57.25, -8.25, 114.5, 15, 3.5)
     W.text(I18n.t("gameOver.newRecord"), 0, W.textY(F.big, -8, 16), {font = F.big, color = blink, align = "center"})
     lg.pop()
   elseif self.score.done then

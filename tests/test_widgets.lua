@@ -48,4 +48,16 @@ T.it("una finestra aperta sopra un'altra scena entra con un rimbalzo", function(
   T.eq(Scenes.current().appear, 1)
   G.tween = saved
 end)
+T.it("campo di testo: scrive, cancella lettere accentate, rispetta il massimo e il filtro", function()
+  local seen, sent = {}, nil
+  local f = Widgets.field{x = 10, y = 10, w = 50, h = 14, max = 4, clean = function(s) return (s:upper():gsub("%d", "")) end, onChange = function(v) seen[#seen + 1] = v end, onSubmit = function(v) sent = v end}
+  f:text("a"); T.eq(f.value, ""); T.ok(f:press(12, 12)); f:text("a"); f:text("1"); f:text("bcdef"); T.eq(f.value, "ABCD"); f:key("backspace"); T.eq(f.value, "ABC"); f:key("return"); T.eq(sent, "ABC"); T.eq(#seen, 3)
+  T.ok(not f:press(0, 0)); f:text("z"); T.eq(f.value, "ABC"); T.eq(f:key("backspace"), false)
+  local g = Widgets.field{x = 0, y = 0, w = 10, h = 10, text = "più"}; g.focus = true; g:key("backspace"); T.eq(g.value, "pi")
+end)
+T.it("sotto una finestra continuano solo le scene live", function()
+  local n = {a = 0, b = 0, c = 0}; local function sc(k, live) return {live = live, update = function() n[k] = n[k] + 1 end} end
+  Scenes.reset(); Scenes.register("a", sc("a", true)); Scenes.register("b", sc("b")); Scenes.register("c", sc("c"))
+  Scenes.switch("a"); Scenes.update(1); Scenes.push("b"); Scenes.update(1); Scenes.push("c"); Scenes.update(1); T.eq(n, {a = 3, b = 1, c = 1})
+end)
 end)

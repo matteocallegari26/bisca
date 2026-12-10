@@ -92,7 +92,7 @@ function Options:draw()
   W.text(I18n.t("options.saved"), 240, 190, {font = F.small, color = P.textDim, align = "center"})
   W.drawButtons(self.buttons)
   local lb = self.langButton
-  Language.drawFlag(I18n.current, lb.x + 6, Language.buttonY(lb) + 3, 12, 8)
+  Language.flagOn(lb, I18n.current, 6, 12, 8)
 end
 
 function Options:pointer(x, y) W.updateButtons(self.buttons, x, y) end

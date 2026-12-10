@@ -16,6 +16,7 @@ local PAGES = {
   {title = "rules.strength.title", table = true, body = {"rules.strength.1"}, foot = {"rules.strength.foot"}},
   {title = "rules.one.title", body = {"rules.one.1", "rules.one.2", "rules.one.3"}},
   {title = "rules.score.title", body = {"rules.score.1", "rules.score.2", "rules.score.3", "rules.score.4"}},
+  {title = "rules.mp.title", body = {"rules.mp.1", "rules.mp.2", "rules.mp.3", "rules.mp.4"}},
 }
 
 function Rules:enter(params)

@@ -16,7 +16,7 @@ return function(Table)
 
 function Table:on_giroStart(ev, done)
   local spd = self:speed()
-  G.display.setTheme(ev.boss and "boss" or "normal")
+  G.display.setTheme(ev.boss and "boss_" .. ev.boss.id or "normal")
   local intro = {giro = ev.giro, boss = ev.boss, drop = 0, sign = 0, alpha = 1, t = 0, done = done}
   self.intro = intro
   tween(intro, 0.7 / spd, {drop = 1}, "bounceOut")
@@ -68,7 +68,7 @@ function Table:drawIntro()
   local F, lg = G.fonts, love.graphics
   local a = it.alpha
   lg.setColor(P.black[1], P.black[2], P.black[3], 0.35 * a)
-  lg.rectangle("fill", 104, 0, 328, 270)
+  lg.rectangle("fill", 100, 0, 380, 270)
   -- GIRO N
   local ty = it.boss and 66 or 104
   local y = -30 + (ty + 30) * it.drop
@@ -109,7 +109,7 @@ function Table:bossTooltip()
   if not b then return false end
   local L = self:panelLayout()
   local mx, my = self.mouse.x, self.mouse.y
-  if mx >= 8 and mx < 96 and my >= L.boss and my < L.boss + 30 then
+  if mx >= L.x and mx < L.x + L.w and my >= L.boss and my < L.boss + L.bossH then
     W.tooltip(Bosses.name(b.id) .. "\n" .. Bosses.desc(b.id), mx, my, {width = 140})
     return true
   end

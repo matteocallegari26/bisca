@@ -1,12 +1,32 @@
 -- Sorgenti GLSL (linguaggio shader di LÖVE).
 local S = {}
 
--- Sfondo a vortice, disegnato dentro il canvas 480x270 (quindi già pixelato).
+-- Sfondo: carta marmorizzata che scorre lenta, come i fogli dei rilegatori.
+-- Si disegna in un canvas 960x540 ingrandito a pixel netti. Ogni tema ha
+-- quattro colori (fondo, campo, vena, filo) e quattro numeri di forma:
+--   shape = (scala, turbolenza, pettine, velocità)
+-- "pettine" piega le vene ad archi ripetuti, come fa il pettine nella vasca.
 S.SWIRL = [[
 extern float time;
 extern vec3 colA;
 extern vec3 colB;
 extern vec3 colC;
+extern vec3 colD;
+extern vec4 shape;
+
+float hash(vec2 p) {
+  p = fract(p * vec2(0.1031, 0.1030));
+  p += dot(p, p.yx + 33.33);
+  return fract((p.x + p.y) * p.x * 43.17);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 
 float bayer2(vec2 a) {
   a = floor(a);
@@ -18,74 +38,83 @@ float bayer4(vec2 a) {
 }
 
 vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
-  vec2 p = (uv - 0.5) * vec2(480.0 / 270.0, 1.0) * 2.0;
-  float r = length(p);
-  float a = atan(p.y, p.x);
-  float sw = a + r * 2.4 - time * 0.22;
-  float v = sin(sw * 3.0 + sin(r * 3.5 - time * 0.55) * 1.6);
-  float w = sin(p.x * 2.3 + time * 0.31) * cos(p.y * 3.1 - time * 0.23);
-  float t = 0.5 + 0.5 * v;
-  vec3 col = mix(colA, colB, smoothstep(0.15, 0.85, t));
-  col = mix(col, colC, smoothstep(0.55, 1.0, 0.5 + 0.5 * w) * 0.55);
-  col *= 1.0 - 0.28 * smoothstep(0.5, 1.7, r);
-  // bagliore morbido al centro e grana lenta
-  col += 0.035 * (1.0 - smoothstep(0.0, 1.2, r));
-  float grain = fract(sin(dot(floor(sc * 0.5), vec2(12.9898, 78.233)) + floor(time * 8.0)) * 43758.5453);
-  col += (grain - 0.5) * 0.012;
-  // posterizzazione con dithering ordinato 4x4 (sui pixel logici)
-  float d = bayer4(floor(sc * 0.5));
-  col = floor(col * 22.0 + d) / 22.0;
+  vec2 p = (uv - 0.5) * vec2(16.0 / 9.0, 1.0) * 2.0;
+  float t = time * shape.w;
+  vec2 q = p * shape.x;
+  // due pieghe successive: le vene si arrotolano senza ripetersi
+  vec2 w1 = vec2(noise(q + vec2(t, 1.7)), noise(q + vec2(8.3, -t))) - 0.5;
+  vec2 w2 = vec2(noise(q * 1.7 + w1 * 3.0 + vec2(-t * 0.7, 4.1)), noise(q * 1.7 + w1 * 3.0 + vec2(2.9, t * 0.6))) - 0.5;
+  q += (w1 * 1.6 + w2 * 0.9) * shape.y;
+  // il pettine: archi affiancati, sfalsati riga per riga
+  float lane = q.x * 1.15;
+  float arc = abs(fract(lane) - 0.5) * 2.0;
+  q.y += shape.z * (arc * arc * 0.75 - 0.25);
+  float h = q.y * 1.35 + w2.x * 1.2 + 0.25 * sin(q.x * 1.3 + t);
+  float band = fract(h);
+  float id = floor(h);
+  float tone = 0.5 + 0.5 * sin(h * 6.2831853);
+  vec3 col = mix(colA, colB, 0.22 + 0.78 * smoothstep(0.05, 0.80, tone));
+  // una vena ogni tanto è più chiara, con larghezza irregolare
+  float pick = hash(vec2(id, 7.0));
+  float vein = smoothstep(0.30, 0.46, band) * (1.0 - smoothstep(0.54, 0.74, band));
+  col = mix(col, colC, vein * (0.25 + 0.65 * step(0.45, pick)));
+  // filo sottile lungo il bordo della vena
+  float wd = 0.020 + 0.022 * noise(q * 3.0);
+  float thread = 1.0 - smoothstep(wd * 0.6, wd, abs(band - 0.27));
+  col = mix(col, colD, thread * 0.40 * step(0.30, pick));
+  float dark = 1.0 - smoothstep(0.0, 0.05, abs(band - 0.80));
+  col *= 1.0 - 0.14 * dark;
+  // fibra della carta, centro un poco più scuro per leggere le carte
+  float fib = noise(vec2(p.x * 9.0, p.y * 150.0)) * 0.5 + noise(vec2(p.x * 150.0, p.y * 9.0)) * 0.5;
+  col *= 0.93 + 0.12 * fib;
+  float r = length(p * vec2(0.62, 1.0));
+  col *= 0.80 + 0.26 * smoothstep(0.15, 1.0, r) - 0.36 * smoothstep(0.95, 1.75, r);
+  // pochi toni, con retino ordinato
+  float d = bayer4(floor(sc));
+  col = floor(col * 26.0 + d) / 26.0;
   return vec4(col, 1.0);
 }
 ]]
 
--- Filtro CRT applicato al canvas mentre viene ingrandito a schermo.
--- La curvatura usa la stessa formula di Display.barrel.
+-- Filtro CRT leggero, applicato mentre il canvas arriva a schermo. Lo schermo
+-- resta piatto: niente curvatura, gli angoli sono dritti.
+--   line = altezza in pixel dello schermo di una riga (sempre intera)
 S.CRT = [[
-extern float curvature;
 extern float intensity;
 extern float time;
-
-vec2 barrel(vec2 uv, float k) {
-  vec2 c = uv - 0.5;
-  return uv + c * dot(c, c) * k * 4.0;
-}
+extern float line;
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
 vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
-  vec2 q = barrel(uv, curvature);
-  if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) {
-    return vec4(0.0, 0.0, 0.0, 1.0);
-  }
   vec2 px = vec2(1.0 / 480.0, 1.0 / 270.0);
-  float ab = 0.6 * intensity;
+  vec2 c = uv - 0.5;
+  // i tre colori si separano appena, e solo verso i bordi
+  float ab = 0.45 * intensity * dot(c, c);
   vec3 col;
-  col.r = Texel(tex, q + vec2(px.x * ab, 0.0)).r;
-  col.g = Texel(tex, q).g;
-  col.b = Texel(tex, q - vec2(px.x * ab, 0.0)).b;
+  col.r = Texel(tex, uv + vec2(px.x * ab, 0.0)).r;
+  col.g = Texel(tex, uv).g;
+  col.b = Texel(tex, uv - vec2(px.x * ab, 0.0)).b;
 
-  vec3 b = Texel(tex, q + vec2(px.x * 1.5, 0.0)).rgb
-         + Texel(tex, q - vec2(px.x * 1.5, 0.0)).rgb
-         + Texel(tex, q + vec2(0.0, px.y * 1.5)).rgb
-         + Texel(tex, q - vec2(0.0, px.y * 1.5)).rgb;
-  b = max(b * 0.25 - 0.55, 0.0);
-  col += b * 0.7 * intensity;
+  // alone delle zone molto chiare
+  vec3 b = Texel(tex, uv + px * vec2(1.6, 0.0)).rgb + Texel(tex, uv - px * vec2(1.6, 0.0)).rgb
+         + Texel(tex, uv + px * vec2(0.0, 1.6)).rgb + Texel(tex, uv - px * vec2(0.0, 1.6)).rgb
+         + Texel(tex, uv + px * vec2(1.2, 1.2)).rgb + Texel(tex, uv - px * vec2(1.2, 1.2)).rgb
+         + Texel(tex, uv + px * vec2(1.2, -1.2)).rgb + Texel(tex, uv - px * vec2(1.2, -1.2)).rgb;
+  b = max(b * 0.125 - 0.50, 0.0);
+  col += b * 0.38 * intensity;
 
-  float line = 0.5 + 0.5 * cos(q.y * 270.0 * 6.2831853);
-  col *= 1.0 - intensity * 0.22 * line * line;
+  // righe dello schermo: l'ultima parte di ogni riga è un poco più scura
+  float f = fract(floor(sc.y) / line);
+  float dark = smoothstep(0.45, 1.0, f + 0.5 / line);
+  col *= 1.0 + intensity * (0.035 - 0.15 * dark);
 
-  vec2 c = q - 0.5;
-  col *= clamp(1.0 - dot(c, c) * 1.25 * intensity, 0.0, 1.0);
-
-  col += (hash(sc + vec2(time * 61.0, time * 37.0)) - 0.5) * 0.03 * intensity;
-  col *= 1.0 - 0.012 * intensity * (0.5 + 0.5 * sin(time * 47.0));
-
-  float edge = smoothstep(0.0, 0.004, q.x) * smoothstep(0.0, 0.004, 1.0 - q.x)
-             * smoothstep(0.0, 0.006, q.y) * smoothstep(0.0, 0.006, 1.0 - q.y);
-  return vec4(col * edge, 1.0) * color;
+  col *= 1.0 - dot(c, c) * 0.42 * intensity;
+  col += (hash(floor(sc * 0.5) + vec2(floor(time * 24.0) * 3.7, floor(time * 24.0) * 1.3)) - 0.5) * 0.018 * intensity;
+  col *= 1.0 - 0.010 * intensity * (0.5 + 0.5 * sin(time * 47.0));
+  return vec4(col, 1.0) * color;
 }
 ]]
 
