@@ -132,3 +132,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Installer
 ## Feedback
 
 Found a bug, or have an idea for a joker or a boss? [Open an issue](https://github.com/matteocallegari26/bisca/issues), in English or Italian. If you enjoy the game, a ⭐ on this page helps other people find it.
+
+## License
+
+Bisca is open source under the [MIT License](LICENSE): code and images can be used, changed and shared, as long as the copyright notice stays. The downloads also include [LÖVE](https://love2d.org), which has its own license in `license.txt`.
