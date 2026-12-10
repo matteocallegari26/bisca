@@ -9,6 +9,10 @@ local function hasArg(flag)
   return false
 end
 
+-- prima di aprire qualunque finestra (vedi src/gfx/dpi.lua e src/gfx/appid.lua)
+require("src.gfx.dpi").enable()
+require("src.gfx.appid").enable()
+
 function love.conf(t)
   t.identity = "Bisca"
   t.appendidentity = false

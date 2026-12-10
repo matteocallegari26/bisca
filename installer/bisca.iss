@@ -35,6 +35,9 @@ OutputDir=..\dist
 OutputBaseFilename=BiscaSetup
 SetupIconFile=..\assets\bisca.ico
 UninstallDisplayIcon={app}\bisca.ico
+; a fine installazione Windows rilegge le icone: aggiornando dalla 1.0 o dalla
+; 1.1 altrimenti ricorda quella vecchia dell'eseguibile
+ChangesAssociations=yes
 UninstallDisplayName=Bisca
 Compression=lzma2
 SolidCompression=yes
@@ -61,8 +64,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "..\dist\Bisca\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 
 [Icons]
-Name: "{autoprograms}\Bisca"; Filename: "{app}\Bisca.exe"; IconFilename: "{app}\bisca.ico"
-Name: "{autodesktop}\Bisca"; Filename: "{app}\Bisca.exe"; IconFilename: "{app}\bisca.ico"; Tasks: desktopicon
+Name: "{autoprograms}\Bisca"; Filename: "{app}\Bisca.exe"; IconFilename: "{app}\bisca.ico"; AppUserModelID: "Bisca.Bisca"
+Name: "{autodesktop}\Bisca"; Filename: "{app}\Bisca.exe"; IconFilename: "{app}\bisca.ico"; AppUserModelID: "Bisca.Bisca"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Bisca.exe"; Description: "{cm:LaunchProgram,Bisca}"; Flags: nowait postinstall skipifsilent

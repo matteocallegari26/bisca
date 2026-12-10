@@ -105,6 +105,9 @@ function Flow:closeMano()
   local result = run:finishMano(self.mano)
   self.lastResult = result
   local events = {}
+  for _, r in ipairs(result.bots) do
+    if r.lost > 0 then events[1] = {type = "botLives", rows = result.bots} end
+  end
   if result.hit then
     events[#events + 1] = {type = "score", result = result.score, info = result}
   else
@@ -114,7 +117,9 @@ function Flow:closeMano()
   for _, rw in ipairs(result.rewards) do
     events[#events + 1] = {type = "reward", jokerIndex = rw.jokerIndex, reward = rw.reward}
   end
-  if result.matto then events[#events + 1] = {type = "matto"} end
+  if events[1].type == "botLives" then events[#events + 1] = {type = "botLivesEnd"} end
+  if result.matto then events[#events + 1] = {type = "matto", players = result.matto} end
+  if result.tableWon and not run.gameOver then events[#events + 1] = {type = "tableWon"} end
   self:emit(events)
   if run.gameOver then
     self:emit({{type = "gameOver"}})

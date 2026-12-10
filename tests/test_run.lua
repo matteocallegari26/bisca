@@ -15,7 +15,7 @@ T.it("vite, sorsi, punti", function()
   local r = Run.new{seed = 1}; r:startGiro(); r:newMano()
   local res = finish(r, 3, 1); T.eq(res.livesLost, 2); T.eq(r.lives, 3); T.eq(r.sorsi, 2); T.eq(r.score, 0)
   res = finish(r, 0, 0); T.eq(res.hit, true); T.eq(r.score, 10); T.eq(res.score.total, 10)
-  res = finish(r, 3, 0); T.eq(res.livesLost, 3); T.eq(res.matto, true); T.eq(r.lives, 1); T.eq(r.gameOver, false)
+  res = finish(r, 3, 0); T.eq(res.livesLost, 3); T.eq(res.matto, {1}); T.eq(r.lives, 1); T.eq(r.gameOver, false)
   res = finish(r, 3, 0); T.eq(res.livesLost, 1); T.eq(res.matto, nil); T.eq(r.lives, 0); T.eq(r.gameOver, true)
 end)
 T.it("una presa in meno o in più costa una vita, due ne costano due", function()
@@ -25,6 +25,49 @@ T.it("la vita del matto usata resta usata anche nel salvataggio", function()
   local r = Run.new{seed = 1}; r:startGiro(); r:newMano(); finish(r, 5, 0); T.eq(r.mattoUsed, true)
   local c = Run.deserialize(r:serialize()); T.eq(c.mattoUsed, true); T.eq(c.lives, 1)
   local t = Run.new{seed = 1}:serialize(); t.matto = nil; T.eq(Run.deserialize(t).mattoUsed, false)
+end)
+-- chiude una mano con le previsioni date (prese sempre 0): quanto sbaglia ogni posto
+local function miss(run, preds)
+  local m = {handSize = 5, predictions = {}, tricksWon = {}, captured = {{}}, trickLog = {}}
+  for i = 1, run:nPlayers() do m.predictions[i], m.tricksWon[i] = preds[i] or 0, 0 end
+  return run:finishMano(m)
+end
+local function bots(run) local l = {}; for i, b in ipairs(run.bots) do l[i] = b.lives end return l end
+T.it("anche i bot hanno 5 vite e ne perdono una per ogni presa di differenza", function()
+  local r = Run.new{seed = 1}; r:startGiro(); r:newMano(); T.eq(bots(r), {5, 5, 5})
+  local res = miss(r, {0, 1, 3, 0}); T.eq(bots(r), {4, 2, 5}); T.eq(r.lives, 5); T.eq(r.sorsi, 0)
+  T.eq(res.bots, {{player = 2, lost = 1, lives = 4, out = false}, {player = 3, lost = 3, lives = 2, out = false}, {player = 4, lost = 0, lives = 5, out = false}})
+end)
+T.it("un bot senza vite esce dal tavolo e il mazziere salta il suo posto", function()
+  local r = Run.new{seed = 1}; r.mattoUsed = true; r:startGiro(); r:newMano()                    -- mazziere: posto 4
+  local res = miss(r, {0, 5, 0, 0}); T.eq(res.bots[1], {player = 2, lost = 5, lives = 0, out = true}); T.eq(res.tableWon, nil)
+  local m = r:newMano(); T.eq(m.nPlayers, 3); T.eq(m.dealer, 1); T.eq({r:botName(2), r:botName(3)}, {Config.botNames[2], Config.botNames[3]})
+  m = r:newMano(); T.eq(m.dealer, 2)                                                              -- tocca al bot 2, che ora siede al posto 2
+  miss(r, {0, 5}); m = r:newMano(); T.eq(m.nPlayers, 2); T.eq(r:botName(2), Config.botNames[3]); T.eq(m.dealer, 2); T.eq(r:newMano().dealer, 1)
+end)
+T.it("al giro dopo si siede un bot nuovo con 5 vite; gli altri tengono le loro", function()
+  local r = Run.new{seed = 1}; r.mattoUsed = true; r:startGiro(); r:newMano(); miss(r, {0, 5, 2, 0}); T.eq(bots(r), {0, 3, 5}); r:endGiro(); r:startGiro(); T.eq(bots(r), {5, 3, 5})
+  local who = {}; for _, b in ipairs(r.bots) do T.ok(b.who >= 1 and b.who <= 7 and not who[b.who]); who[b.who] = true end; T.ok(not who[1], "è un altro")
+  T.eq(r:newMano().nPlayers, 4); r.nBots = 7; r:startGiro(); r:newMano(); miss(r, {0, 5}); r:startGiro(); who = {}
+  T.eq(#r.bots, 7); for _, b in ipairs(r.bots) do T.ok(not who[b.who]); who[b.who] = true end
+end)
+T.it("eliminati tutti i bot si siede subito un tavolo nuovo, anche a metà giro", function()
+  local r = Run.new{seed = 1}; r.mattoUsed = true; r:startGiro(); r:newMano(); local res = miss(r, {0, 5, 5, 5}); T.eq(res.tableWon, true); T.eq(r.gameOver, false)
+  T.eq(r:nextStep(), "mano"); local m = r:newMano(); T.eq(m.nPlayers, 4); T.eq(bots(r), {5, 5, 5}); T.eq(r.manoIndex, 2)
+end)
+T.it("la vita del matto è una sola: va al primo del tavolo che arriva a 0, bot o giocatore", function()
+  local r = Run.new{seed = 1}; r:startGiro(); r:newMano(); local res = miss(r, {0, 5, 0, 0}); T.eq(res.matto, {2}); T.eq(res.bots[1].lives, 1); T.eq(res.bots[1].out, false)
+  T.eq(r.bots[1].matto, true); T.eq(r.mattoMine, false); T.eq(r:newMano().nPlayers, 4); res = miss(r, {5, 0, 0, 0}); T.eq(res.matto, nil); T.eq(r.gameOver, true)
+  r = Run.new{seed = 1}; r:startGiro(); r:newMano(); res = miss(r, {5, 0, 5, 0}); T.eq(res.matto, {1, 3}); T.eq({r.lives, r.bots[2].lives, r.mattoMine, r.gameOver}, {1, 1, true, false})
+end)
+T.it("le vite dei bot restano nel salvataggio; quelli di prima e quelli rovinati rifanno il tavolo", function()
+  local r = Run.new{seed = 1}; r:startGiro(); r:newMano(); miss(r, {0, 5, 2, 0}); r:endGiro()
+  local c = Run.deserialize(Serialize.decode(Serialize.encode(r:serialize()))); T.eq(c.bots, r.bots); T.eq(c.mattoMine, false); c:startGiro(); T.eq(bots(c), {1, 3, 5})
+  local t = r:serialize(); t.bots = nil; t.matto = true; t.mattoMine = nil; c = Run.deserialize(t); T.eq(c.mattoMine, true); c:startGiro(); T.eq(bots(c), {5, 5, 5})
+  for _, bad in ipairs({5, {1, 2}, {{who = 1, lives = 5}, {who = 1, lives = 5}}, {{who = 99, lives = 5}}, {{who = 2, lives = "x"}}, {{who = 2, lives = 2.5}}, {{who = 2, lives = -3}}}) do
+    t = r:serialize(); t.bots = bad; c = Run.deserialize(t); T.ok(c); c:startGiro(); T.eq(#c.bots, 3); local who = {}
+    for _, b in ipairs(c.bots) do T.ok(b.lives >= 1 and b.lives <= 5 and b.lives % 1 == 0); T.ok(Config.botNames[b.who] and not who[b.who]); who[b.who] = true end
+  end
 end)
 T.it("Salvagente, Strozzino, Avido, Oste", function()
   local r = Run.new{seed = 1}; r.jokers = {J.newInstance("salvagente")}; r:startGiro(); r:newMano()
@@ -105,7 +148,8 @@ T.it("partita automatica fino alla fine senza errori", function()
         else m:play(p, Bot.choosePlay(v, Bot.level("maestro"), r.rng) or m.hands[p][1].id) end
         guard = guard + 1; T.ok(guard < 100000) end
       for p = 1, r:nPlayers() do T.eq(#m.hands[p], 0) end
-      r:finishMano(m); T.ok(r.lives >= 0 and r.lives <= 9 and r.coins >= 0)
+      local sum = 0; for p = 1, m.nPlayers do sum = sum + m.predictions[p] end; T.ok(sum ~= m.handSize, "la somma pareggia le carte")
+      r:finishMano(m); T.ok(r.lives >= 0 and r.lives <= 9 and r.coins >= 0); for _, b in ipairs(r.bots) do T.ok(b.lives >= 0 and b.lives <= 5) end
     until r.gameOver or r:nextStep() == "giroEnd"
     if not r.gameOver then r:endGiro() end
   end

@@ -47,7 +47,7 @@ return {
   ["rules.goal.1"] = "In jeder Hand bekommen alle gleich viele Karten. Vor dem Spielen sagt jeder an, wie viele Stiche er macht, von 0 bis zur Zahl der Karten auf der Hand.",
   ["rules.goal.2"] = "In jedem Stich spielt jeder eine Karte: Die stärkste gewinnt, und der Gewinner spielt zum nächsten Stich aus. Farbe bekennen ist nicht nötig.",
   ["rules.goal.3"] = "Eine Runde hat 5 Hände mit 5, 4, 3, 2 und 1 Karte. Der Geber wechselt jede Hand, und der Spieler nach ihm sagt zuerst an.",
-  ["rules.goal.4"] = "Stimmen deine Stiche am Ende der Hand nicht mit deiner Ansage überein, verlierst du ein Leben pro Stich Unterschied: +N SCHLUCKE! Du startest mit 5 Leben (höchstens 9). Beim ersten Mal auf 0 kommst du mit 1 Leben zurück, dem Narrenleben; beim zweiten Mal ist die Partie vorbei.",
+  ["rules.goal.4"] = "Stimmen deine Stiche am Ende der Hand nicht mit deiner Ansage überein, verlierst du ein Leben pro Stich Unterschied: +N SCHLUCKE! Du startest mit 5 Leben (höchstens 9).",
   ["rules.strength.title"] = "STÄRKE DER KARTEN",
   ["rules.strength.1"] = "Die Farbe zählt mehr als der Wert: Jede Karte einer höheren Farbe schlägt alle Karten der niedrigeren Farben.",
   ["rules.strength.foot"] = "C = Reiter (Cavallo), F = Bube (Fante), R = König (Re). Die 2 der Schwerter schlägt die 7 der Stäbe; der König der Münzen schlägt alles.",
@@ -191,7 +191,7 @@ return {
   ["boss.rovescio.name"] = "Die Umkehrung",
   ["boss.rovescio.desc"] = "Farbreihenfolge umgekehrt: Stäbe am höchsten, Münzen am niedrigsten",
   ["boss.notaio.name"] = "Der Notar",
-  ["boss.notaio.desc"] = "Du gibst immer und sagst als Letzter an: Die Summe der Ansagen darf nicht der Kartenzahl entsprechen",
+  ["boss.notaio.desc"] = "Du gibst immer: Du sagst in jeder Hand als Letzter an, die verbotene Zahl trifft also immer dich",
   ["boss.nebbia.name"] = "Der Nebel",
   ["boss.nebbia.desc"] = "Die Ansagen der Bots bleiben bis zum Ende der Hand verborgen",
   ["boss.buio.name"] = "Die Dunkelheit",
@@ -293,8 +293,33 @@ return {
   ["table.suits"] = "FARBEN",
   ["table.suitsHint"] = "Die Farben von der stärksten zur schwächsten. Eine Karte einer stärkeren Farbe schlägt immer die anderen; in derselben Farbe gewinnt der höhere Wert.",
   ["matto.title"] = "NARRENLEBEN!",
-  ["matto.solo"] = "Du kommst mit einem Leben zurück, nur dieses Mal",
   ["matto.you"] = "Als Erster gefallen: du kommst mit einem Leben zurück",
   ["matto.one"] = "{name} ist mit einem Leben zurück",
   ["matto.many"] = "Mit einem Leben zurück: {names}",
+
+  -- multigiocatore
+  ["rules.goal.5"] = "Auch die Bots haben 5 Leben und verlieren sie wie du. Wer auf 0 fällt, verlässt den Tisch, und in der nächsten Runde setzt sich ein anderer; sind alle draußen, kommen sofort neue Gegner.",
+  ["rules.goal.6"] = "Wer am Tisch als Erster auf 0 fällt, du oder ein Bot, kommt mit 1 Leben zurück: das Narrenleben, nur eines pro Partie. Hast du selbst keine Leben mehr, ist die Partie vorbei.",
+  ["tableWon.title"] = "TISCH GERÄUMT!",
+  ["tableWon.note"] = "Alle Bots sind raus: neue Gegner setzen sich",
+
+  -- multigiocatore
+  ["table.takeOrNot"] = "Stichst du oder nicht?",
+  ["table.take"] = "Ich steche",
+  ["table.pass"] = "Ich steche nicht",
+  ["table.lastNo"] = "Du bist der Letzte: {n} geht nicht",
+  ["table.lastPass"] = "Du bist der Letzte: keiner sticht, du auch nicht",
+  ["table.lastTake"] = "Du bist der Letzte: jemand sticht, also du auch",
+  ["rules.goal.7"] = "Der Geber sagt als Letzter an und darf nicht die Zahl nennen, mit der die Summe der Ansagen den Karten auf der Hand entspricht: Bei 5 Karten und 4 angesagten Stichen geht die 1 nicht.",
+  ["rules.one.4"] = "Man sagt nur, ob man sticht (1) oder nicht (0). Der Letzte hängt von den anderen ab: Sticht keiner, darf er nicht stechen; sticht mindestens einer, muss er stechen.",
+
+  -- multigiocatore
+  ["update.title"] = "UPDATE NÖTIG",
+  ["update.body"] = "Um mit anderen zu spielen, brauchst du die {new}: Du hast die {mine}. Lade sie von GitHub und installiere sie darüber, nichts geht verloren. Gegen die Bots kannst du weiterspielen.",
+  ["update.download"] = "Herunterladen",
+  ["update.checking"] = "Version wird geprüft…",
+  ["update.unknown"] = "GitHub antwortet nicht: Spielt alle mit derselben Version.",
+
+  -- multigiocatore
+  ["rules.mp.5"] = "Auch hier sagt der Geber als Letzter an und hat eine verbotene Zahl, und in der Hand mit einer Karte sagt man nur, ob man sticht oder nicht. Alle brauchen die neueste Version des Spiels.",
 }

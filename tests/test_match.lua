@@ -51,6 +51,17 @@ T.it("si perde una vita per ogni presa di differenza, in più o in meno", functi
   local m = new(3, 1); m:start(); local e = {}; m:endMano(e, {{pred = 4, tricks = 3}, {pred = 4, tricks = 2}, {pred = 4, tricks = 5}})
   local l = {}; for _, r in ipairs(find(e, "manoEnd").summary) do l[#l + 1] = r.lives end; T.eq(l, {4, 3, 4})
 end)
+T.it("anche in rete l'ultimo non può pareggiare la somma, nemmeno quando sceglie il banco", function()
+  for seed = 1, 4 do local m = new(5, seed); m:start(); local hands, seen = 0, nil
+    for _ = 1, 4000 do
+      if m.state ~= "play" then m:update(100) elseif m.turn then
+        if m.mano.phase == "play" and seen ~= m.mano then seen = m.mano; hands = hands + 1
+          local sum = 0; for p = 1, m.mano.nPlayers do sum = sum + m.mano.predictions[p] end; T.ok(sum ~= m.mano.handSize, "giro " .. m.giro .. " mano " .. m.index) end
+        m:auto(m.turn)
+      else m:update(100) end
+      if hands > 8 then break end
+    end; T.ok(hands > 2, hands) end
+end)
 T.it("vita del matto: il primo che arriva a 0 torna con 1, gli altri no, e mai due volte", function()
   local m = new(3, 1); m:start(); local e = closeWith(m, {[20] = 5}); T.eq(e.matto, {20}); T.eq(e.out, {}); T.eq(m.lives[20], 1); T.eq(#m.alive, 3)
   T.eq(find(m:update(100), "mano").matto, {20}); T.eq(m:snapshot(999).matto, {20})

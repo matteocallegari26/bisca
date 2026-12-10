@@ -47,7 +47,7 @@ return {
   ["rules.goal.1"] = "À chaque main, tout le monde reçoit le même nombre de cartes. Avant de jouer, chacun annonce combien de plis il fera, de 0 au nombre de cartes en main.",
   ["rules.goal.2"] = "À chaque pli, chacun joue une carte : la plus forte gagne et le gagnant ouvre le pli suivant. Il n'est pas obligatoire de fournir la couleur.",
   ["rules.goal.3"] = "Un tour compte 5 mains, de 5, 4, 3, 2 et 1 carte. Le donneur change à chaque main et le joueur suivant parle en premier.",
-  ["rules.goal.4"] = "Si à la fin de la main tes plis ne correspondent pas à ton annonce, tu perds une vie par pli d'écart : +N GORGÉES ! Tu commences avec 5 vies (9 au maximum). La première fois que tu tombes à 0, tu reviens avec 1 vie, la vie du fou ; la seconde, la partie est finie.",
+  ["rules.goal.4"] = "Si à la fin de la main tes plis ne correspondent pas à ton annonce, tu perds une vie par pli d'écart : +N GORGÉES ! Tu commences avec 5 vies (9 au maximum).",
   ["rules.strength.title"] = "FORCE DES CARTES",
   ["rules.strength.1"] = "La couleur compte plus que la valeur : chaque carte d'une couleur plus haute bat toutes celles des couleurs plus basses.",
   ["rules.strength.foot"] = "C = Cavalier (Cavallo), F = Valet (Fante), R = Roi (Re). Le 2 d'Épées bat le 7 de Bâtons ; le Roi de Deniers bat tout.",
@@ -191,7 +191,7 @@ return {
   ["boss.rovescio.name"] = "Le Revers",
   ["boss.rovescio.desc"] = "Ordre des couleurs inversé : Bâtons la plus haute, Deniers la plus basse",
   ["boss.notaio.name"] = "Le Notaire",
-  ["boss.notaio.desc"] = "Tu donnes toujours et annonces en dernier : la somme des annonces ne peut pas égaler les cartes en main",
+  ["boss.notaio.desc"] = "Tu es toujours le donneur : tu annonces en dernier à chaque main, le nombre interdit est donc toujours pour toi",
   ["boss.nebbia.name"] = "Le Brouillard",
   ["boss.nebbia.desc"] = "Les annonces des bots restent cachées jusqu'à la fin de la main",
   ["boss.buio.name"] = "Le Noir",
@@ -293,8 +293,33 @@ return {
   ["table.suits"] = "COULEURS",
   ["table.suitsHint"] = "Les couleurs de la plus forte à la plus faible. Une carte d'une couleur plus forte bat toujours les autres ; dans la même couleur, la plus haute gagne.",
   ["matto.title"] = "VIE DU FOU !",
-  ["matto.solo"] = "Tu reviens avec une vie, pour cette fois",
   ["matto.you"] = "Premier à tomber : tu reviens avec une vie",
   ["matto.one"] = "{name} revient avec une vie",
   ["matto.many"] = "De retour avec une vie : {names}",
+
+  -- multigiocatore
+  ["rules.goal.5"] = "Les bots aussi ont 5 vies et les perdent comme toi. Qui tombe à 0 quitte la table et un autre s'assoit au tour suivant ; s'ils sont tous éliminés, de nouveaux adversaires arrivent aussitôt.",
+  ["rules.goal.6"] = "Le premier de la table qui tombe à 0, toi ou un bot, revient avec 1 vie : la vie du fou, une seule par partie. Quand c'est toi qui n'as plus de vies, la partie est finie.",
+  ["tableWon.title"] = "TABLE NETTOYÉE !",
+  ["tableWon.note"] = "Bots tous éliminés : de nouveaux adversaires arrivent",
+
+  -- multigiocatore
+  ["table.takeOrNot"] = "Tu prends ou pas ?",
+  ["table.take"] = "Je prends",
+  ["table.pass"] = "Je ne prends pas",
+  ["table.lastNo"] = "Tu es le dernier : tu ne peux pas dire {n}",
+  ["table.lastPass"] = "Tu es le dernier : personne ne prend, toi non plus",
+  ["table.lastTake"] = "Tu es le dernier : quelqu'un prend, toi aussi",
+  ["rules.goal.7"] = "Le donneur annonce en dernier et ne peut pas dire le nombre qui rend la somme des annonces égale aux cartes en main : avec 5 cartes, si les autres ont dit 4, il ne peut pas dire 1.",
+  ["rules.one.4"] = "On dit seulement si l'on prend (1) ou non (0). Le dernier à parler dépend des autres : si personne ne prend, il ne peut pas prendre ; si au moins un prend, il doit prendre.",
+
+  -- multigiocatore
+  ["update.title"] = "MISE À JOUR REQUISE",
+  ["update.body"] = "Pour jouer avec les autres, il faut la {new} : tu as la {mine}. Télécharge-la sur GitHub et installe-la par-dessus, tu ne perds rien. Contre les bots, tu peux jouer quand même.",
+  ["update.download"] = "Télécharger",
+  ["update.checking"] = "Je vérifie ta version…",
+  ["update.unknown"] = "GitHub ne répond pas : jouez tous avec la même version.",
+
+  -- multigiocatore
+  ["rules.mp.5"] = "Ici aussi, le donneur annonce en dernier et a un nombre interdit, et dans la main à une carte on dit seulement si l'on prend ou non. Il faut la dernière version du jeu, la même pour tous.",
 }

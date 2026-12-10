@@ -162,6 +162,24 @@ function Tour.defineSteps()
       return n >= 2
     end}
   end)
+  -- parlo per ultimo: con più carte un numero è spento, con una sola la scelta è obbligata
+  local function speakLast(run, mano)
+    run.nBots, run.dealer = 4, 5
+    run.startGiro = function(r) local i = Run.startGiro(r); r.manoIndex = mano - 1; return i end
+    G.scenes.switch("table", {run = run, speed = 4})
+    local since
+    return {max = 2000, done = function()
+      local sc = tableScene()
+      if sc.predictButtons and not since then since = sc.t end
+      return since and sc.t - since > (mano == 5 and 0.1 or 0.5)
+    end}
+  end
+  Tour.add("24b_ultimo", function() return speakLast(Run.new{seed = 42}, 1) end)
+  Tour.add("24c_ultimo_una", function()
+    local run = Run.new{seed = 42}
+    run.jokers = {J.newInstance("indovino")}
+    return speakLast(run, 5)
+  end)
   Tour.add("25_baro", function()
     local run = Run.new{seed = 42}
     run.jokers = {J.newInstance("baro")}
@@ -229,6 +247,34 @@ function Tour.defineSteps()
       sc:pointer(130, 220)
       return true
     end}
+  end)
+  -- mano chiusa d'ufficio: quanto sbaglia ogni posto
+  local function force(run, nBots, matto, preds, done, speed)
+    run.nBots, run.mattoUsed = nBots, matto
+    G.scenes.switch("table", {run = run, speed = speed or 2, autoHuman = true})
+    local forced
+    return {max = 9000, done = function()
+      local sc = tableScene()
+      local m = sc.flow.mano
+      if not forced and sc.mano and not sc:dealing() and m.phase == "play" then
+        forced, m.phase, m.turn = m, "done", nil
+        for q = 1, m.nPlayers do m.predictions[q], m.tricksWon[q] = preds[q] or 0, 0 end
+      end
+      return forced and done(sc, forced)
+    end}
+  end
+  local function popped(text) for _, x in ipairs(G.fx.texts) do if x.t > 0.3 and x.text == text then return true end end return false end
+  Tour.add("34_bot_eliminato", function()
+    return force(Run.new{seed = 8}, 7, true, {0, 2, 5, 0, 1, 5, 0, 3}, function() return popped(I18n.t("mp.out")) end, 1.5)
+  end)
+  Tour.add("35_bot_matto", function()
+    return force(Run.new{seed = 8}, 5, false, {0, 0, 1, 5, 0, 5}, function(sc) return bannerUp(sc) end)
+  end)
+  Tour.add("36_tavolo_ripulito", function()
+    return force(Run.new{seed = 8}, 3, true, {0, 5, 5, 5}, function(sc) return sc.banner and sc.banner.pop > 0.999 and sc.t - sc.banner.t > 0.4 end)
+  end)
+  Tour.add("37_testa_a_testa", function()
+    return force(Run.new{seed = 8}, 3, true, {0, 5, 2, 5}, function(sc, m) return sc.mano ~= m and not sc:dealing() and #sc.trick == 2 end)
   end)
   local Bosses = require("src.core.bosses")
   local Save = require("src.save")
@@ -345,7 +391,20 @@ function Tour.defineSteps()
     m.serverField.value, m.codeField.value, m.codeField.focus = "gioco.esempio.it", "KRT", true
     return 40
   end)
+  Tour.add("61b_mp_vecchia", function()
+    local Latest = require("src.net.latest")
+    G.scenes.switch("online", {online = menuRooms(Fake.new{n = 1}, {})})
+    Latest.state, Latest.version = "old", "1.10"
+    return {max = 60, done = function(n) return G.scenes.current().t > 0.5 end}
+  end)
+  Tour.add("61c_mp_senza_rete", function()
+    local Latest = require("src.net.latest")
+    Latest.state, Latest.version = "unknown", nil
+    G.scenes.switch("online", {online = menuRooms(Fake.new{n = 1}, {})})
+    return 40
+  end)
   Tour.add("62_mp_stanza", function()
+    require("src.net.latest").state = "idle"
     G.online = Fake.new{n = 6, seed = 4}
     G.online:update(0)
     G.scenes.switch("room")

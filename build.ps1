@@ -68,12 +68,13 @@ $dist = Join-Path $root 'dist\Bisca'
 if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 New-Item -ItemType Directory -Force $dist | Out-Null
 $exe = Join-Path $dist 'Bisca.exe'
-$out = [IO.File]::Create($exe)
+# icona e nome vanno messi prima di accodare il gioco: dopo, riscrivere le risorse lo perderebbe
+Copy-Item $love $exe
+& (Join-Path $root 'tools\icona-exe.ps1') -Exe $exe -Ico assets\bisca.ico -Nome Bisca -Versione $version
+$out = [IO.File]::Open($exe, 'Append')
 try {
-  foreach ($part in @($love, $lovePath)) {
-    $bytes = [IO.File]::ReadAllBytes($part)
-    $out.Write($bytes, 0, $bytes.Length)
-  }
+  $bytes = [IO.File]::ReadAllBytes($lovePath)
+  $out.Write($bytes, 0, $bytes.Length)
 } finally {
   $out.Dispose()
 }

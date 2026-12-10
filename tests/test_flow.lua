@@ -27,6 +27,14 @@ T.it("vita del matto: si annuncia dopo le vite perse e il giro continua; la seco
   f:start(); lose(); T.eq({types[1], types[2]}, {"miss", "matto"}); T.eq(r.lives, 1); T.eq(f.finished, nil)
   f:update(0); lose(); T.eq({types[1], types[2]}, {"miss", "gameOver"}); T.eq(f.finished, "gameOver")
 end)
+T.it("vite dei bot: prima le vite perse, poi punti o sbaglio, poi matto o tavolo vinto", function()
+  local r = Run.new{seed = 2}; local evs = {}; local f = Flow.new(r, {onEvent = function(ev, done) evs[#evs + 1] = ev; done() end, botDelay = function() return 0 end})
+  local function close(preds) f.mano.phase = "done"; for p = 1, f.mano.nPlayers do f.mano.predictions[p], f.mano.tricksWon[p] = preds[p] or 0, 0 end; f.seq = Seq.new(); evs = {}; f:closeMano(); f.seq:update(0) end
+  local function types(n) local l = {}; for i = 1, n do l[i] = evs[i].type end return l end
+  f:start(); close{0, 5, 1}; T.eq(types(4), {"botLives", "score", "botLivesEnd", "matto"}); T.eq(evs[4].players, {2}); T.eq(#evs[1].rows, 3)
+  f:update(0); close{}; T.eq(types(2), {"score", "deal"})                       -- nessuno ha perso vite: niente da mostrare
+  f:update(0); close{0, 1, 5, 5}; T.eq(types(4), {"botLives", "score", "botLivesEnd", "tableWon"}); T.eq(f.mano.nPlayers, 4)
+end)
 T.it("l'input umano è ignorato se non è il suo turno o se un'animazione è in corso", function()
   local r = Run.new{seed = 2}; local pending
   local f = Flow.new(r, {onEvent = function(ev, done) pending = done end, botDelay = function() return 0 end}); f:start()

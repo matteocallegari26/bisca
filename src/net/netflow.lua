@@ -4,6 +4,7 @@
 -- Le carte che non può vedere hanno id 0.
 local Seq = require("src.flow.seq")
 local Cards = require("src.core.cards")
+local Mano = require("src.core.mano")
 
 local NetFlow = {}
 NetFlow.__index = NetFlow
@@ -28,11 +29,7 @@ end
 
 local Mirror = {}
 Mirror.__index = Mirror
-function Mirror:legalPredictions()
-  local l = {}
-  for v = 0, self.handSize do l[#l + 1] = v end
-  return l
-end
+Mirror.legalPredictions = Mano.legalPredictions
 
 -- Gira i posti in modo che chi gioca qui sia il primo.
 local function seats(self, players)

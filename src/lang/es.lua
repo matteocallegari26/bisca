@@ -47,7 +47,7 @@ return {
   ["rules.goal.1"] = "En cada mano todos reciben el mismo número de cartas. Antes de jugar, cada uno apuesta cuántas bazas hará, de 0 al número de cartas en la mano.",
   ["rules.goal.2"] = "En cada baza todos juegan una carta: gana la más fuerte y quien gana abre la baza siguiente. No es obligatorio seguir el palo.",
   ["rules.goal.3"] = "Una ronda tiene 5 manos, de 5, 4, 3, 2 y 1 carta. El repartidor cambia en cada mano y empieza a hablar el jugador siguiente.",
-  ["rules.goal.4"] = "Si al final de la mano tus bazas no coinciden con tu apuesta, pierdes una vida por cada baza de diferencia: ¡+N TRAGOS! Empiezas con 5 vidas (máximo 9). La primera vez que llegas a 0 vuelves con 1 vida, la vida del loco; la segunda la partida termina.",
+  ["rules.goal.4"] = "Si al final de la mano tus bazas no coinciden con tu apuesta, pierdes una vida por cada baza de diferencia: ¡+N TRAGOS! Empiezas con 5 vidas (máximo 9).",
   ["rules.strength.title"] = "FUERZA DE LAS CARTAS",
   ["rules.strength.1"] = "El palo cuenta más que el valor: cada carta de un palo más alto gana a todas las de los palos más bajos.",
   ["rules.strength.foot"] = "C = Caballo (Cavallo), F = Sota (Fante), R = Rey (Re). El 2 de Espadas gana al 7 de Bastos; el Rey de Oros gana a todo.",
@@ -191,7 +191,7 @@ return {
   ["boss.rovescio.name"] = "El Revés",
   ["boss.rovescio.desc"] = "Orden de los palos invertido: Bastos el más alto, Oros el más bajo",
   ["boss.notaio.name"] = "El Notario",
-  ["boss.notaio.desc"] = "Siempre repartes y apuestas el último: la suma de las apuestas no puede igualar las cartas en mano",
+  ["boss.notaio.desc"] = "Siempre repartes tú: hablas el último en cada mano, así que el número prohibido siempre te toca a ti",
   ["boss.nebbia.name"] = "La Niebla",
   ["boss.nebbia.desc"] = "Las apuestas de los bots quedan ocultas hasta el final de la mano",
   ["boss.buio.name"] = "La Oscuridad",
@@ -293,8 +293,33 @@ return {
   ["table.suits"] = "PALOS",
   ["table.suitsHint"] = "Los palos del más fuerte al más débil. Una carta de un palo más fuerte gana siempre a las demás; en el mismo palo gana el valor más alto.",
   ["matto.title"] = "¡VIDA DEL LOCO!",
-  ["matto.solo"] = "Vuelves con una vida, solo por esta vez",
   ["matto.you"] = "Eres el primero en caer: vuelves con una vida",
   ["matto.one"] = "{name} vuelve con una vida",
   ["matto.many"] = "Vuelven con una vida: {names}",
+
+  -- multigiocatore
+  ["rules.goal.5"] = "Los bots también tienen 5 vidas y las pierden como tú. Quien llega a 0 deja la mesa y en la ronda siguiente se sienta otro; si caen todos, llegan enseguida nuevos rivales.",
+  ["rules.goal.6"] = "El primero de la mesa que llega a 0, tú o un bot, vuelve con 1 vida: la vida del loco, una sola por partida. Cuando te quedas sin vidas tú, la partida termina.",
+  ["tableWon.title"] = "¡MESA LIMPIA!",
+  ["tableWon.note"] = "Todos los bots fuera: llegan nuevos rivales",
+
+  -- multigiocatore
+  ["table.takeOrNot"] = "¿Te la llevas o no?",
+  ["table.take"] = "Me la llevo",
+  ["table.pass"] = "No me la llevo",
+  ["table.lastNo"] = "Eres el último: no puedes decir {n}",
+  ["table.lastPass"] = "Eres el último: nadie se la lleva, tú tampoco",
+  ["table.lastTake"] = "Eres el último: alguien se la lleva, tú también",
+  ["rules.goal.7"] = "El repartidor habla el último y no puede decir el número que iguala la suma de las apuestas a las cartas en la mano: con 5 cartas, si los demás han dicho 4, no puede decir 1.",
+  ["rules.one.4"] = "Solo se dice si te la llevas (1) o no (0). El último en hablar depende de los demás: si nadie se la lleva, no puede llevársela; si al menos uno se la lleva, debe llevársela.",
+
+  -- multigiocatore
+  ["update.title"] = "HAY QUE ACTUALIZAR",
+  ["update.body"] = "Para jugar con los demás hace falta la {new}: tienes la {mine}. Descárgala de GitHub e instálala encima, no pierdes nada. Contra los bots puedes jugar igualmente.",
+  ["update.download"] = "Descargar",
+  ["update.checking"] = "Compruebo tu versión…",
+  ["update.unknown"] = "GitHub no responde: jugad todos con la misma versión.",
+
+  -- multigiocatore
+  ["rules.mp.5"] = "Aquí también el repartidor habla el último y tiene un número prohibido, y en la mano de una carta solo se dice si te la llevas o no. Hace falta la última versión del juego, la misma para todos.",
 }

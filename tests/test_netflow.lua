@@ -25,7 +25,7 @@ T.it("ognuno è il posto 1 a casa sua e la partita arriva in fondo", function()
       f:update(0.01); local w = f:waitingHuman()
       if w then
         T.eq(m.turn, id); T.eq(f.ids[1], id)
-        if w == "predict" then local l = f.mano:legalPredictions(1); T.ok(f:predict(l[#l])); else T.ok(f:play(f.mano.hands[1][1].id)) end
+        if w == "predict" then local l = f.mano:legalPredictions(1); T.eq(l, m.mano:legalPredictions(m:seat(m.turn)), "stesse scelte di chi ospita"); T.ok(f:predict(l[#l])); else T.ok(f:play(f.mano.hands[1][1].id)) end
         T.eq(f:waitingHuman(), nil)   -- non si può rispondere due volte
       end
     end

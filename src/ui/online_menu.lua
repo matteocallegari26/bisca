@@ -7,6 +7,8 @@ local Scenes = require("src.ui.scenes")
 local Online = require("src.net.online")
 local Ports = require("src.net.ports")
 local Rooms = require("src.net.rooms")
+local Latest = require("src.net.latest")
+local VERSION = require("src.version")
 
 local Menu = {}
 
@@ -70,6 +72,11 @@ function Menu:enter(params)
       labelFn = function() local r = self:row(i); return I18n.t(r and r.state == "game" and "mp.watch" or "mp.join") end,
       onClick = function() local r = self:row(i); if r then self:blur(); self.online:join(r) end end}
   end
+  -- versione vecchia: si può solo scaricare quella nuova o tornare indietro
+  self.downloadButton = W.button{x = 126, y = 168, w = 110, h = 18, tkey = "update.download", style = "primary", onClick = function() self:download() end}
+  self.oldBackButton = W.button{x = 244, y = 168, w = 110, h = 18, tkey = "common.back", style = "secondary", onClick = function() self:back() end}
+  self.oldButtons = {self.downloadButton, self.oldBackButton}
+  if G.mode == "game" then Latest.check() end
   self:layout()
   if love.keyboard then love.keyboard.setKeyRepeat(true) end
 end
@@ -119,6 +126,7 @@ function Menu:blur()
 end
 
 function Menu:joinCode()
+  if self:checking() then return end      -- anche con Invio, non solo con il pulsante
   self:blur()
   self.online:join(self.codeField.value)
 end
@@ -129,6 +137,12 @@ function Menu:back()
   G.online = nil
   Scenes.go("title")
 end
+
+function Menu:download() love.system.openURL(Latest.URL) end
+
+-- Finché non si sa se la versione va bene non si apre e non si entra.
+function Menu:old() return Latest.state == "old" end
+function Menu:checking() return Latest.state == "checking" end
 
 function Menu:pages() return math.max(1, math.ceil(#self.online.rooms / ROWS)) end
 function Menu:row(i) return self.online.rooms[(self.page - 1) * ROWS + i] end
@@ -142,6 +156,8 @@ end
 
 function Menu:update(dt)
   self.t = self.t + dt
+  Latest.update()
+  if self:old() then return W.updateButtons(self.oldButtons, self.mouse.x, self.mouse.y) end
   local o = self.online
   if o.room then
     if not Scenes.going then Scenes.go("room") end
@@ -151,15 +167,16 @@ function Menu:update(dt)
   local free = not o.busy
   for m, b in pairs(self.modeButtons) do b.style = m == o.mode and "primary" or "ghost"; b.enabled = free end
   for v, b in pairs(self.visButtons) do b.style = v == self.public and "primary" or "ghost"; b.enabled = free end
-  self.createButton.enabled = free
-  self.joinButton.enabled = free and #self.codeField.value == 5
+  local go = free and not self:checking()
+  self.createButton.enabled = go
+  self.joinButton.enabled = go and #self.codeField.value == 5
   self.prev.visible, self.next.visible = self:pages() > 1, self:pages() > 1
   self.prev.enabled, self.next.enabled = self.page > 1, self.page < self:pages()
   self.retry.visible = o.mode == "net" and not o.client and o.server ~= ""
   for i, b in ipairs(self.rowButtons) do
     local r = self:row(i)
     b.visible = r ~= nil
-    b.enabled = free and r ~= nil and r.n < r.max
+    b.enabled = go and r ~= nil and r.n < r.max
   end
   W.updateButtons(self:activeButtons(), self.mouse.x, self.mouse.y)
 end
@@ -220,13 +237,26 @@ function Menu:draw()
   local msg, col
   if o.busy then msg, col = o.busy == "create" and "mp.creating" or "mp.joining", P.gold
   elseif o.error and not self.retry.visible then msg, col = o.error, P.red
-  elseif o.left then msg, col = o.left, P.red end
+  elseif o.left then msg, col = o.left, P.red
+  elseif self:checking() then msg, col = "update.checking", P.gold
+  elseif Latest.state == "unknown" then msg, col = "update.unknown", P.textDim end
   if msg then W.text(I18n.t(msg), 280, 250, {font = F.small, color = col, align = "center"}) end
+  if self:old() then self:drawOld() end
+end
+
+function Menu:drawOld()
+  local F = G.fonts
+  W.dim(0.7)
+  W.panel(112, 70, 256, 130, "boss")
+  W.text(I18n.t("update.title"), 240, 82, {font = F.big, color = P.gold, align = "center"})
+  W.text(I18n.t("update.body", {new = Latest.version or "?", mine = VERSION}), 126, 106, {font = F.small, color = P.cream, width = 228, align = "center"})
+  W.drawButtons(self.oldButtons)
 end
 
 function Menu:pointer(x, y) self.mouse.x, self.mouse.y = x, y end
 
 function Menu:press(x, y)
+  if self:old() then return W.pressButtons(self.oldButtons, x, y) end
   local onField = false
   if not self.online.busy then
     for _, f in ipairs(self.fields) do if f:press(x, y) then onField = true end end
@@ -236,9 +266,16 @@ function Menu:press(x, y)
   W.pressButtons(self:activeButtons(), x, y)
 end
 
-function Menu:text(t) for _, f in ipairs(self.fields) do f:text(t) end end
+function Menu:text(t)
+  if self:old() then return end
+  for _, f in ipairs(self.fields) do f:text(t) end
+end
 
 function Menu:key(k, ctrl)
+  if self:old() then
+    if k == "escape" then self:back() elseif k == "return" or k == "kpenter" then self:download() end
+    return
+  end
   if k == "tab" then
     local at = 0
     for i, f in ipairs(self.fields) do if f.focus then at = i end; f.focus = false end
