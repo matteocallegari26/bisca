@@ -53,7 +53,7 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
   float band = fract(h);
   float id = floor(h);
   float tone = 0.5 + 0.5 * sin(h * 6.2831853);
-  vec3 col = mix(colA, colB, smoothstep(0.10, 0.80, tone));
+  vec3 col = mix(colA, colB, 0.22 + 0.78 * smoothstep(0.05, 0.80, tone));
   // una vena ogni tanto è più chiara, con larghezza irregolare
   float pick = hash(vec2(id, 7.0));
   float vein = smoothstep(0.30, 0.46, band) * (1.0 - smoothstep(0.54, 0.74, band));
@@ -61,9 +61,9 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
   // filo sottile lungo il bordo della vena
   float wd = 0.020 + 0.022 * noise(q * 3.0);
   float thread = 1.0 - smoothstep(wd * 0.6, wd, abs(band - 0.27));
-  col = mix(col, colD, thread * 0.55 * step(0.30, pick));
+  col = mix(col, colD, thread * 0.40 * step(0.30, pick));
   float dark = 1.0 - smoothstep(0.0, 0.05, abs(band - 0.80));
-  col *= 1.0 - 0.20 * dark;
+  col *= 1.0 - 0.14 * dark;
   // fibra della carta, centro un poco più scuro per leggere le carte
   float fib = noise(vec2(p.x * 9.0, p.y * 150.0)) * 0.5 + noise(vec2(p.x * 150.0, p.y * 9.0)) * 0.5;
   col *= 0.93 + 0.12 * fib;

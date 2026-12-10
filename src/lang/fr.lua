@@ -81,7 +81,7 @@ return {
   ["table.boss"] = "BOSS",
   ["table.lives"] = "VIES",
   ["table.score"] = "POINTS",
-  ["table.sorsi"] = "Gorgées : {n}",
+  ["table.sorsi"] = "GORGÉES",
   ["table.pred"] = "ANNONCE",
   ["table.tricks"] = "PLIS",
   ["table.yourTurn"] = "À toi",

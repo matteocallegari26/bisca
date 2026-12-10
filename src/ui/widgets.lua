@@ -3,10 +3,14 @@ local P = require("src.gfx.palette")
 local Font = require("src.gfx.font")
 local Sfx = require("src.audio.sfx")
 local I18n = require("src.i18n")
+local Frames = require("src.gfx.frames")
 
 local Widgets = {}
 
 local SCREEN_W, SCREEN_H = 480, 270
+local WELL = P.hex("1f1b2a")
+local BRASS = P.hex("b9822f")
+local WOOD = P.hex("7a4a2a")
 
 local STYLES = {
   primary   = {fill = P.gold, text = P.ink},
@@ -60,33 +64,143 @@ function Widgets.text(str, x, y, opts)
   lg.setFont(prev)
 end
 
--- Rettangolo con angoli smussati (1 pixel).
-function Widgets.roundRect(x, y, w, h)
+-- Rettangolo pieno con gli angoli tondi (raggio r, 2.5 se non detto).
+function Widgets.roundRect(x, y, w, h, r)
+  r = math.min(r or 2.5, w / 2, h / 2)
+  love.graphics.rectangle("fill", x, y, w, h, r, r, 6)
+end
+
+-- Conca scura dentro un pannello: raggruppa i valori.
+function Widgets.well(x, y, w, h, r)
   local lg = love.graphics
-  lg.rectangle("fill", x + 1, y, w - 2, h)
-  lg.rectangle("fill", x, y + 1, w, h - 2)
+  r = r or 3
+  lg.setColor(1, 1, 1, 0.07); Widgets.roundRect(x, y + 0.75, w, h, r)
+  lg.setColor(P.ink); Widgets.roundRect(x, y, w, h, r)
+  lg.setColor(WELL); Widgets.roundRect(x + 0.5, y + 1, w - 1, h - 1.5, r - 0.5)
+  lg.setColor(1, 1, 1, 1)
+end
+
+-- Insegna di legno con il titolo, centrata in (cx, cy).
+function Widgets.sign(text, cx, cy, color)
+  local lg, font = love.graphics, fonts().big
+  local w, h = font:getWidth(text) + 30, 19
+  local x, y = cx - w / 2, cy - h / 2
+  lg.setColor(0, 0, 0, 0.4); Widgets.roundRect(x + 1, y + 2, w, h, 4)
+  lg.setColor(P.ink); Widgets.roundRect(x, y, w, h, 4)
+  lg.setColor(WOOD); Widgets.roundRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5, 3.5)
+  -- venature, filo di luce e bordo in ombra
+  lg.setColor(P.shade(WOOD, 0.82))
+  for i = 1, 4 do lg.rectangle("fill", x + 4 + (i * 13) % 9, y + 1.5 + i * 3.25, w - 12 - (i * 7) % 11, 0.5) end
+  lg.setColor(P.mix(WOOD, P.white, 0.35)); lg.rectangle("fill", x + 4, y + 0.75, w - 8, 0.75)
+  lg.setColor(P.shade(WOOD, 0.6)); lg.rectangle("fill", x + 4, y + h - 2.25, w - 8, 1.5)
+  for _, nx in ipairs({x + 6, x + w - 6}) do
+    lg.setColor(P.ink); lg.circle("fill", nx, cy, 1.75)
+    lg.setColor(P.gold); lg.circle("fill", nx, cy, 1.25)
+  end
+  Widgets.text(text, cx, Widgets.textY(font, y, h - 0.5), {font = font, color = color or P.gold, align = "center"})
+end
+
+-- Ritratto di un avversario centrato in (x, y), in una cornice d'ottone.
+function Widgets.portrait(img, x, y)
+  local lg = love.graphics
+  lg.setColor(0, 0, 0, 0.4); Widgets.roundRect(x - 13.5, y - 12.5, 29, 29, 3)
+  lg.setColor(P.ink); Widgets.roundRect(x - 14.5, y - 14.5, 29, 29, 3)
+  lg.setColor(BRASS); Widgets.roundRect(x - 13.75, y - 13.75, 27.5, 27.5, 2.5)
+  lg.setColor(P.mix(BRASS, P.white, 0.45)); lg.rectangle("fill", x - 11.5, y - 13.75, 23, 0.5)
+  lg.setColor(P.shade(BRASS, 0.6)); lg.rectangle("fill", x - 11.5, y + 13.25, 23, 0.5)
+  lg.setColor(P.ink); Widgets.roundRect(x - 12.5, y - 12.5, 25, 25, 1)
+  lg.setColor(1, 1, 1, 1)
+  lg.draw(img, x - 12, y - 12)
+end
+
+-- Scala con cui un testo grande sta in maxw senza superare max, a quarti.
+function Widgets.fitScale(font, text, maxw, max)
+  local w = font:getWidth(text)
+  return math.max(0.5, math.min(max, math.floor(maxw / math.max(1, w) * 4) / 4))
+end
+
+-- Riquadro con etichetta e valore grande centrato. opts: color, scale (massima),
+-- pulse (0..1, ingrandisce il valore), icon (disegnata a sinistra del valore).
+function Widgets.stat(x, y, w, h, label, value, opts)
+  opts = opts or {}
+  local lg, F = love.graphics, fonts()
+  Widgets.well(x, y, w, h)
+  -- un'etichetta troppo lunga si rimpicciolisce quanto basta
+  local lk = math.min(1, (w - 4) / math.max(1, F.small:getWidth(label)))
+  lg.push()
+  lg.translate(x + w / 2, y + 3); lg.scale(lk, lk)
+  Widgets.text(label, 0, 0, {font = F.small, color = P.textDim, align = "center"})
+  lg.pop()
+  local iw = opts.icon and opts.icon:getWidth() + 3 or 0
+  local k = Widgets.fitScale(F.big, value, w - 8 - iw, opts.scale or 1)
+  local cy = y + 11 + (h - 12) / 2
+  local tw = F.big:getWidth(value) * k + iw
+  lg.push()
+  lg.translate(x + w / 2, cy); lg.scale(1 + (opts.pulse or 0) * 0.25)
+  if opts.icon then
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(opts.icon, -tw / 2, -opts.icon:getHeight() / 2)
+  end
+  lg.translate(iw / 2, 0); lg.scale(k, k)
+  Widgets.text(value, 0, -6.5, {font = F.big, color = opts.color or P.white, align = "center"})
+  lg.pop()
+  lg.setColor(1, 1, 1, 1)
+end
+
+-- Riquadro delle vite: etichetta e cuori, cinque per riga.
+Widgets.HEART_K, Widgets.HEART_DX, Widgets.HEART_DY = 1.5, 15, 13
+function Widgets.heartPos(x, y, w, i)
+  local col, row = (i - 1) % 5, math.floor((i - 1) / 5)
+  return x + w / 2 - 2.5 * Widgets.HEART_DX + 0.75 + col * Widgets.HEART_DX, y + 12 + row * Widgets.HEART_DY
+end
+function Widgets.livesHeight(slots) return 14 + math.ceil(slots / 5) * Widgets.HEART_DY end
+function Widgets.lives(x, y, w, label, lives, slots)
+  local S, k = G.sprites, Widgets.HEART_K
+  Widgets.well(x, y, w, Widgets.livesHeight(slots))
+  Widgets.text(label, x + w / 2, y + 3, {font = fonts().small, color = P.textDim, align = "center"})
+  love.graphics.setColor(1, 1, 1, 1)
+  for i = 1, slots do
+    local hx, hy = Widgets.heartPos(x, y, w, i)
+    love.graphics.draw(i <= lives and S.heart or S.heartEmpty, hx, hy, 0, k, k)
+  end
+end
+
+-- Posto vuoto per una carta o un jolly: sagoma scura con bordo tratteggiato.
+function Widgets.slot(x, y, w, h)
+  local lg = love.graphics
+  lg.setColor(0, 0, 0, 0.26); Widgets.roundRect(x, y, w, h, 2.75)
+  lg.setColor(1, 1, 1, 0.22)
+  local d, g = 3, 2.5
+  local function dash(n, f) local i = 4; while i < n - 4 do f(i, math.min(d, n - 4 - i)); i = i + d + g end end
+  dash(w, function(i, l) lg.rectangle("fill", x + i, y + 1, l, 0.75); lg.rectangle("fill", x + i, y + h - 1.75, l, 0.75) end)
+  dash(h, function(i, l) lg.rectangle("fill", x + 1, y + i, 0.75, l); lg.rectangle("fill", x + w - 1.75, y + i, 0.75, l) end)
+  lg.setColor(1, 1, 1, 1)
 end
 
 local PANELS = {
-  dark  = {fill = P.panel, edge = P.panelEdge, alpha = 0.95},
-  light = {fill = P.cream, edge = P.creamDark, alpha = 1},
-  boss  = {fill = P.mix(P.redDark, P.ink, 0.4), edge = P.red, alpha = 0.97},
-  gold  = {fill = P.panel, edge = P.gold, alpha = 0.97},
+  dark  = {fill = P.hex("2b2638"), edge = P.panelEdge, frame = "wood"},
+  light = {fill = P.cream, edge = P.creamDark},
+  boss  = {fill = P.hex("5a1c30"), edge = P.red, frame = "red"},
+  gold  = {fill = P.hex("2b2638"), edge = P.gold, frame = "gold"},
 }
 
+-- Pannello. Quelli grandi sono lavagne con la cornice, i piccoli targhette.
 function Widgets.panel(x, y, w, h, style)
   local s = PANELS[style or "dark"] or PANELS.dark
   local lg = love.graphics
-  lg.setColor(0, 0, 0, 0.35)
-  Widgets.roundRect(x + 2, y + 2, w, h)
-  lg.setColor(P.ink)
-  Widgets.roundRect(x, y, w, h)
-  lg.setColor(s.edge[1], s.edge[2], s.edge[3], s.alpha)
-  lg.rectangle("fill", x + 1, y + 1, w - 2, h - 2)
-  lg.setColor(s.fill[1], s.fill[2], s.fill[3], s.alpha)
-  lg.rectangle("fill", x + 2, y + 2, w - 4, h - 4)
-  lg.setColor(1, 1, 1, 0.06)
-  lg.rectangle("fill", x + 2, y + 2, w - 4, 1)
+  local frames = G and G.sprites and G.sprites.frame
+  if s.frame and frames and w >= 90 and h >= 60 then
+    lg.setColor(0, 0, 0, 0.40); Widgets.roundRect(x + 2, y + 3, w, h, 4.5)
+    lg.setColor(1, 1, 1, 1)
+    Frames.draw(frames[s.frame], x, y, w, h)
+    return
+  end
+  lg.setColor(0, 0, 0, 0.40); Widgets.roundRect(x + 1.25, y + 2, w, h, 3)
+  lg.setColor(P.ink); Widgets.roundRect(x, y, w, h, 3)
+  lg.setColor(s.edge); Widgets.roundRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5, 2.5)
+  lg.setColor(P.shade(s.edge, 0.7)); lg.rectangle("fill", x + 3, y + h - 1.5, w - 6, 0.75)
+  lg.setColor(s.fill); Widgets.roundRect(x + 1.75, y + 1.75, w - 3.5, h - 3.5, 1.75)
+  lg.setColor(1, 1, 1, 0.08); lg.rectangle("fill", x + 3, y + 2, w - 6, 0.75)
   lg.setColor(1, 1, 1, 1)
 end
 
@@ -151,25 +265,25 @@ function Widgets.drawButton(b)
   local style = STYLES[b.style] or STYLES.primary
   local on = b.enabled ~= false
   local hk = on and (b.hk or (b.hover and 1 or 0)) or 0
-  local fill = on and P.mix(style.fill, P.white, 0.12 * hk) or P.panelLight
+  local fill = on and P.mix(style.fill, P.white, 0.14 * hk) or P.hex("474057")
   local x, w, h = b.x, b.w, b.h
-  -- posizione arrotondata al mezzo pixel (il canvas ha densità 2)
-  local y = math.floor((b.y - hk * 1.5 + (b.press or 0) * 2) * 2 + 0.5) / 2
-  lg.setColor(0, 0, 0, 0.45)
-  Widgets.roundRect(b.x + 1, b.y + 2, w, h)
-  lg.setColor(P.ink)
-  Widgets.roundRect(x, y, w, h)
-  lg.setColor(fill)
-  lg.rectangle("fill", x + 1, y + 1, w - 2, h - 2)
-  lg.setColor(P.shade(fill, 1.25))
-  lg.rectangle("fill", x + 1, y + 1, w - 2, 1)
-  lg.setColor(P.shade(fill, 0.72))
-  lg.rectangle("fill", x + 1, y + h - 2, w - 2, 1)
+  -- tasto con lo spessore: la faccia sale col mouse sopra e scende premuta
+  local lip = h >= 16 and 2.5 or 2
+  local press = math.max(-0.5, math.min(1, b.press or 0))
+  local y = math.floor((b.y - hk * 1 + press * lip) * 4 + 0.5) / 4
+  local fh = h - lip
+  local r = math.min(3.5, fh / 3)
+  lg.setColor(0, 0, 0, 0.42); Widgets.roundRect(x + 0.75, b.y + 2, w, h, r)
+  lg.setColor(P.ink); Widgets.roundRect(x, y, w, b.y + h - y, r)
+  lg.setColor(P.shade(fill, 0.56)); Widgets.roundRect(x + 0.75, y + 0.75, w - 1.5, b.y + h - y - 1.5, r - 0.5)
+  lg.setColor(fill); Widgets.roundRect(x + 0.75, y + 0.75, w - 1.5, fh - 1, r - 0.5)
+  lg.setColor(P.mix(fill, P.white, 0.40)); lg.rectangle("fill", x + r, y + 0.75, w - r * 2, 0.75)
+  lg.setColor(1, 1, 1, 0.07); lg.rectangle("fill", x + 1.5, y + 1.5, w - 3, (fh - 2) * 0.45)
   local f = fonts()
   local font = b.font or (f and f.small) or lg.getFont()
   local tc = on and style.text or P.textDim
   local label = Widgets.label(b)
-  Widgets.text(label, x + math.floor(w / 2), Widgets.textY(font, y, h),
+  Widgets.text(label, x + math.floor(w / 2), Widgets.textY(font, y, fh),
     {font = font, color = tc, align = "center", shadow = (tc ~= P.ink)})
   -- nel giro di screenshot si annotano i testi che escono dal pulsante
   if G and G.mode == "screenshot" and font:getWidth(label) > w - 4 then

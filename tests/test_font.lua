@@ -41,4 +41,25 @@ T.it("il font ha la lineetta lunga usata nei testi dell'interfaccia", function()
   local Font = require("src.gfx.font")
   T.ok(Font.CHARSET:find("—", 1, true) ~= nil)
 end)
+T.it("le lettere piccole con l'occhio hanno il buco aperto e la esse no", function()
+  -- conta i pixel vuoti che non si raggiungono dal bordo: sono i buchi
+  local function holes(ch)
+    local g = Font.hdGlyph(Font.SMALL, ch, 4)
+    local w, h = g:getDimensions()
+    local seen, stack, n = {}, {}, 0
+    local function visit(x, y)
+      if x < -1 or y < -1 or x > w or y > h or seen[(y + 1) * (w + 2) + x + 1] then return end
+      if x >= 0 and y >= 0 and x < w and y < h and select(4, g:getPixel(x, y)) > 0 then return end
+      seen[(y + 1) * (w + 2) + x + 1] = true; n = n + 1; stack[#stack + 1] = {x, y}
+    end
+    visit(-1, -1)
+    while #stack > 0 do local p = table.remove(stack)
+      visit(p[1] + 1, p[2]); visit(p[1] - 1, p[2]); visit(p[1], p[2] + 1); visit(p[1], p[2] - 1) end
+    local empty = 0
+    g:mapPixel(function(_, _, r, gg, b, a) if a == 0 then empty = empty + 1 end return r, gg, b, a end)
+    return empty - (n - 2 * (w + 2) - 2 * h)
+  end
+  for _, ch in ipairs({"a", "e", "é", "o", "¤"}) do T.ok(holes(ch) >= 6, ch .. ": " .. holes(ch)) end
+  T.eq(holes("s"), 0)
+end)
 end)

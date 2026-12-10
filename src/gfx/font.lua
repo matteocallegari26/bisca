@@ -118,7 +118,7 @@ local S_SYM = {
   ["8"] = ".##. #..# .##. #..# .##.", ["9"] = ".##. #..# .### ...# .##.",
   [" "] = "... ... ... ... ...",
   ["+"] = "... .#. ### .#. ...",       ["-"] = "... ... ### ... ...",
-  ["×"] = "... #.# .#. #.# ...",       ["¤"] = ".###. #.### ##### ##### .###.",
+  ["×"] = "... #.# .#. #.# ...",       ["¤"] = ".###.. #...#. #.#.#. #...#. .###..",
   ["?"] = "###. ...# .##. .... .#..",  ["!"] = "# # # . #",
   ["."] = ". . . . #",                 [","] = ".. .. .. .. .# #.",
   [":"] = ". # . # .",                 [";"] = ".. .# .. .# #. ..",
@@ -166,6 +166,17 @@ local S_FULL = {
   ["ï"] = "... #.# ... .#. .#. .#. .#. ...",
 }
 
+-- Segni troppo fitti per la griglia: in alta definizione si disegnano a tratti
+-- (centri delle celle, righe contate da 0), con penna r più sottile.
+local S_STROKES = {
+  e = {r = 0.46, 0, 4.55, 3, 4.55,  3, 4.55, 3, 3.9,  3, 3.9, 2.2, 2.95,  2.2, 2.95, 0.8, 2.95,
+       0.8, 2.95, 0, 3.8,  0, 3.8, 0, 5.2,  0, 5.2, 0.8, 6.05,  0.8, 6.05, 2.9, 6.05},
+  s = {r = 0.46, 2.9, 2.95, 0.8, 2.95,  0.8, 2.95, 0, 3.7,  0, 3.7, 0.8, 4.5,  0.8, 4.5, 2.2, 4.5,
+       2.2, 4.5, 3, 5.3,  3, 5.3, 2.2, 6.05,  2.2, 6.05, 0.1, 6.05},
+  ["¤"] = {r = 0.40, 1.2, 2.1, 2.8, 2.1,  2.8, 2.1, 3.9, 3.2,  3.9, 3.2, 3.9, 4.8,  3.9, 4.8, 2.8, 5.9,
+       2.8, 5.9, 1.2, 5.9,  1.2, 5.9, 0.1, 4.8,  0.1, 4.8, 0.1, 3.2,  0.1, 3.2, 1.2, 2.1,  2, 3.6, 2, 4.4},
+}
+
 local function buildSmall()
   local h = 8
   local g = {}
@@ -182,7 +193,10 @@ local function buildSmall()
       g[ch] = rows
     end
   end
-  return {h = h, top = 2, capH = 5, glyphs = g}
+  local strokes = {}
+  for ch, st in pairs(S_STROKES) do strokes[ch] = st end
+  for ch, info in pairs(ACCENTED) do strokes[ch] = S_STROKES[info[1] ] end
+  return {h = h, top = 2, capH = 5, glyphs = g, strokes = strokes}
 end
 
 ---------------------------------------------------------------- BIG
@@ -231,7 +245,7 @@ local B_SYM = {
   ["+"] = "..... ..#.. ..#.. ##### ..#.. ..#.. .....",
   ["-"] = ".... .... .... #### .... .... ....",
   ["×"] = "..... #...# .#.#. ..#.. .#.#. #...# .....",
-  ["¤"] = "..###.. .#####. ##.#### ####### ####### .#####. ..###..",
+  ["¤"] = "..###.... .#...#... #..#..#.. #..#..#.. #..#..#.. .#...#... ..###....",
   ["?"] = ".###. #...# ....# ...#. ..#.. ..... ..#..",
   ["!"] = "## ## ## ## ## .. ##",
   ["."] = ".. .. .. .. .. ## ##",
@@ -323,7 +337,9 @@ function Font.hdGlyph(data, ch, k)
   local img = love.image.newImageData(w * k, h * k)
   local function on(x, y) return x >= 0 and y >= 0 and x < w and y < h and rows[y + 1]:byte(x + 1) == 35 end
   local segs = {}
-  for y = 0, h - 1 do
+  -- un segno a tratti prende dalla griglia solo l'accento
+  local strokes = data.strokes and data.strokes[ch]
+  for y = 0, (strokes and data.top or h) - 1 do
     for x = 0, w - 1 do
       if on(x, y) then
         local e, s = on(x + 1, y), on(x, y + 1)
@@ -345,8 +361,12 @@ function Font.hdGlyph(data, ch, k)
     g[1], g[3] = ox + g[1] * sx, ox + g[3] * sx
     g[2], g[4] = oy + g[2] * sy, oy + g[4] * sy
   end
-  -- estremità un po' squadrate: distanza con esponente 3 invece del cerchio
   local R = data.weight or 0.56
+  for _, g in ipairs(segs) do g[5] = R end
+  for i = 1, strokes and #strokes or 0, 4 do
+    segs[#segs + 1] = {strokes[i], strokes[i + 1], strokes[i + 2], strokes[i + 3], strokes.r}
+  end
+  -- estremità un po' squadrate: distanza con esponente 3 invece del cerchio
   for py = 0, h * k - 1 do
     for px = 0, w * k - 1 do
       local x, y = (px + 0.5) / k - 0.5, (py + 0.5) / k - 0.5
@@ -357,6 +377,7 @@ function Font.hdGlyph(data, ch, k)
         local t = l2 > 0 and math.max(0, math.min(1, ((x - g[1]) * dx + (y - g[2]) * dy) / l2)) or 0
         local ex, ey = math.abs(x - g[1] - dx * t), math.abs(y - g[2] - dy * t)
         local inside
+        local R = g[5]
         if dx ~= 0 and dy ~= 0 then inside = ex * ex + ey * ey <= R * R
         else inside = ex * ex * ex + ey * ey * ey <= R * R * R end
         if inside then img:setPixel(px, py, 1, 1, 1, 1); break end

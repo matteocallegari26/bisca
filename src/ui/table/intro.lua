@@ -109,7 +109,7 @@ function Table:bossTooltip()
   if not b then return false end
   local L = self:panelLayout()
   local mx, my = self.mouse.x, self.mouse.y
-  if mx >= 8 and mx < 96 and my >= L.boss and my < L.boss + 30 then
+  if mx >= L.x and mx < L.x + L.w and my >= L.boss and my < L.boss + L.bossH then
     W.tooltip(Bosses.name(b.id) .. "\n" .. Bosses.desc(b.id), mx, my, {width = 140})
     return true
   end

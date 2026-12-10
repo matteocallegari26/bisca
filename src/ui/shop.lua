@@ -304,33 +304,16 @@ end
 ---------------------------------------------------------------- disegno
 
 function ShopUI:drawInfo()
-  local F, S, run = G.fonts, G.sprites, self.run
-  local lg = love.graphics
+  local S, run = G.sprites, self.run
   W.panel(4, 4, 96, 262, "dark")
-  W.text(I18n.t("shop.coins"), 12, 12, {font = F.small, color = P.textDim})
-  local k = 1 + self.coinPulse.v * 0.3
-  lg.push()
-  lg.translate(14, 30); lg.scale(k, k)
-  lg.setColor(1, 1, 1, 1)
-  lg.draw(S.coin, -2, -4)
-  W.text(Fmt.int(run.coins), 14, -9, {font = F.big, color = P.gold})
-  lg.pop()
-  W.text(I18n.t("shop.lives"), 12, 48, {font = F.small, color = P.textDim})
-  local slots = math.max(5, run.lives)
-  for i = 1, slots do
-    local col, row = (i - 1) % 5, math.floor((i - 1) / 5)
-    lg.draw(i <= run.lives and S.heart or S.heartEmpty, 12 + col * 11, 58 + row * 10)
-  end
-  local y = 58 + math.ceil(slots / 5) * 10 + 8
-  W.text(I18n.t("shop.score"), 12, y, {font = F.small, color = P.textDim})
-  W.text(Fmt.int(run.score), 92, y + 10, {font = F.big, color = P.gold, align = "right"})
-  y = y + 30
-  W.text(I18n.t("shop.giro"), 12, y, {font = F.small, color = P.textDim})
-  W.text(tostring(run.giro), 92, y, {font = F.small, color = P.white, align = "right"})
-  W.text(I18n.t("shop.bots"), 12, y + 11, {font = F.small, color = P.textDim})
-  W.text(tostring(run.nBots), 92, y + 11, {font = F.small, color = P.white, align = "right"})
-  W.text(I18n.t("shop.jokers"), 12, y + 22, {font = F.small, color = P.textDim})
-  W.text(#run.jokers .. "/" .. Config.maxJokers, 92, y + 22, {font = F.small, color = P.white, align = "right"})
+  local x, w = 10, 84
+  local half = w / 2 - 1.5
+  W.stat(x, 11, w, 40, I18n.t("shop.coins"), Fmt.int(run.coins), {color = P.gold, scale = 1.5, icon = S.coin, pulse = self.coinPulse.v})
+  W.stat(x, 58, w, 38, I18n.t("shop.score"), Fmt.int(run.score), {color = P.gold, scale = 1.5})
+  W.lives(x, 103, w, I18n.t("shop.lives"), run.lives, math.max(5, run.lives))
+  W.stat(x, 202, half, 27, I18n.t("shop.giro"), tostring(run.giro))
+  W.stat(x + half + 3, 202, half, 27, I18n.t("shop.bots"), tostring(run.nBots))
+  W.stat(x, 232, w, 27, I18n.t("shop.jokers"), #run.jokers .. "/" .. Config.maxJokers)
 end
 
 function ShopUI:drawOffers()
@@ -350,17 +333,19 @@ function ShopUI:drawOffers()
         lg.translate(x, y); lg.scale(pop, pop); lg.translate(-x, -y)
         local price = "¤" .. Run.jokerPrice(id)
         local pw = F.small:getWidth(price) + 10
-        lg.setColor(P.ink); W.roundRect(math.floor(x - pw / 2), math.floor(y - 45), pw, 11)
-        lg.setColor(P.gold); lg.rectangle("fill", math.floor(x - pw / 2) + 1, math.floor(y - 44), pw - 2, 9)
-        W.text(price, x, math.floor(y - 44), {font = F.small, color = P.ink, align = "center", shadow = false})
+        local px, py = x - pw / 2, y - 46
+        lg.setColor(0, 0, 0, 0.4); W.roundRect(px + 0.5, py + 1.5, pw, 12, 3)
+        lg.setColor(P.ink); W.roundRect(px, py, pw, 12, 3)
+        lg.setColor(P.goldDark); W.roundRect(px + 0.75, py + 0.75, pw - 1.5, 10.5, 2.5)
+        lg.setColor(P.gold); W.roundRect(px + 0.75, py + 0.75, pw - 1.5, 9.5, 2.5)
+        W.text(price, x, py + 1.5, {font = F.small, color = P.ink, align = "center", shadow = false})
         drawJokerImg(id, x, y, CARD_S * (1 + v.hk * 0.05), math.sin(self.t * 1.1 + i) * 0.02 + v.hk * 0.03)
         lg.pop()
         W.text(Jokers.name(id), x, 125, {font = F.small, color = P.cream, align = "center", alpha = clamp01(pop)})
         W.text(Jokers.rarityName(id), x, 135, {font = F.small, color = rc.light or rc.main, align = "center", alpha = clamp01(pop)})
       end
     elseif not id then
-      lg.setColor(1, 1, 1, 0.07)
-      W.roundRect(x - 22, OFFER_Y - 31, 45, 63)
+      W.slot(x - 22.5, OFFER_Y - 31.5, 45, 63)
       W.text(I18n.t("shop.soldOut"), x, OFFER_Y - 3, {font = F.small, color = P.textDim, align = "center"})
     end
   end
@@ -371,9 +356,7 @@ function ShopUI:drawColumn()
   for i = 1, Config.maxJokers do
     if not self.run.jokers[i] then
       local s = Layout.jokerSlot(i)
-      lg.setColor(1, 1, 1, 0.08)
-      W.roundRect(s.x - 15, s.y - 21, 30, 42)
-      lg.setColor(1, 1, 1, 1)
+      W.slot(s.x - 15, s.y - 21, 30, 42)
     end
   end
   for idx, inst in ipairs(self:columnOrder()) do
@@ -430,8 +413,8 @@ function ShopUI:draw()
   local F = G.fonts
   self:drawInfo()
   local wave = math.sin(self.t * 2) * 1.5
-  W.text(I18n.t("shop.title"), 268, 10 + wave, {font = F.big, color = P.gold, align = "center"})
-  W.text(I18n.t("shop.subtitle", {n = self.run.giro}), 268, 26, {font = F.small, color = P.textDim, align = "center"})
+  W.sign(I18n.t("shop.title"), 268, 15 + wave * 0.5)
+  W.text(I18n.t("shop.subtitle", {n = self.run.giro}), 268, 28, {font = F.small, color = P.cream, align = "center"})
   self:drawOffers()
   self:drawBossNotice()
   self:drawColumn()

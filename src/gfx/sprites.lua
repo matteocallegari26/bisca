@@ -9,6 +9,7 @@ local Ink = require("src.gfx.ink")
 local Suits = require("src.gfx.suits")
 local CardsArt = require("src.gfx.cards_art")
 local JokersArt = require("src.gfx.jokers_art")
+local Frames = require("src.gfx.frames")
 
 -- Misure logiche degli sprite. I dati hanno RES pixel reali per pixel logico.
 local Sprites = {CARD_W = 34, CARD_H = 52, JOKER_W = 30, JOKER_H = 42, BOT_SIZE = 24, RES = 4}
@@ -92,6 +93,7 @@ function Sprites.steps()
     add("suit", s, function() return Suits.image(s, 28) end)
     add("suitBig", s, function() return Suits.image(s, 64) end)
   end
+  for _, name in ipairs({"wood", "red", "gold"}) do add("frame", name, function() return Frames.data(name) end) end
   add(nil, "back", CardsArt.back)
   for id = 1, 40 do add("card", id, function() return CardsArt.face(Cards.byId[id]) end) end
   for _, def in ipairs(Jokers.defs) do add("joker", def.id, function() return JokersArt.joker(def) end) end
