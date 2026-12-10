@@ -59,6 +59,28 @@ function G.startGame(continueSaved)
   return true
 end
 
+-- Registra le scene e apre la prima (dopo che le immagini sono pronte).
+local function startScenes(a)
+  local scenes = require("src.ui.scenes")
+  for _, name in ipairs({"title", "options", "rules", "pause", "language"}) do
+    scenes.register(name, require("src.ui." .. name))
+  end
+  scenes.register("table", require("src.ui.table.table"))
+  scenes.register("giroEnd", require("src.ui.giro_end"))
+  scenes.register("shop", require("src.ui.shop"))
+  scenes.register("gameOver", require("src.ui.gameover"))
+  G.scenes = scenes
+
+  if mode == "screenshot" then
+    G.tour = require("src.debug.tour")
+    G.tour.run(a.dir, a.only)
+  else
+    -- al primo avvio (nessuna lingua salvata) si sceglie la lingua
+    scenes.switch(require("src.ui.language").startScene(G.settings), {first = true})
+    if mode == "smoke" then smokeFrames = 60 end
+  end
+end
+
 function love.load(argv)
   local a = Args.parse(argv or {})
   mode = a.mode
@@ -98,27 +120,20 @@ function love.load(argv)
   G.display.crt = G.settings.get("crt")
   G.fonts = require("src.gfx.font").build()
   love.graphics.setFont(G.fonts.small)
-  G.sprites = require("src.gfx.sprites").build()
   G.sfx = require("src.audio.sfx")
   G.sfx.init()
   G.tween = require("src.gfx.tween").new()
   G.fx = require("src.gfx.fx").new()
-  G.scenes = require("src.ui.scenes")
-  for _, name in ipairs({"title", "options", "rules", "pause", "language"}) do
-    G.scenes.register(name, require("src.ui." .. name))
-  end
-  G.scenes.register("table", require("src.ui.table.table"))
-  G.scenes.register("giroEnd", require("src.ui.giro_end"))
-  G.scenes.register("shop", require("src.ui.shop"))
-  G.scenes.register("gameOver", require("src.ui.gameover"))
-
-  if mode == "screenshot" then
-    G.tour = require("src.debug.tour")
-    G.tour.run(a.dir, a.only)
+  G.sprites = require("src.gfx.sprites")
+  if mode == "game" then
+    -- le immagini si disegnano poco per volta, dietro la schermata di caricamento
+    G.loading = require("src.ui.loading").new(G.sprites.build, function()
+      G.loading = nil
+      startScenes(a)
+    end)
   else
-    -- al primo avvio (nessuna lingua salvata) si sceglie la lingua
-    G.scenes.switch(require("src.ui.language").startScene(G.settings), {first = true})
-    if mode == "smoke" then smokeFrames = 60 end
+    G.sprites.build()
+    startScenes(a)
   end
 end
 
@@ -128,6 +143,7 @@ function love.update(dt)
   G.display.update(dt)
   G.tween:update(dt)
   G.fx:update(dt)
+  if G.loading then G.loading:update(dt); return end
   if G.scenes then G.scenes.update(dt) end
   if G.tour then G.tour.update(dt) end
   if mode == "smoke" then
@@ -146,7 +162,7 @@ function love.draw()
   local dx, dy = G.fx:offset()
   love.graphics.push()
   love.graphics.translate(dx, dy)
-  if G.scenes then G.scenes.draw() end
+  if G.loading then G.loading:draw() elseif G.scenes then G.scenes.draw() end
   G.fx:draw()
   love.graphics.pop()
   if G.debugDraw then G.debugDraw() end

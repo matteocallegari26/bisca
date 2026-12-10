@@ -79,7 +79,7 @@ function Tour.defineSteps()
       love.graphics.draw(S.back, 362, 6)
       love.graphics.draw(S.heart, 400, 6); love.graphics.draw(S.heartEmpty, 411, 6); love.graphics.draw(S.coin, 422, 6)
       for s = 1, 4 do love.graphics.draw(S.suit[s], 400 + (s - 1) * 9, 18) end
-      love.graphics.draw(S.logo, 362, 64, 0, 0.55, 0.55)
+      for i = 1, 5 do love.graphics.draw(S.logoLetters[i], 362 + (i - 1) * 20, 64, 0, 0.5, 0.5) end
     end
     return 10
   end)

@@ -29,6 +29,7 @@ return {
   ["options.title"] = "OPZIONI",
   ["options.speed"] = "Velocità",
   ["options.volume"] = "Volume",
+  ["loading"] = "Mescolo il mazzo…",
   ["options.crt"] = "Effetto CRT",
   ["options.screen"] = "Schermo",
   ["options.language"] = "Lingua",

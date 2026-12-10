@@ -40,12 +40,13 @@ function Ink.new(wu, hu, s)
   local w, h = ceil(wu * s - 1e-6), ceil(hu * s - 1e-6)
   local data = love.image.newImageData(w, h)
   return setmetatable({w = w, h = h, s = s, data = data, p = ffi.cast("uint8_t*", data:getFFIPointer()),
-    ox = 0, oy = 0, k = 1}, Ink)
+    ox = 0, oy = 0, k = 1, fx = 1}, Ink)
 end
 
 -- Da qui in poi le forme si disegnano spostate in (x, y) e scalate di k.
-function Ink:at(x, y, k)
-  self.ox, self.oy, self.k = x or 0, y or 0, k or 1
+-- flip le ribalta in orizzontale attorno a x (la luce non si ribalta).
+function Ink:at(x, y, k, flip)
+  self.ox, self.oy, self.k, self.fx = x or 0, y or 0, k or 1, flip and -1 or 1
   return self
 end
 
@@ -76,12 +77,12 @@ end
 function Mask:poly(pts)
   local c = self.c
   local S = c.s * c.k
-  local OX, OY = c.ox * c.s, c.oy * c.s
+  local OX, OY, fx = c.ox * c.s, c.oy * c.s, c.fx
   local n = #pts / 2
   local X, Y = {}, {}
   local ymin, ymax, xmin, xmax = 1e9, -1e9, 1e9, -1e9
   for i = 1, n do
-    X[i], Y[i] = pts[i * 2 - 1] * S + OX, pts[i * 2] * S + OY
+    X[i], Y[i] = pts[i * 2 - 1] * S * fx + OX, pts[i * 2] * S + OY
     ymin, ymax = min(ymin, Y[i]), max(ymax, Y[i])
     xmin, xmax = min(xmin, X[i]), max(xmax, X[i])
   end
@@ -175,7 +176,7 @@ function Mask:line(pts, w0, w1, wm, straight)
   end
   local c = self.c
   local S = c.s * c.k
-  local OX, OY = c.ox * c.s, c.oy * c.s
+  local OX, OY, fx = c.ox * c.s, c.oy * c.s, c.fx
   local w, h, m, v = self.w, self.h, self.m, self.v
   local function disc(x, y, r)
     r = max(r, 0.5)
@@ -196,7 +197,7 @@ function Mask:line(pts, w0, w1, wm, straight)
     return w0 + (w1 - w0) * t
   end
   for i = 2, n do
-    local ax, ay, bx, by = pts[i * 2 - 3] * S + OX, pts[i * 2 - 2] * S + OY, pts[i * 2 - 1] * S + OX, pts[i * 2] * S + OY
+    local ax, ay, bx, by = pts[i * 2 - 3] * S * fx + OX, pts[i * 2 - 2] * S + OY, pts[i * 2 - 1] * S * fx + OX, pts[i * 2] * S + OY
     local d = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
     local steps = max(1, ceil(d / 0.4))
     for q = 0, steps do
@@ -300,7 +301,7 @@ function Ink:fill(mask, mat, opts)
         elseif hl > 0 and hole(x - hl, y - hl) then tone = "lite" end
         local c = B[tone]
         if tex then
-          local r = tex((x + 0.5 - OX) * inv, (y + 0.5 - OY) * inv, tone, x, y)
+          local r = tex((x + 0.5 - OX) * inv * self.fx, (y + 0.5 - OY) * inv, tone, x, y)
           if type(r) == "string" then c = B[r] elseif r then c = {bytes(r)} end
         end
         local o = i * 4

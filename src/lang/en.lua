@@ -25,6 +25,7 @@ return {
   ["options.title"] = "OPTIONS",
   ["options.speed"] = "Speed",
   ["options.volume"] = "Volume",
+  ["loading"] = "Shuffling the deck…",
   ["options.crt"] = "CRT effect",
   ["options.screen"] = "Display",
   ["options.language"] = "Language",

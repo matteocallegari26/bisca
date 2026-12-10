@@ -25,6 +25,7 @@ return {
   ["options.title"] = "OPTIONS",
   ["options.speed"] = "Vitesse",
   ["options.volume"] = "Volume",
+  ["loading"] = "Je mélange les cartes…",
   ["options.crt"] = "Effet CRT",
   ["options.screen"] = "Affichage",
   ["options.language"] = "Langue",
