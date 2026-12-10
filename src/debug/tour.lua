@@ -115,6 +115,7 @@ function Tour.defineSteps()
     titleDone(); G.scenes.current():openRecord(); return 70
   end)
   Tour.add("11_opzioni", function() titleDone(); G.scenes.push("options"); return 70 end)
+  Tour.add("12a_regole", function() titleDone(); G.scenes.push("rules", {page = 1}); return 70 end)
   Tour.add("12_regole", function() titleDone(); G.scenes.push("rules", {page = 2}); return 70 end)
   Tour.add("12b_regole", function() titleDone(); G.scenes.push("rules", {page = 4}); return 70 end)
   Tour.add("12c_regole", function() titleDone(); G.scenes.push("rules", {page = 5}); return 70 end)
@@ -208,6 +209,25 @@ function Tour.defineSteps()
         if t.text:find(sipsWord(), 1, true) and t.t > 0.12 then return true end
       end
       return false
+    end}
+  end)
+  local function bannerUp(sc) return sc.banner and sc.banner.icon and sc.banner.pop > 0.999 and sc.t - sc.banner.t > 0.4 end
+  Tour.add("32_matto", function()
+    local run = Run.new{seed = 5}
+    run.lives = 1
+    G.scenes.switch("table", {run = run, speed = 1.5, autoHuman = true})
+    return {max = 9000, done = function() return bannerUp(tableScene()) end}
+  end)
+  Tour.add("33_matto_rovescio", function()
+    local run = Run.new{seed = 7}
+    run.nBots, run.dealer, run.lives, run.mattoUsed, run.giro = 7, 1, 2, true, 2
+    run.startGiro = function(r) local i = Run.startGiro(r); r.boss = require("src.core.bosses").byId.rovescio; i.boss = r.boss; return i end
+    G.scenes.switch("table", {run = run, speed = 4})
+    return {max = 2000, done = function()
+      local sc = tableScene()
+      if sc.flow:waitingHuman() ~= "predict" or sc:dealing() then return false end
+      sc:pointer(130, 220)
+      return true
     end}
   end)
   local Bosses = require("src.core.bosses")
@@ -369,6 +389,21 @@ function Tour.defineSteps()
     return {max = 9000, done = function()
       for _, x in ipairs(G.fx.texts) do if x.t > 0.3 and x.text == I18n.t("mp.out") then return true end end
       return t.result ~= nil
+    end}
+  end)
+  Tour.add("66b_mp_matto", function()
+    local o = Fake.new{n = 8, seed = 12, delay = 0.2}
+    o.autoMe = true
+    local t = netTable(o, {[3] = 1, [6] = 1}, {speed = 1.5})
+    return {max = 20000, done = function() return bannerUp(t) end}
+  end)
+  Tour.add("66c_mp_uno", function()
+    local o = Fake.new{n = 8, seed = 12, delay = 0.2}
+    o.autoMe = true
+    local t = netTable(o, {[3] = 1, [1] = 1}, {speed = 4})
+    return {max = 30000, done = function()
+      local m = t.mano
+      return m and next(t.mattoShown) and m.handSize == 1 and not t:dealing() and m.predictions[2] ~= nil and m.predictions[3] ~= nil
     end}
   end)
   Tour.add("67_mp_guarda", function()

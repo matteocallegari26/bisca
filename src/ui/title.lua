@@ -1,6 +1,7 @@
 -- Schermata del titolo.
 local P = require("src.gfx.palette")
 local W = require("src.ui.widgets")
+local VERSION = require("src.version")
 local Scenes = require("src.ui.scenes")
 local Save = require("src.save")
 local Run = require("src.core.run")
@@ -177,7 +178,7 @@ function Title:draw(isTop)
       end
     end
   end
-  W.text("v1.0", 6, 258, {font = F.small, color = P.textDim})
+  W.text("v" .. VERSION, 6, 258, {font = F.small, color = P.textDim})
   -- lingua: compare con i pulsanti
   local lb = self.langButton
   local kl = intro(self.t, 0.9, 0.3)

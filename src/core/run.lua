@@ -32,6 +32,7 @@ function Run.new(opts)
   r.hitsThisGiro = 0
   r.lifePurchases = 0
   r.gameOver = false
+  r.mattoUsed = false      -- la vita del matto si ha una volta per partita
   r.shop = nil
   return r
 end
@@ -162,7 +163,13 @@ function Run:finishMano(mano)
   end
 
   if hit then self.hitsThisGiro = self.hitsThisGiro + 1 end
-  if self.lives <= 0 then self.gameOver = true end
+  if self.lives <= 0 then
+    if self.mattoUsed then
+      self.gameOver = true
+    else
+      self.mattoUsed, self.lives, result.matto = true, 1, true
+    end
+  end
   result.gameOver = self.gameOver
   return result
 end
@@ -344,6 +351,7 @@ function Run:serialize()
     score = self.score, sorsi = self.sorsi, nBots = self.nBots, dealer = self.dealer,
     bossId = self.boss and self.boss.id or false, bossQueue = queue,
     hitsThisGiro = self.hitsThisGiro, lifePurchases = self.lifePurchases, gameOver = self.gameOver,
+    matto = self.mattoUsed,
     jokers = jokers, shop = shop or false,
   }
 end
@@ -373,6 +381,7 @@ decodeRun = function(t)
   r.dealer = type(t.dealer) == "number" and t.dealer or nil
   r.hitsThisGiro, r.lifePurchases = t.hitsThisGiro, t.lifePurchases
   r.gameOver = t.gameOver == true
+  r.mattoUsed = t.matto == true      -- i salvataggi di prima non ce l'hanno: spetta ancora
   r.boss = (type(t.bossId) == "string" and Bosses.byId[t.bossId]) or nil
   r.bossQueue = {}
   for _, id in ipairs(t.bossQueue) do

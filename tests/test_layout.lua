@@ -8,6 +8,11 @@ end)
 T.it("la mano di 5 carte sta tra i pannelli", function()
   for n = 1, 5 do for _, c in ipairs(Layout.hand(n)) do T.ok(c.x - 17 >= 104 and c.x + 17 <= 432 and c.y + 26 <= 270) end end
 end)
+T.it("la scala dei semi sta nell'angolo, senza toccare pannello, mano e carte dei bot", function()
+  local L = Layout.LEGEND; T.ok(L.x >= 102 and L.y + L.h <= 270)
+  for n = 1, 5 do for _, c in ipairs(Layout.hand(n)) do local half = 17 * math.cos(c.r) + 26 * math.abs(math.sin(c.r)); T.ok(c.x - half >= L.x + L.w, n) end end
+  for nb = 1, 7 do for p = 2, nb + 1 do T.ok(Layout.seats(nb)[p].y + 56 <= L.y, nb .. ":" .. p) end end
+end)
 T.it("i posti girano in senso antiorario: il primo bot a destra, l'ultimo a sinistra", function()
   for nb = 3, 7 do local s = Layout.seats(nb); T.ok(s[2].x > 268 and s[nb + 1].x < 268, nb) end
 end)

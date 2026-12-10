@@ -114,6 +114,7 @@ function Flow:closeMano()
   for _, rw in ipairs(result.rewards) do
     events[#events + 1] = {type = "reward", jokerIndex = rw.jokerIndex, reward = rw.reward}
   end
+  if result.matto then events[#events + 1] = {type = "matto"} end
   self:emit(events)
   if run.gameOver then
     self:emit({{type = "gameOver"}})

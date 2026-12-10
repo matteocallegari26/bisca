@@ -53,7 +53,7 @@ return {
   ["rules.goal.1"] = "A ogni mano tutti ricevono lo stesso numero di carte. Prima di giocare ognuno dichiara quante prese farà, da 0 al numero di carte in mano.",
   ["rules.goal.2"] = "In ogni presa ognuno gioca una carta: vince la più forte e chi vince apre la presa successiva. Non c'è l'obbligo di rispondere al seme.",
   ["rules.goal.3"] = "Un giro ha 5 mani, con 5, 4, 3, 2 e 1 carta. Il mazziere ruota a ogni mano e il primo a parlare è chi gli sta dopo.",
-  ["rules.goal.4"] = "Se a fine mano le tue prese non sono quelle previste perdi una vita per ogni presa di differenza: +N SORSI! Parti con 5 vite (massimo 9). A 0 vite la partita finisce.",
+  ["rules.goal.4"] = "Se a fine mano le tue prese non sono quelle previste perdi una vita per ogni presa di differenza: +N SORSI! Parti con 5 vite (massimo 9). La prima volta che arrivi a 0 torni con 1 vita, la vita del matto; la seconda la partita finisce.",
   ["rules.strength.title"] = "FORZA DELLE CARTE",
   ["rules.strength.1"] = "Il seme conta più del valore: ogni carta di un seme più alto batte tutte quelle dei semi più bassi.",
   ["rules.strength.foot"] = "C = Cavallo, F = Fante, R = Re. Il 2 di Spade batte il 7 di Bastoni; il Re di Denari batte tutto.",
@@ -291,7 +291,7 @@ return {
   ["net.lost"] = "Collegamento perso.",
   ["rules.mp.title"] = "MULTIGIOCATORE",
   ["rules.mp.1"] = "Da 2 a 8 persone, con le regole della Bisca classica: niente jolly, negozio, monete o boss. Tutti partono con 5 vite e chi sbaglia la previsione ne perde una per ogni presa di differenza.",
-  ["rules.mp.2"] = "Chi finisce le vite guarda. Vince l'ultimo rimasto; se cadono tutti nella stessa mano, si fa lo spareggio con una vita a testa.",
+  ["rules.mp.2"] = "Il primo che arriva a 0 torna con 1 vita, la vita del matto. Chi finisce le vite dopo guarda. Vince l'ultimo rimasto; se cadono tutti nella stessa mano, si fa lo spareggio con una vita a testa.",
   ["rules.mp.3"] = "Le stanze pubbliche stanno nella lista, alle private si entra solo con il codice. Chi ospita può cambiarle in ogni momento, anche durante la partita.",
   ["rules.mp.4"] = "Hai 25 secondi per la previsione e 20 per giocare una carta: poi sceglie il banco al posto tuo.",
 
@@ -302,4 +302,13 @@ return {
 
   -- multigiocatore
   ["mp.lanHint"] = "Chi è sulla tua stessa rete, Wi-Fi o cavo, ti trova da solo.",
+
+  -- multigiocatore
+  ["table.suits"] = "FORZA SEMI",
+  ["table.suitsHint"] = "I semi dal più forte al più debole. Una carta di un seme più forte batte sempre le altre; nello stesso seme vince il valore più alto.",
+  ["matto.title"] = "VITA DEL MATTO!",
+  ["matto.solo"] = "Torni in gioco con una vita, per questa volta",
+  ["matto.you"] = "Sei il primo a cadere: torni con una vita",
+  ["matto.one"] = "{name} torna in gioco con una vita",
+  ["matto.many"] = "Tornano con una vita: {names}",
 }

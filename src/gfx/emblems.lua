@@ -45,6 +45,24 @@ function E.twins(c)
   miniCard(c, 16, 13, 0.22, function(R) c:fill(c:mask():blob(heart(R, 1)), P.blue, {ol = 0.5, sh = 0.8, hl = 0.6}) end)
 end
 
+-- Berretto da giullare a tre punte con i sonagli, sopra un cuore.
+function E.matto(c)
+  local function R(x, y) return 12 + x, 17.4 + y end
+  c:fill(c:mask():blob(heart(R, 1.75)), P.red, {ol = 0.7, sh = 1.3, deep = 0.6, hl = 0.8})
+  c:stroke({8.1, 16.2, 8.6, 14.9, 9.8, 14.4}, 0.7, P.white)
+  local left = {5.8, 13.2, 5.2, 9.4, 3.8, 7.8, 1.9, 8.6, 2.2, 5.2, 5.2, 3.6, 8.6, 5.2, 11.6, 9.4, 11.6, 13.2}
+  local right = {}
+  for i = 1, #left, 2 do right[i], right[i + 1] = 24 - left[i], left[i + 1] end
+  c:fill(c:mask():blob(left), P.purple, {ol = 0.7, sh = 1.2, deep = 0.5, hl = 0.8})
+  c:fill(c:mask():blob(right), P.green, {ol = 0.7, sh = 1.2, deep = 0.5, hl = 0.8})
+  c:fill(c:mask():blob({8.2, 13.2, 9, 7.6, 12, 2.6, 15, 7.6, 15.8, 13.2}), P.gold, {ol = 0.7, sh = 1.2, deep = 0.5, hl = 0.8})
+  c:fill(c:mask():rrect(5, 11.8, 14, 2.6, 1.2), P.redDark, {ol = 0.7, sh = 0.6, hl = 0.5})
+  for _, b in ipairs({{2.1, 9.4}, {12, 2.3}, {21.9, 9.4}}) do
+    c:fill(c:mask():ell(b[1], b[2], 1.35), P.gold, {ol = 0.6, sh = 0.6, hl = 0.5})
+    c:stroke({b[1] - 0.7, b[2] + 0.3, b[1] + 0.7, b[2] + 0.3}, 0.35, P.ink, {straight = true})
+  end
+end
+
 function E.clock(c)
   for _, s in ipairs({-1, 1}) do
     c:fill(c:mask():ell(12 + s * 5.4, 4.6, 3.2, 2.6, s * 0.6), P.gold, {ol = 0.9, sh = 1, hl = 0.8})

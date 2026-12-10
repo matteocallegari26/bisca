@@ -154,14 +154,15 @@ function Widgets.heartPos(x, y, w, i)
   return x + w / 2 - 2.5 * Widgets.HEART_DX + 0.75 + col * Widgets.HEART_DX, y + 12 + row * Widgets.HEART_DY
 end
 function Widgets.livesHeight(slots) return 14 + math.ceil(slots / 5) * Widgets.HEART_DY end
-function Widgets.lives(x, y, w, label, lives, slots)
+-- matto: la prima vita è quella del matto.
+function Widgets.lives(x, y, w, label, lives, slots, matto)
   local S, k = G.sprites, Widgets.HEART_K
   Widgets.well(x, y, w, Widgets.livesHeight(slots))
   Widgets.text(label, x + w / 2, y + 3, {font = fonts().small, color = P.textDim, align = "center"})
   love.graphics.setColor(1, 1, 1, 1)
   for i = 1, slots do
     local hx, hy = Widgets.heartPos(x, y, w, i)
-    love.graphics.draw(i <= lives and S.heart or S.heartEmpty, hx, hy, 0, k, k)
+    love.graphics.draw(i > lives and S.heartEmpty or (matto and i == 1) and S.heartFool or S.heart, hx, hy, 0, k, k)
   end
 end
 

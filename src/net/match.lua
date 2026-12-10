@@ -30,6 +30,7 @@ function Match.new(opts)
   m.lives, m.gone, m.fallen = {}, {}, {}
   for _, id in ipairs(m.players) do m.lives[id] = opts.lives or Config.startLives end
   m.giro, m.index = 1, 0
+  m.matto = {}                        -- chi ha avuto la vita del matto
   m.state = "new"                     -- play | pause | over
   m.level = Bot.level("esperto")
   return m
@@ -70,7 +71,7 @@ function Match:beginMano()
     for k, c in ipairs(self.mano.hands[i]) do hands[id][k] = c.id end
   end
   local evs = {{type = "mano", giro = self.giro, index = self.index, handSize = self.mano.handSize,
-    dealer = self.dealer, players = copy(self.seats), lives = copy(self.lives), hands = hands}}
+    dealer = self.dealer, players = copy(self.seats), lives = copy(self.lives), hands = hands, matto = copy(self.matto)}}
   self:pushTurn(evs, ANIM.deal * #self.seats * self.mano.handSize + ANIM.dealEnd)
   return evs
 end
@@ -114,6 +115,18 @@ function Match:endMano(evs, summary)
     rows[i] = {id = id, pred = s.pred, tricks = s.tricks, lost = lost}
     if self.lives[id] <= 0 then down[#down + 1] = id end
   end
+  -- vita del matto: il primo che arriva a 0 torna con una vita. Vale una volta
+  -- per partita; se i primi cadono nella stessa mano tornano tutti.
+  local matto
+  if #self.matto == 0 then
+    for _, id in ipairs(down) do if not self.gone[id] then self.matto[#self.matto + 1] = id; self.lives[id] = 1 end end
+    if #self.matto > 0 then
+      matto = copy(self.matto)
+      local still = {}
+      for _, id in ipairs(down) do if self.lives[id] <= 0 then still[#still + 1] = id end end
+      down = still
+    end
+  end
   -- cadono tutti insieme: spareggio con una vita tra chi è ancora al tavolo
   local tie = false
   if #down == #self.seats then
@@ -130,7 +143,7 @@ function Match:endMano(evs, summary)
   end
   self.alive = alive
   for _, r in ipairs(rows) do r.lives = self.lives[r.id] end
-  evs[#evs + 1] = {type = "manoEnd", summary = rows, out = out, tie = tie}
+  evs[#evs + 1] = {type = "manoEnd", summary = rows, out = out, tie = tie, matto = matto}
   self.state, self.timer = "pause", ANIM.trick + Match.PAUSE
   self:checkEnd(evs)
 end
@@ -234,7 +247,8 @@ function Match:snapshot(id)
   for k, pl in ipairs(m.trick and m.trick.plays or {}) do trick[k] = {player = self.seats[pl.player], card = pl.card.id} end
   return {type = "snapshot", giro = self.giro, index = self.index, handSize = m.handSize, dealer = self.dealer,
     players = copy(self.seats), lives = copy(self.lives), hands = self:visibleHands(hands, m.handSize, id),
-    left = left, predictions = predictions, tricks = tricks, trick = trick, phase = m.phase, turn = self.turn}
+    left = left, predictions = predictions, tricks = tricks, trick = trick, phase = m.phase, turn = self.turn,
+    matto = copy(self.matto)}
 end
 
 return Match

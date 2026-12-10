@@ -4,7 +4,7 @@
 
 ![Schermata del titolo](docs/img/titolo.png)
 
-[**⬇ Scarica l'installer per Windows**](https://github.com/matteocallegari26/bisca/releases/latest/download/BiscaSetup.exe) · [Tutte le versioni](https://github.com/matteocallegari26/bisca/releases)
+[**⬇ Scarica l'installer per Windows**](https://github.com/matteocallegari26/bisca/releases/latest/download/BiscaSetup.exe) · [Tutte le versioni](https://github.com/matteocallegari26/bisca/releases) · [Novità](CHANGELOG.md)
 
 ---
 
@@ -13,8 +13,8 @@
 Siedi al tavolo contro i bot con un mazzo di carte italiane da 40.
 
 - **Prevedi le prese.** A ogni mano tutti ricevono lo stesso numero di carte e dichiarano quante prese faranno, da 0 al numero di carte in mano.
-- **Gioca le carte.** In ogni presa vince la carta più forte, e non c'è l'obbligo di rispondere al seme. Il seme conta più del valore: Bastoni < Spade < Coppe < Denari, e dentro il seme 1 … 7, Cavallo, Fante, Re.
-- **Sbagli? Sorsi!** Perdi una vita per ogni presa di differenza. Parti con 5 vite (massimo 9) e a 0 la partita finisce.
+- **Gioca le carte.** In ogni presa vince la carta più forte, e non c'è l'obbligo di rispondere al seme. Il seme conta più del valore: Bastoni < Spade < Coppe < Denari, e dentro il seme 1 … 7, Cavallo, Fante, Re. La scala dei semi è sempre in un angolo del tavolo.
+- **Sbagli? Sorsi!** Perdi una vita per ogni presa di differenza. Parti con 5 vite (massimo 9). La prima volta che arrivi a 0 torni con 1, la **vita del matto**; la seconda la partita finisce.
 - **La mano da una carta.** L'ultima mano del giro si gioca con la carta "sulla fronte": non vedi la tua, ma vedi quelle di tutti gli altri.
 
 ![Il tavolo](docs/img/tavolo.png)
@@ -32,19 +32,22 @@ Siedi al tavolo contro i bot con un mazzo di carte italiane da 40.
 
 ### Multigiocatore
 
-Da 2 a 8 persone, con le regole della Bisca classica: 5 vite a testa, chi sbaglia la previsione le perde, vince l'ultimo rimasto. Niente jolly né negozio.
+Da 2 a 8 persone, con le regole della Bisca classica: 5 vite a testa, chi sbaglia la previsione ne perde una per ogni presa di differenza, il primo che arriva a 0 torna con 1 (la vita del matto), vince l'ultimo rimasto. Niente jolly né negozio.
 
 - **Ospiti tu o entri in una stanza.** Le stanze *pubbliche* sono nella lista e si può entrare anche con il codice; in quelle *private* si entra solo con il codice di 5 lettere.
 - **Pubblica o privata si cambia quando vuoi**, prima di creare la stanza, mentre si aspetta e anche a partita in corso.
 - **Chi arriva a partita iniziata guarda** e gioca dalla successiva. Chi finisce le vite resta a guardare.
 - **Rete locale:** stesso Wi-Fi o stesso cavo, e le stanze si trovano da sole. Non serve altro.
 - **Internet:** serve un computer che faccia da server; è il gioco stesso, avviato con `server.bat`. Come si fa: [docs/server.md](docs/server.md).
+- **Stessa versione per tutti**, server compreso.
 
 Al primo avvio di una stanza Windows può chiedere il permesso per la rete: va concesso, altrimenti gli altri non ti trovano.
 
 ![La stanza](docs/img/stanza.png)
 
 ![Il tavolo in multigiocatore](docs/img/multigiocatore.png)
+
+![La vita del matto](docs/img/vita-del-matto.png)
 
 ### Grafica
 
@@ -62,7 +65,7 @@ Italiano, English, Français, Español e Deutsch. La lingua si sceglie al primo 
 
 Serve Windows 10 o 11 a 64 bit.
 
-**Senza installare:** scarica [`Bisca-1.0-portatile.zip`](https://github.com/matteocallegari26/bisca/releases/latest), estrai la cartella dove vuoi e avvia `Bisca.exe`.
+**Senza installare:** scarica lo zip `Bisca-…-portatile.zip` dall'[ultima release](https://github.com/matteocallegari26/bisca/releases/latest), estrai la cartella dove vuoi e avvia `Bisca.exe`.
 
 > L'installer non è firmato digitalmente: al primo avvio Windows SmartScreen può mostrare "Windows ha protetto il PC". Clicca **Ulteriori informazioni → Esegui comunque**.
 

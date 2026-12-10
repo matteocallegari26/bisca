@@ -14,7 +14,7 @@ local function card(id) return Cards.byId[id] or HIDDEN end
 -- opts: me (id), take() → eventi nuovi, send(msg), onEvent(ev, done).
 function NetFlow.new(opts)
   return setmetatable({me = opts.me, take = opts.take, sendMsg = opts.send, onEvent = opts.onEvent,
-    seq = Seq.new(), mano = nil, ids = {}, lives = {}, giro = 1, index = 0, watching = true, sent = false}, NetFlow)
+    seq = Seq.new(), mano = nil, ids = {}, lives = {}, matto = {}, giro = 1, index = 0, watching = true, sent = false}, NetFlow)
 end
 
 function NetFlow:start() end
@@ -46,6 +46,8 @@ end
 local function newMirror(self, e)
   seats(self, e.players)
   self.lives, self.giro, self.index = e.lives, e.giro, e.index
+  self.matto = {}      -- id → true per chi ha avuto la vita del matto
+  for _, id in ipairs(e.matto or {}) do self.matto[id] = true end
   local m = setmetatable({nPlayers = #self.ids, handSize = e.handSize, dealer = self:seatOf(e.dealer), hands = {},
     predictions = {}, tricksWon = {}, trickLog = {}, trick = {plays = {}}, phase = "deal", rules = {}}, Mirror)
   for p = 1, m.nPlayers do m.hands[p], m.tricksWon[p] = {}, 0 end
@@ -115,7 +117,7 @@ function E:manoEnd(e)
     summary[p] = {pred = r.pred, tricks = r.tricks}
     rows[p] = {id = r.id, lost = r.lost, lives = r.lives}
   end
-  return {{type = "manoEnd", summary = summary}, {type = "lives", rows = rows, out = e.out, tie = e.tie}}
+  return {{type = "manoEnd", summary = summary}, {type = "lives", rows = rows, out = e.out, tie = e.tie, matto = e.matto}}
 end
 
 function E:matchEnd(e)

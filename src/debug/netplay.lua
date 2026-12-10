@@ -79,6 +79,7 @@ function step.netTable(sc, o)
     for _, id in ipairs(sc.order) do l[#l + 1] = sc:nameOf(id) .. "=" .. sc.livesShown[id] end
     say("mano", key, o.room and (o.room.public and "pubblica" or "privata"), table.concat(l, " "), love.timer.getFPS() .. " fps", sc.flow.watching and "(guardo)" or "")
   end
+  if sc.banner and sc.banner ~= NetPlay.banner then NetPlay.banner = sc.banner; say("cartello", sc.banner.title, sc.banner.note) end
   if sc.result and not NetPlay.over then
     NetPlay.over = true
     say("VINCE", sc:nameOf(sc.result.winner), "su", #sc.result.ranking)

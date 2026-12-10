@@ -43,7 +43,7 @@ return function(Table)
 -- finché l'animazione non li "consegna" (il punteggio vola, i cuori si spezzano).
 function Table:syncShown()
   local r = self.run
-  self.shown = {score = r.score, lives = r.lives, coins = r.coins, sorsi = r.sorsi}
+  self.shown = {score = r.score, lives = r.lives, coins = r.coins, sorsi = r.sorsi, matto = r.mattoUsed}
 end
 
 function Table:resetEndMano()
@@ -55,6 +55,7 @@ function Table:resetEndMano()
   self.scoreCards = nil
   self.summary = nil
   self.totalFly = nil
+  self.banner = nil
 end
 
 -- Posizioni delle righe del pannello di sinistra: il blocco in alto (giro,
@@ -241,7 +242,7 @@ function Table:on_miss(ev, done)
       local idx = self.shown.lives
       if idx >= 1 then
         local x, y = self:heartPos(idx)
-        self.breaking[#self.breaking + 1] = {x = x, y = y, t = 0, dur = 0.7}
+        self.breaking[#self.breaking + 1] = {x = x, y = y, t = 0, dur = 0.7, fool = self.shown.matto and idx == 1}
         self.shown.lives = idx - 1
         if fx() then fx():burst(x + 7, y + 6, "spark", 6) end
       end
@@ -262,6 +263,52 @@ function Table:on_miss(ev, done)
     end
   end)
   self:after(lost * gap + 1.0 / spd, done)
+end
+
+-- Vita del matto: il cuore torna, con il cartello.
+function Table:on_matto(_, done)
+  -- il tempo che la scritta dei sorsi se ne vada
+  self:after(0.35, function()
+    local x, y = self:heartPos(1)
+    self.shown.lives, self.shown.matto = 1, true
+    if fx() then fx():burst(x + 7, y + 6, "coin", 12) end
+    self:showBanner({title = I18n.t("matto.title"), note = I18n.t("matto.solo"), icon = "matto"}, done)
+  end)
+end
+
+-- Cartello al centro del tavolo: entra, si lascia leggere, esce.
+function Table:showBanner(b, done)
+  local spd = self:speed()
+  b.pop, b.t = 0, self.t
+  self.banner = b
+  Sfx.play(b.icon and "joker" or "boss")
+  tween(b, 0.4, {pop = 1}, "backOut")
+  self:after(1.9 / spd, function()
+    tween(b, 0.2, {pop = 0}, "quadIn", function() if self.banner == b then self.banner = nil end end)
+  end)
+  self:after(2.2 / spd, done)
+end
+
+function Table:drawBanner()
+  local b = self.banner
+  if not b or b.pop <= 0.01 then return end
+  local lg, F = love.graphics, G.fonts
+  local nk = math.min(1, 226 / F.small:getWidth(b.note))
+  local w = math.max(150, F.big:getWidth(b.title) + 24, F.small:getWidth(b.note) * nk + 24)
+  local top, h = b.icon and 62 or 88, b.icon and 92 or 46
+  lg.push()
+  lg.translate(268, 112); lg.scale(b.pop, b.pop); lg.translate(-268, -112)
+  W.panel(268 - w / 2, top, w, h, b.icon and "gold" or "boss")
+  if b.icon then
+    local img = G.sprites[b.icon]
+    local k = 44 / img:getWidth()
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(img, 268, top + 28, math.sin((self.t - b.t) * 5) * 0.12, k, k, img:getWidth() / 2, img:getHeight() / 2)
+  end
+  W.text(b.title, 268, top + h - 38, {font = F.big, color = P.gold, align = "center"})
+  lg.translate(268, top + h - 19 + (1 - nk) * 4); lg.scale(nk, nk)
+  W.text(b.note, 0, 0, {font = F.small, color = P.cream, align = "center"})
+  lg.pop()
 end
 
 function Table:on_reward(ev, done)
@@ -366,7 +413,8 @@ end
 -- Cuori che si spezzano: le due metà si aprono e cadono.
 function Table:drawBreaking()
   local lg = love.graphics
-  local img = G.sprites.heart
+  local S = G.sprites
+  local img = S.heart
   local iw, ih, hs = img:getWidth(), img:getHeight(), W.HEART_K
   self.heartQuads = self.heartQuads or {
     love.graphics.newQuad(0, 0, iw / 2, ih, iw, ih),
@@ -374,6 +422,7 @@ function Table:drawBreaking()
   }
   for _, h in ipairs(self.breaking) do
     local k = h.t / h.dur
+    img = h.fool and S.heartFool or S.heart
     local a = 1 - clamp01((k - 0.5) / 0.5)
     local dx = 3 * Ease.quadOut(clamp01(k * 2))
     local dy = 30 * k * k

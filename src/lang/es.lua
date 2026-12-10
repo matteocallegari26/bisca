@@ -47,7 +47,7 @@ return {
   ["rules.goal.1"] = "En cada mano todos reciben el mismo número de cartas. Antes de jugar, cada uno apuesta cuántas bazas hará, de 0 al número de cartas en la mano.",
   ["rules.goal.2"] = "En cada baza todos juegan una carta: gana la más fuerte y quien gana abre la baza siguiente. No es obligatorio seguir el palo.",
   ["rules.goal.3"] = "Una ronda tiene 5 manos, de 5, 4, 3, 2 y 1 carta. El repartidor cambia en cada mano y empieza a hablar el jugador siguiente.",
-  ["rules.goal.4"] = "Si al final de la mano tus bazas no coinciden con tu apuesta, pierdes una vida por cada baza de diferencia: ¡+N TRAGOS! Empiezas con 5 vidas (máximo 9). Con 0 vidas la partida termina.",
+  ["rules.goal.4"] = "Si al final de la mano tus bazas no coinciden con tu apuesta, pierdes una vida por cada baza de diferencia: ¡+N TRAGOS! Empiezas con 5 vidas (máximo 9). La primera vez que llegas a 0 vuelves con 1 vida, la vida del loco; la segunda la partida termina.",
   ["rules.strength.title"] = "FUERZA DE LAS CARTAS",
   ["rules.strength.1"] = "El palo cuenta más que el valor: cada carta de un palo más alto gana a todas las de los palos más bajos.",
   ["rules.strength.foot"] = "C = Caballo (Cavallo), F = Sota (Fante), R = Rey (Re). El 2 de Espadas gana al 7 de Bastos; el Rey de Oros gana a todo.",
@@ -277,7 +277,7 @@ return {
   ["net.lost"] = "Conexión perdida.",
   ["rules.mp.title"] = "MULTIJUGADOR",
   ["rules.mp.1"] = "De 2 a 8 personas, con las reglas de la Bisca clásica: sin comodines, tienda, monedas ni jefes. Todos empiezan con 5 vidas y quien falla la apuesta pierde una por cada baza de diferencia.",
-  ["rules.mp.2"] = "Quien se queda sin vidas mira. Gana el último; si caen todos en la misma mano, hay desempate con una vida cada uno.",
+  ["rules.mp.2"] = "El primero que llega a 0 vuelve con 1 vida, la vida del loco. Después, quien se queda sin vidas mira. Gana el último; si caen todos en la misma mano, hay desempate con una vida cada uno.",
   ["rules.mp.3"] = "Las salas públicas están en la lista; a las privadas se entra con el código. El anfitrión puede cambiarlo cuando quiera, incluso durante la partida.",
   ["rules.mp.4"] = "Tienes 25 segundos para apostar y 20 para jugar una carta: después la banca elige por ti.",
 
@@ -288,4 +288,13 @@ return {
 
   -- multigiocatore
   ["mp.lanHint"] = "Quien esté en tu misma red, wifi o cable, te encuentra solo.",
+
+  -- multigiocatore
+  ["table.suits"] = "PALOS",
+  ["table.suitsHint"] = "Los palos del más fuerte al más débil. Una carta de un palo más fuerte gana siempre a las demás; en el mismo palo gana el valor más alto.",
+  ["matto.title"] = "¡VIDA DEL LOCO!",
+  ["matto.solo"] = "Vuelves con una vida, solo por esta vez",
+  ["matto.you"] = "Eres el primero en caer: vuelves con una vida",
+  ["matto.one"] = "{name} vuelve con una vida",
+  ["matto.many"] = "Vuelven con una vida: {names}",
 }

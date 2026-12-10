@@ -12,7 +12,12 @@ local Layout = require("src.ui.table.layout")
 local Table = require("src.ui.table.table")
 local NetFlow = require("src.net.netflow")
 
-local NetTable = setmetatable({live = true}, {__index = Table})
+-- Dal tavolo contro i bot si prendono solo i metodi: anche lui è una scena unica
+-- e conserva il suo stato (pulsanti, scritte) quando lo si lascia a metà mano.
+local NetTable = setmetatable({live = true}, {__index = function(_, k)
+  local v = Table[k]
+  if type(v) == "function" then return v end
+end})
 
 local COL_X, ROW_H = 433, 31
 
@@ -38,7 +43,7 @@ function NetTable:enter(params)
   local scene = self
   self.online = params.online or G.online
   self.people = {}          -- id → {name, avatar, here}; resta anche chi esce
-  self.ids, self.livesShown, self.order = {}, {}, {}
+  self.ids, self.livesShown, self.mattoShown, self.order = {}, {}, {}, {}
   self.result, self.banner, self.wasWaiting = nil, nil, false
   self:readMembers()
   -- quel che la scena del tavolo si aspetta da una partita contro i bot
@@ -94,7 +99,8 @@ function NetTable:syncSeats()
   local f, r = self.flow, self.run
   self.ids, r.nBots = f.ids, #f.ids - 1
   r.giro, r.manoIndex = f.giro, f.index
-  self.livesShown, self.order = {}, {}
+  self.livesShown, self.mattoShown, self.order = {}, {}, {}
+  for id in pairs(f.matto) do self.mattoShown[id] = true end
   for id, n in pairs(f.lives) do
     self.livesShown[id] = n
     self.order[#self.order + 1] = id
@@ -169,7 +175,7 @@ function NetTable:on_lives(ev, done)
           local left = self.livesShown[r.id] or 1
           if r.id == me then
             local x, y = self:heartPos(left)
-            self.breaking[#self.breaking + 1] = {x = x, y = y, t = 0, dur = 0.7}
+            self.breaking[#self.breaking + 1] = {x = x, y = y, t = 0, dur = 0.7, fool = self.mattoShown[me] and left == 1}
             if G.fx then G.fx:burst(x + 7, y + 6, "spark", 6); G.fx:shake(2, 0.15) end
             Sfx.play("life")
           elseif G.fx then
@@ -195,15 +201,29 @@ function NetTable:on_lives(ev, done)
       end
     end
     self.run.lives = self.livesShown[me] or 0
-    if ev.tie then
-      local b = {pop = 0}
-      self.banner = b
-      Sfx.play("boss")
-      tween(b, 0.4, {pop = 1}, "backOut")
-      self:after(1.7 / spd, function() tween(b, 0.2, {pop = 0}, "quadIn", function() if self.banner == b then self.banner = nil end end) end)
-    end
+    if ev.matto then self:showMatto(ev, done)
+    elseif ev.tie then self:showBanner({title = I18n.t("mp.tie"), note = I18n.t("mp.tieNote")}, done)
+    else self:after((most > 0 and 1.0 or 0.1) / spd, done) end
   end)
-  self:after(most * gap + ((ev.tie and 2.0) or (most > 0 and 1.0) or 0.1) / spd, done)
+end
+
+-- Chi ha appena avuto la vita del matto: cuore segnato, scintille e cartello.
+function NetTable:showMatto(ev, done)
+  local names, me = {}, false
+  for _, id in ipairs(ev.matto) do
+    self.mattoShown[id] = true
+    names[#names + 1] = self:nameOf(id)
+    me = me or id == self.online.me
+  end
+  for p, r in ipairs(ev.rows) do
+    if self.mattoShown[r.id] and G.fx then
+      local x, y = self:seatPos(p)
+      if r.id == self.online.me then x, y = self:heartPos(1); x, y = x + 7, y + 6 end
+      G.fx:burst(x, y, "coin", 10)
+    end
+  end
+  local key = #names > 1 and "matto.many" or me and "matto.you" or "matto.one"
+  self:showBanner({title = I18n.t("matto.title"), note = I18n.t(key, {name = names[1], names = table.concat(names, ", ")}), icon = "matto"}, done)
 end
 
 function NetTable:on_matchEnd(ev, done)
@@ -277,7 +297,8 @@ function NetTable:drawLeftPanel()
     W.well(L.x, L.lives, L.w, L.livesH)
     fitText(I18n.t("mp.watching"), 52, L.lives + 10, L.w - 6, {font = F.small, color = P.pinkLight, align = "center"})
   else
-    W.lives(L.x, L.lives, L.w, I18n.t("mp.lives"), self.livesShown[self.online.me] or Config.startLives, 5)
+    W.lives(L.x, L.lives, L.w, I18n.t("mp.lives"), self.livesShown[self.online.me] or Config.startLives, 5,
+      self.mattoShown[self.online.me])
   end
   -- somma delle previsioni su carte in mano: dice se la mano è "stretta"
   local sum = 0
@@ -302,12 +323,12 @@ function NetTable:drawLeftPanel()
 end
 
 -- Cuore piccolo con il numero di vite.
-local function livesTag(x, y, n)
+local function livesTag(x, y, n, matto)
   local lg, S = love.graphics, G.sprites
   lg.setColor(P.ink); W.roundRect(x - 10, y - 5.5, 20, 11)
   lg.setColor(P.panelLight); lg.rectangle("fill", x - 9, y - 4.5, 18, 9)
   lg.setColor(1, 1, 1, 1)
-  lg.draw(n > 0 and S.heart or S.heartEmpty, x - 8, y - S.heart:getHeight() * 0.45, 0, 0.9, 0.9)
+  lg.draw(n <= 0 and S.heartEmpty or matto and S.heartFool or S.heart, x - 8, y - S.heart:getHeight() * 0.45, 0, 0.9, 0.9)
   W.text(tostring(n), x + 5, W.textY(G.fonts.small, y - 4.5, 9), {font = G.fonts.small, color = P.white, align = "center"})
 end
 
@@ -315,7 +336,7 @@ function NetTable:drawSeatName(p, x, y)
   local id = self.ids[p]
   local here = self.people[id] and self.people[id].here
   fitText(here and self:nameOf(id) or I18n.t("mp.gone"), x, y, 62, {font = G.fonts.small, color = here and P.cream or P.textDim, align = "center"})
-  livesTag(x - 22, y - 9, self.livesShown[id] or 0)
+  livesTag(x - 22, y - 9, self.livesShown[id] or 0, self.mattoShown[id])
 end
 
 -- Colonna di destra: tutti i giocatori della partita, dal più in salute.
@@ -330,7 +351,7 @@ function NetTable:drawJokers()
     lg.draw(self:imageOf(id), COL_X + 3.5, y + 3.5, 0, 21 / 24, 21 / 24)
     if n > 0 then
       local S = G.sprites
-      lg.draw(S.heart, COL_X + 33.5 - S.heart:getWidth() / 2, y + 4.5)
+      lg.draw(self.mattoShown[id] and S.heartFool or S.heart, COL_X + 33.5 - S.heart:getWidth() / 2, y + 4.5)
       W.text(tostring(n), COL_X + 33.5, y + 13, {font = F.big, color = P.white, align = "center"})
     else
       W.text("✗", COL_X + 33.5, y + 7, {font = F.big, color = P.red, align = "center"})
@@ -345,20 +366,6 @@ function NetTable:drawInfo()
   if self.flow.watching and self.mano then
     W.text(I18n.t("mp.handOf", {name = self:nameOf(self.ids[1])}), 268, 190, {font = G.fonts.small, color = P.cream, align = "center"})
   end
-end
-
-function NetTable:drawBanner()
-  local b = self.banner
-  if not b or b.pop <= 0.01 then return end
-  local lg, F = love.graphics, G.fonts
-  local note = I18n.t("mp.tieNote")
-  local w = math.max(150, F.small:getWidth(note) + 24)
-  lg.push()
-  lg.translate(268, 112); lg.scale(b.pop, b.pop); lg.translate(-268, -112)
-  W.panel(268 - w / 2, 88, w, 46, "boss")
-  W.text(I18n.t("mp.tie"), 268, 96, {font = F.big, color = P.gold, align = "center"})
-  W.text(note, 268, 115, {font = F.small, color = P.cream, align = "center"})
-  lg.pop()
 end
 
 function NetTable:drawResult()
@@ -406,7 +413,6 @@ end
 
 function NetTable:draw()
   Table.draw(self)
-  self:drawBanner()
   self:drawResult()
 end
 

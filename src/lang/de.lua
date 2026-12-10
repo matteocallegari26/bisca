@@ -47,7 +47,7 @@ return {
   ["rules.goal.1"] = "In jeder Hand bekommen alle gleich viele Karten. Vor dem Spielen sagt jeder an, wie viele Stiche er macht, von 0 bis zur Zahl der Karten auf der Hand.",
   ["rules.goal.2"] = "In jedem Stich spielt jeder eine Karte: Die stärkste gewinnt, und der Gewinner spielt zum nächsten Stich aus. Farbe bekennen ist nicht nötig.",
   ["rules.goal.3"] = "Eine Runde hat 5 Hände mit 5, 4, 3, 2 und 1 Karte. Der Geber wechselt jede Hand, und der Spieler nach ihm sagt zuerst an.",
-  ["rules.goal.4"] = "Stimmen deine Stiche am Ende der Hand nicht mit deiner Ansage überein, verlierst du ein Leben pro Stich Unterschied: +N SCHLUCKE! Du startest mit 5 Leben (höchstens 9). Bei 0 Leben ist die Partie vorbei.",
+  ["rules.goal.4"] = "Stimmen deine Stiche am Ende der Hand nicht mit deiner Ansage überein, verlierst du ein Leben pro Stich Unterschied: +N SCHLUCKE! Du startest mit 5 Leben (höchstens 9). Beim ersten Mal auf 0 kommst du mit 1 Leben zurück, dem Narrenleben; beim zweiten Mal ist die Partie vorbei.",
   ["rules.strength.title"] = "STÄRKE DER KARTEN",
   ["rules.strength.1"] = "Die Farbe zählt mehr als der Wert: Jede Karte einer höheren Farbe schlägt alle Karten der niedrigeren Farben.",
   ["rules.strength.foot"] = "C = Reiter (Cavallo), F = Bube (Fante), R = König (Re). Die 2 der Schwerter schlägt die 7 der Stäbe; der König der Münzen schlägt alles.",
@@ -277,7 +277,7 @@ return {
   ["net.lost"] = "Verbindung verloren.",
   ["rules.mp.title"] = "MEHRSPIELER",
   ["rules.mp.1"] = "2 bis 8 Personen nach den klassischen Bisca-Regeln: keine Joker, kein Laden, keine Münzen, keine Bosse. Alle starten mit 5 Leben; eine falsche Ansage kostet ein Leben pro Stich Unterschied.",
-  ["rules.mp.2"] = "Wer keine Leben mehr hat, sieht zu. Wer zuletzt übrig bleibt, gewinnt; fallen alle in derselben Hand, gibt es ein Stechen mit je einem Leben.",
+  ["rules.mp.2"] = "Wer als Erster auf 0 fällt, kommt mit 1 Leben zurück, dem Narrenleben. Wer danach keine Leben mehr hat, sieht zu. Wer zuletzt übrig bleibt, gewinnt; fallen alle in derselben Hand, gibt es ein Stechen mit je einem Leben.",
   ["rules.mp.3"] = "Öffentliche Räume stehen in der Liste, private brauchen den Code. Der Gastgeber kann das jederzeit ändern, auch während der Partie.",
   ["rules.mp.4"] = "Du hast 25 Sekunden für die Ansage und 20 für eine Karte: Danach spielt die Bank für dich.",
 
@@ -288,4 +288,13 @@ return {
 
   -- multigiocatore
   ["mp.lanHint"] = "Wer im selben Netz ist, WLAN oder Kabel, findet dich von selbst.",
+
+  -- multigiocatore
+  ["table.suits"] = "FARBEN",
+  ["table.suitsHint"] = "Die Farben von der stärksten zur schwächsten. Eine Karte einer stärkeren Farbe schlägt immer die anderen; in derselben Farbe gewinnt der höhere Wert.",
+  ["matto.title"] = "NARRENLEBEN!",
+  ["matto.solo"] = "Du kommst mit einem Leben zurück, nur dieses Mal",
+  ["matto.you"] = "Als Erster gefallen: du kommst mit einem Leben zurück",
+  ["matto.one"] = "{name} ist mit einem Leben zurück",
+  ["matto.many"] = "Mit einem Leben zurück: {names}",
 }
