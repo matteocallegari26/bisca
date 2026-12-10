@@ -30,6 +30,12 @@ function Cards.strength(card, rules)
   return (s - 1) * 10 + (card.rank - 1)
 end
 
+-- I quattro semi dal più forte al più debole.
+function Cards.suitOrder(rules)
+  if rules and rules.reversedSuits then return {1, 2, 3, 4} end
+  return {4, 3, 2, 1}
+end
+
 function Cards.isFigure(card)
   return card.rank >= 8
 end

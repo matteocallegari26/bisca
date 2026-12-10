@@ -21,6 +21,12 @@ T.it("un giro completo con il giocatore automatico", function()
   T.ok(f.finished == "giroEnd" or f.finished == "gameOver"); T.eq(types[1], "giroStart"); T.eq(types[2], "deal")
   if f.finished == "giroEnd" then T.eq(types[#types], "giroEnd"); T.ok(f.lastBreakdown ~= nil); T.eq(r.manoIndex, 5) end
 end)
+T.it("vita del matto: si annuncia dopo le vite perse e il giro continua; la seconda volta è finita", function()
+  local r = Run.new{seed = 2}; local types = {}; local f = Flow.new(r, {onEvent = function(ev, done) types[#types + 1] = ev.type; done() end, botDelay = function() return 0 end})
+  local function lose() f.mano.phase = "done"; f.mano.predictions[1] = 5; f.mano.tricksWon[1] = 0; f.seq = Seq.new(); types = {}; f:closeMano(); f.seq:update(0) end
+  f:start(); lose(); T.eq({types[1], types[2]}, {"miss", "matto"}); T.eq(r.lives, 1); T.eq(f.finished, nil)
+  f:update(0); lose(); T.eq({types[1], types[2]}, {"miss", "gameOver"}); T.eq(f.finished, "gameOver")
+end)
 T.it("l'input umano è ignorato se non è il suo turno o se un'animazione è in corso", function()
   local r = Run.new{seed = 2}; local pending
   local f = Flow.new(r, {onEvent = function(ev, done) pending = done end, botDelay = function() return 0 end}); f:start()

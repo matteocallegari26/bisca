@@ -32,6 +32,14 @@ T.it("ognuno è il posto 1 a casa sua e la partita arriva in fondo", function()
   end
   T.eq(m.state, "over"); for id, f in pairs(flows) do for _ = 1, 5 do f:update(0.01) end T.eq(ends[id], m.alive[1], id) end
 end)
+T.it("la vita del matto arriva a tutti, anche a chi guarda o entra dopo", function()
+  local got = {}; local m, flows, deliver = game(3, 7, function(id, ev) if ev.type == "lives" then got[id] = ev.matto end end)
+  local function sync() for _, f in pairs(flows) do for _ = 1, 4 do f:update(0.01) end end end
+  deliver(m:start()); sync(); local e = {}; m:endMano(e, {{pred = 5, tricks = 0}, {pred = 0, tricks = 0}, {pred = 0, tricks = 0}}); deliver(e); sync()
+  local who = m.seats[1]; for id in pairs(flows) do T.eq(got[id], {who}) end
+  deliver(m:update(100)); sync(); for _, f in pairs(flows) do T.eq(f.matto, {[who] = true}) end
+  local late = NetFlow.new{me = 5, take = function() return {m:snapshot(5)} end, send = function() end, onEvent = function(_, d) d() end}; late:update(0.01); T.eq(late.matto, {[who] = true})
+end)
 T.it("posti, gettoni e prese coincidono con la partita vera", function()
   local m, flows, deliver = game(3, 7); deliver(m:start())
   for step = 1, 60 do

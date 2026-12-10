@@ -47,7 +47,7 @@ return {
   ["rules.goal.1"] = "À chaque main, tout le monde reçoit le même nombre de cartes. Avant de jouer, chacun annonce combien de plis il fera, de 0 au nombre de cartes en main.",
   ["rules.goal.2"] = "À chaque pli, chacun joue une carte : la plus forte gagne et le gagnant ouvre le pli suivant. Il n'est pas obligatoire de fournir la couleur.",
   ["rules.goal.3"] = "Un tour compte 5 mains, de 5, 4, 3, 2 et 1 carte. Le donneur change à chaque main et le joueur suivant parle en premier.",
-  ["rules.goal.4"] = "Si à la fin de la main tes plis ne correspondent pas à ton annonce, tu perds une vie par pli d'écart : +N GORGÉES ! Tu commences avec 5 vies (9 au maximum). À 0 vie, la partie est finie.",
+  ["rules.goal.4"] = "Si à la fin de la main tes plis ne correspondent pas à ton annonce, tu perds une vie par pli d'écart : +N GORGÉES ! Tu commences avec 5 vies (9 au maximum). La première fois que tu tombes à 0, tu reviens avec 1 vie, la vie du fou ; la seconde, la partie est finie.",
   ["rules.strength.title"] = "FORCE DES CARTES",
   ["rules.strength.1"] = "La couleur compte plus que la valeur : chaque carte d'une couleur plus haute bat toutes celles des couleurs plus basses.",
   ["rules.strength.foot"] = "C = Cavalier (Cavallo), F = Valet (Fante), R = Roi (Re). Le 2 d'Épées bat le 7 de Bâtons ; le Roi de Deniers bat tout.",
@@ -277,7 +277,7 @@ return {
   ["net.lost"] = "Connexion perdue.",
   ["rules.mp.title"] = "MULTIJOUEUR",
   ["rules.mp.1"] = "De 2 à 8 personnes, avec les règles de la Bisca classique : pas de jokers, boutique, pièces ni boss. Chacun commence avec 5 vies et une mauvaise annonce coûte une vie par pli d'écart.",
-  ["rules.mp.2"] = "Qui n'a plus de vies regarde. Le dernier en jeu gagne ; si tous tombent dans la même main, on joue la belle avec une vie chacun.",
+  ["rules.mp.2"] = "Le premier qui tombe à 0 revient avec 1 vie, la vie du fou. Ensuite, qui n'a plus de vies regarde. Le dernier en jeu gagne ; si tous tombent dans la même main, on joue la belle avec une vie chacun.",
   ["rules.mp.3"] = "Les salles publiques sont dans la liste, les privées demandent le code. L'hôte peut changer à tout moment, même pendant la partie.",
   ["rules.mp.4"] = "Tu as 25 secondes pour annoncer et 20 pour jouer une carte : ensuite la banque choisit pour toi.",
 
@@ -288,4 +288,13 @@ return {
 
   -- multigiocatore
   ["mp.lanHint"] = "Ceux qui sont sur ton réseau, Wi-Fi ou câble, te trouvent seuls.",
+
+  -- multigiocatore
+  ["table.suits"] = "COULEURS",
+  ["table.suitsHint"] = "Les couleurs de la plus forte à la plus faible. Une carte d'une couleur plus forte bat toujours les autres ; dans la même couleur, la plus haute gagne.",
+  ["matto.title"] = "VIE DU FOU !",
+  ["matto.solo"] = "Tu reviens avec une vie, pour cette fois",
+  ["matto.you"] = "Premier à tomber : tu reviens avec une vie",
+  ["matto.one"] = "{name} revient avec une vie",
+  ["matto.many"] = "De retour avec une vie : {names}",
 }

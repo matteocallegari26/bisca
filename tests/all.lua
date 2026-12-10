@@ -20,7 +20,7 @@ return {
   "tests.test_shop_ui",
   "tests.test_icon",
   "tests.test_record",
-  "tests.test_installer",
+  "tests.test_installer", "tests.test_version",
   "tests.test_joker_info",
   "tests.test_title",
   "tests.test_i18n",

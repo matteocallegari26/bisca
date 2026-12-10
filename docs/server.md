@@ -33,6 +33,10 @@ Nel gioco: **Multigiocatore → Internet**, e si scrive l'indirizzo, per esempio
 
 Per dare a tutti un indirizzo già scritto, si mette in `src/net/ports.lua` alla voce `server` e si rifà la build.
 
+## Aggiornarlo
+
+Il server e i giochi devono avere la stessa versione: chi ne ha un'altra riceve l'avviso e non entra. A ogni nuova release si ferma il server, si sovrascrive la cartella e si riavvia `server.bat`.
+
 ## Cosa fa e cosa no
 
 - Tiene fino a 500 stanze e 1024 collegamenti.

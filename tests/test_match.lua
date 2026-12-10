@@ -36,10 +36,30 @@ T.it("chi sbaglia perde la differenza e chi arriva a zero esce", function()
     if e.type ~= "manoEnd" then return end
     for _, r in ipairs(e.summary) do
       T.eq(r.lost, math.min(lives[r.id], math.abs(r.pred - r.tricks)))
-      if not (e.tie and lives[r.id] - r.lost == 0) then T.eq(r.lives, lives[r.id] - r.lost) else T.eq(r.lives, 1) end
+      local fool = false; for _, id in ipairs(e.matto or {}) do fool = fool or id == r.id end
+      if not ((e.tie or fool) and lives[r.id] - r.lost == 0) then T.eq(r.lives, lives[r.id] - r.lost) else T.eq(r.lives, 1) end
       lives[r.id] = r.lives
     end
   end)
+end)
+-- finisce la mano in corso imponendo previsioni sbagliate (o giuste) a ciascuno
+local function closeWith(m, miss)
+  local s = {}; for i, id in ipairs(m.seats) do s[i] = {pred = miss[id] or 0, tricks = 0} end
+  local evs = {}; m:endMano(evs, s); return find(evs, "manoEnd"), find(evs, "matchEnd")
+end
+T.it("si perde una vita per ogni presa di differenza, in più o in meno", function()
+  local m = new(3, 1); m:start(); local e = {}; m:endMano(e, {{pred = 4, tricks = 3}, {pred = 4, tricks = 2}, {pred = 4, tricks = 5}})
+  local l = {}; for _, r in ipairs(find(e, "manoEnd").summary) do l[#l + 1] = r.lives end; T.eq(l, {4, 3, 4})
+end)
+T.it("vita del matto: il primo che arriva a 0 torna con 1, gli altri no, e mai due volte", function()
+  local m = new(3, 1); m:start(); local e = closeWith(m, {[20] = 5}); T.eq(e.matto, {20}); T.eq(e.out, {}); T.eq(m.lives[20], 1); T.eq(#m.alive, 3)
+  T.eq(find(m:update(100), "mano").matto, {20}); T.eq(m:snapshot(999).matto, {20})
+  e = closeWith(m, {[30] = 5}); T.eq(e.matto, nil); T.eq(e.out, {30}); T.eq(m.lives[30], 0); m:update(100)
+  local e2, over = closeWith(m, {[20] = 1}); T.eq(e2.out, {20}); T.eq(over.winner, 10); T.eq(over.ranking, {10, 20, 30})
+end)
+T.it("vita del matto: se i primi a cadere sono più d'uno torna ognuno di loro; chi è uscito no", function()
+  local m = new(4, 1); m:start(); local e = closeWith(m, {[10] = 5, [40] = 5}); T.eq(e.matto, {10, 40}); T.eq(e.out, {}); T.eq({m.lives[10], m.lives[40]}, {1, 1})
+  m = new(3, 1); m:start(); m:drop(10); e = closeWith(m, {[10] = 5}); T.eq(e.matto, nil); T.eq(e.out, {10}); m:update(100); e = closeWith(m, {[20] = 5}); T.eq(e.matto, {20}); T.eq(m.lives[20], 1)
 end)
 T.it("se cadono tutti insieme si fa lo spareggio con una vita", function()
   local m = new(2, 1, {lives = 1}); local evs = m:start(); local tie

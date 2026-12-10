@@ -11,6 +11,10 @@ function Fail([string]$msg) {
   exit 1
 }
 
+# La versione sta in src\version.lua
+$version = [regex]::Match([IO.File]::ReadAllText((Join-Path $root 'src\version.lua')), 'return "([\d.]+)"').Groups[1].Value
+if (-not $version) { Fail 'versione non trovata in src\version.lua' }
+
 # 1. LÖVE
 $loveDir = 'C:\Program Files\LOVE'
 $love = Join-Path $loveDir 'love.exe'
@@ -88,7 +92,7 @@ if ($p.ExitCode -ne 0) { Fail "lo smoke test dell'eseguibile è fallito (codice 
 #    quindi estrarlo sopra quella vecchia la aggiorna. I salvataggi stanno in
 #    %APPDATA%\Bisca e non c'entrano.
 Write-Host '[6/7] Versione portatile...'
-$portable = Join-Path $root 'dist\Bisca-1.0-portatile.zip'
+$portable = Join-Path $root "dist\Bisca-$version-portatile.zip"
 if (Test-Path $portable) { Remove-Item $portable -Force }
 $zip = [IO.Compression.ZipFile]::Open($portable, 'Create')
 try {
@@ -109,7 +113,7 @@ if ($Installer) {
   )
   $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
   if (-not $iscc) { Fail 'Inno Setup 6 non trovato (si installa con: winget install JRSoftware.InnoSetup)' }
-  & $iscc installer\bisca.iss
+  & $iscc "/DMyVersion=$version.0" installer\bisca.iss
   if ($LASTEXITCODE -ne 0) { Fail "la compilazione dell'installer è fallita" }
   if (-not (Test-Path dist\BiscaSetup.exe)) { Fail 'dist\BiscaSetup.exe non è stato creato' }
   Write-Host "Fatto: $exe, $portable e dist\BiscaSetup.exe" -ForegroundColor Green

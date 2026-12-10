@@ -47,7 +47,7 @@ return {
   ["rules.goal.1"] = "Each hand, everyone gets the same number of cards. Before playing, everyone bids how many tricks they will take, from 0 to the number of cards in hand.",
   ["rules.goal.2"] = "In each trick everyone plays one card: the strongest wins, and the winner leads the next trick. You don't have to follow suit.",
   ["rules.goal.3"] = "A round has 5 hands, with 5, 4, 3, 2 and 1 card. The dealer moves on every hand and the player after the dealer bids first.",
-  ["rules.goal.4"] = "If your tricks don't match your bid at the end of a hand, you lose a life for each trick of difference: +N SIPS! You start with 5 lives (max 9). At 0 lives the game is over.",
+  ["rules.goal.4"] = "If your tricks don't match your bid at the end of a hand, you lose a life for each trick of difference: +N SIPS! You start with 5 lives (max 9). The first time you hit 0 you come back with 1 life, the Fool's life; the second time the game is over.",
   ["rules.strength.title"] = "CARD STRENGTH",
   ["rules.strength.1"] = "Suit matters more than value: every card of a higher suit beats all the cards of the lower suits.",
   ["rules.strength.foot"] = "C = Knight (Cavallo), F = Jack (Fante), R = King (Re). The 2 of Swords beats the 7 of Batons; the King of Coins beats everything.",
@@ -277,7 +277,7 @@ return {
   ["net.lost"] = "Connection lost.",
   ["rules.mp.title"] = "MULTIPLAYER",
   ["rules.mp.1"] = "From 2 to 8 people, with classic Bisca rules: no jokers, shop, coins or bosses. Everyone starts with 5 lives, and a wrong bid costs one life per trick of difference.",
-  ["rules.mp.2"] = "Whoever runs out of lives watches. The last one left wins; if everyone falls in the same hand, there's a tiebreak with one life each.",
+  ["rules.mp.2"] = "The first to hit 0 comes back with 1 life, the Fool's life. Whoever runs out after that watches. The last one left wins; if everyone falls in the same hand, there's a tiebreak with one life each.",
   ["rules.mp.3"] = "Public rooms are in the list, private ones need the code. The host can switch at any time, even during the match.",
   ["rules.mp.4"] = "You have 25 seconds to bid and 20 to play a card: after that the house plays for you.",
 
@@ -288,4 +288,13 @@ return {
 
   -- multigiocatore
   ["mp.lanHint"] = "Players on your own network, Wi-Fi or cable, will find you.",
+
+  -- multigiocatore
+  ["table.suits"] = "SUIT RANK",
+  ["table.suitsHint"] = "Suits from strongest to weakest. A card of a stronger suit always beats the others; within a suit the higher rank wins.",
+  ["matto.title"] = "FOOL'S LIFE!",
+  ["matto.solo"] = "Back in the game with one life, just this once",
+  ["matto.you"] = "First to fall: you come back with one life",
+  ["matto.one"] = "{name} is back with one life",
+  ["matto.many"] = "Back with one life: {names}",
 }

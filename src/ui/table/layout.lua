@@ -6,6 +6,7 @@ Layout.JOKER_COL = {x = 432, y = 0, w = 48, h = 270}
 Layout.CENTER_X = 268
 Layout.DECK = {x = 268, y = 112}
 Layout.INFO = {x = 372, y = 204, w = 58, h = 60}   -- previsione/prese del giocatore
+Layout.LEGEND = {x = 106, y = 204, w = 62, h = 29}            -- scala dei semi, speculare a INFO
 
 -- Posti dei bot su un arco: il primo a destra, poi in alto da destra a
 -- sinistra, l'ultimo a sinistra (senso antiorario visto dall'alto).

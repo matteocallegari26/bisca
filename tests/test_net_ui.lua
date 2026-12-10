@@ -35,6 +35,22 @@ T.it("le vite mostrate e i posti seguono la partita vera", function()
     end
   end); T.ok(seen > 100, seen); done()
 end)
+T.it("una partita offline lasciata a metà previsione non lascia pulsanti o scritte sul tavolo in rete", function()
+  local o = Fake.new{n = 3, seed = 4, delay = 0.02}; local done = setup(o); Scenes.register("table", require("src.ui.table.table"))
+  Scenes.switch("table", {run = require("src.core.run").new{seed = 42}}); local off = Scenes.current()
+  for _ = 1, 3000 do Scenes.update(1 / 60); if off.predictButtons then break end end; T.ok(off.predictButtons); off.hint = 2
+  o.autoMe = true; o:startMatch(); o:update(0); Scenes.switch("netTable"); local t = Scenes.current(); T.ok(t ~= off)
+  for _ = 1, 600 do o:update(1 / 60); Scenes.update(1 / 60); if not t.flow:waitingHuman() then T.eq(t.predictButtons, nil) end T.eq(t.hint, nil) end; done()
+end)
+T.it("vita del matto al tavolo: cartello con il nome giusto e cuore segnato nelle mani dopo", function()
+  local I18n = require("src.i18n")
+  for id, key in ipairs({"matto.you", "matto.one"}) do
+    local o = Fake.new{n = 3, seed = 6, delay = 0.02}; o.autoMe = true; local done = setup(o); o:startMatch{[id] = 1}; o:update(0); Scenes.switch("netTable"); local t = Scenes.current(); local note
+    T.ok(run(o, function() if t.banner then note = t.banner.note end return note end, 300)); T.eq(o:match().matto, {id}); T.eq(note, I18n.t(key, {name = t:nameOf(id)}))
+    T.eq(t.livesShown[id], 1); T.eq(t.mattoShown, {[id] = true}); local g = t.run.manoIndex
+    T.ok(run(o, function() return t.run.manoIndex ~= g end, 60)); T.eq(t.mattoShown, {[id] = true}); done()
+  end
+end)
 T.it("chi entra a partita in corso guarda e poi gioca la prossima", function()
   local o = Fake.new{n = 4, seed = 2, delay = 0.02, host = 2, watch = true}; local done = setup(o); Scenes.switch("online"); o:startMatch{[2] = 1, [3] = 1, [4] = 1}; o:update(0)
   T.ok(run(o, function() return name() == "netTable" end, 3)); local t = Scenes.current(); T.ok(run(o, function() return t.mano ~= nil end, 2)); T.ok(t.flow.watching); T.ok(t:humanHidden())

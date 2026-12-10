@@ -2,7 +2,7 @@
 # avviarla non deve toccare i salvataggi. Lavora in una cartella temporanea,
 # con una %APPDATA% finta: i salvataggi veri non vengono mai aperti.
 # Uso: powershell -ExecutionPolicy Bypass -File tests\prova-portatile.ps1
-param([string]$Zip = (Join-Path $PSScriptRoot '..\dist\Bisca-1.0-portatile.zip'))
+param([string]$Zip = (Get-ChildItem (Join-Path $PSScriptRoot '..\dist\Bisca-*-portatile.zip') | Sort-Object LastWriteTime | Select-Object -Last 1).FullName)
 $ErrorActionPreference = 'Stop'
 
 $base = Join-Path ([IO.Path]::GetTempPath()) ('bisca-prova-' + [Guid]::NewGuid().ToString('N'))

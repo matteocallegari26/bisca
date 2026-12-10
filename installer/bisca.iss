@@ -7,7 +7,10 @@
 ;
 ; L'AppId non va mai cambiato nelle versioni future: è ciò che riconosce
 ; l'installazione da aggiornare.
-#define MyVersion "1.0.0"
+; La versione la passa build.ps1, che la legge da src\version.lua.
+#ifndef MyVersion
+  #error Compilare con build.ps1 -Installer
+#endif
 
 [Setup]
 AppId={{8F3C2A6E-5B1D-4E7A-9C42-B1D5A7E3F902}

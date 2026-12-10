@@ -522,7 +522,7 @@ function Table:drawLeftPanel()
   box(L.x, bw, P.chips, self.chips, bx.chips.v)
   W.text("×", 52, W.textY(F.big, y, h - 1), {font = F.big, color = P.white, align = "center"})
   box(L.x + L.w - bw, bw, P.mult, self.mult, bx.mult.v)
-  W.lives(L.x, L.lives, L.w, I18n.t("table.lives"), sh.lives, L.heartSlots)
+  W.lives(L.x, L.lives, L.w, I18n.t("table.lives"), sh.lives, L.heartSlots, sh.matto)
   -- monete e sorsi
   W.stat(L.x, L.coins, half, L.coinsH, I18n.t("shop.coins"), Fmt.int(sh.coins), {color = P.gold, icon = S.coin})
   W.stat(L.x + half + 3, L.coins, half, L.coinsH, I18n.t("table.sorsi"), Fmt.int(sh.sorsi))
@@ -860,6 +860,7 @@ function Table:drawTooltip()
     W.tooltip(Cards.name(card) .. " — " .. Cards.strengthLabel(card, self.run:rules()), self.mouse.x, self.mouse.y)
     return
   end
+  if self:legendTooltip() then return end
   local ji, inst = self:jokerAt(self.mouse.x, self.mouse.y)
   if inst then
     W.tooltip(JokerInfo.text(inst, ji, self.run), self.mouse.x, self.mouse.y, {width = 130})
@@ -869,6 +870,7 @@ end
 function Table:draw()
   self:drawLeftPanel()
   self:drawJokers()
+  self:drawLegend()
   self:drawBots()
   self:drawDeck()
   self:drawTrick()
@@ -878,6 +880,7 @@ function Table:draw()
   self:drawPredict()
   self:drawFlying()
   self:drawEndMano(drawCardImg)
+  self:drawBanner()
   self:drawIntro()
   self:drawTooltip()
 end
@@ -924,5 +927,6 @@ Table.drawCardImg, Table.token = drawCardImg, token
 
 require("src.ui.table.end_mano")(Table)
 require("src.ui.table.intro")(Table)
+require("src.ui.table.legend")(Table)
 
 return Table

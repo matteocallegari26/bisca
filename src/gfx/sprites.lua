@@ -10,6 +10,7 @@ local Suits = require("src.gfx.suits")
 local CardsArt = require("src.gfx.cards_art")
 local JokersArt = require("src.gfx.jokers_art")
 local Frames = require("src.gfx.frames")
+local Emblems = require("src.gfx.emblems")
 
 -- Misure logiche degli sprite. I dati hanno RES pixel reali per pixel logico.
 local Sprites = {CARD_W = 34, CARD_H = 52, JOKER_W = 30, JOKER_H = 42, BOT_SIZE = 24, RES = 4}
@@ -20,9 +21,11 @@ local floor = math.floor
 
 ---------------------------------------------------------------- piccole icone
 
+local HEART = {4.5, 7.3, 1.5, 4.6, 0.6, 2.6, 1.3, 1.0, 3.0, 0.7, 4.5, 1.9, 6.0, 0.7, 7.7, 1.0, 8.4, 2.6, 7.5, 4.6}
+
 local function heart(full)
   local c = Ink.new(9, 8, K)
-  local m = c:mask():blob({4.5, 7.3, 1.5, 4.6, 0.6, 2.6, 1.3, 1.0, 3.0, 0.7, 4.5, 1.9, 6.0, 0.7, 7.7, 1.0, 8.4, 2.6, 7.5, 4.6})
+  local m = c:mask():blob(HEART)
   if full then
     c:fill(m, P.red, {ol = 0.5, sh = 0.9, deep = 0.4, hl = 0.4})
     c:stroke({1.9, 2.9, 2.2, 1.9, 3.0, 1.6}, 0.5, P.white)
@@ -30,6 +33,25 @@ local function heart(full)
   else
     c:fill(m, P.hex("4d465f"), {ol = 0.5, sh = 0.7, hl = 0.35})
   end
+  return c.data
+end
+
+-- Cuore della vita del matto: a spicchi viola e oro, come un costume da giullare.
+local function heartFool()
+  local c = Ink.new(9, 8, K)
+  local m = c:mask():blob(HEART)
+  c:fill(m, P.purple, {ol = 0.5, sh = 0.9, deep = 0.4, hl = 0.4})
+  for _, r in ipairs({{4.5, 0, 4.5, 3.7}, {0, 3.7, 4.5, 4.3}}) do
+    c:fill(c:mask():rect(r[1], r[2], r[3], r[4]), P.gold, {ol = 0, clip = m, sh = 0.5, hl = 0.3})
+  end
+  c:stroke({1.9, 2.9, 2.2, 1.9, 3.0, 1.6}, 0.5, P.white)
+  return c.data
+end
+
+-- Il berretto del matto, per il cartello.
+local function matto()
+  local c = Ink.new(24, 24, 8)
+  Emblems.matto(c)
   return c.data
 end
 
@@ -88,6 +110,8 @@ function Sprites.steps()
   for i = 1, #"BISCA" do add("logoLetters", i, function() return logoLetter(("BISCA"):sub(i, i)) end) end
   add(nil, "heart", function() return heart(true) end)
   add(nil, "heartEmpty", function() return heart(false) end)
+  add(nil, "heartFool", heartFool)
+  add(nil, "matto", matto)
   add(nil, "coin", coin)
   for s = 1, 4 do
     add("suit", s, function() return Suits.image(s, 28) end)
