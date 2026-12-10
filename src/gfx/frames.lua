@@ -16,11 +16,6 @@ local STYLES = {
   gold = {side = hex("d79a35"), slate = hex("2b2638"), nail = P.white},
 }
 
-local function hash(x, y)
-  local n = math.sin(x * 12.9898 + y * 78.233) * 43758.5453
-  return n - math.floor(n)
-end
-
 function Frames.data(name)
   local st = STYLES[name]
   local S = Frames.SIZE * K
@@ -43,12 +38,10 @@ function Frames.data(name)
     end
     return tone
   end})
-  -- lavagna: appena più chiara al centro, con polvere di gesso
+  -- lavagna: tinta unita (il centro si allunga), con l'ombra della cornice
   c:fill(inner, st.slate, {ol = 2, sh = 0, hl = 0, line = INK, tex = function(x, y)
-    local n = hash(math.floor(x / 2), math.floor(y / 2))
     local edge = math.min(x - th, y - th, S - th - x, S - th - y)
     if edge < 5 and (x - th < 5 or y - th < 5) then return mix(st.slate, INK, 0.55) end
-    if n > 0.965 then return mix(st.slate, P.white, 0.035) end
     return st.slate
   end})
   for _, p in ipairs({{th * 0.56, th * 0.56}, {S - th * 0.56, th * 0.56}, {th * 0.56, S - th * 0.56}, {S - th * 0.56, S - th * 0.56}}) do

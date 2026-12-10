@@ -28,7 +28,7 @@ local function heart(full)
     c:stroke({1.9, 2.9, 2.2, 1.9, 3.0, 1.6}, 0.5, P.white)
     c:paint(c:mask():ell(1.95, 3.7, 0.28), P.white)
   else
-    c:fill(m, P.mix(P.panel, INK, 0.35), {ol = 0.5, sh = 0.7, hl = 0.35})
+    c:fill(m, P.hex("4d465f"), {ol = 0.5, sh = 0.7, hl = 0.35})
   end
   return c.data
 end

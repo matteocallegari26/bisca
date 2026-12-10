@@ -68,7 +68,7 @@ function Table:drawIntro()
   local F, lg = G.fonts, love.graphics
   local a = it.alpha
   lg.setColor(P.black[1], P.black[2], P.black[3], 0.35 * a)
-  lg.rectangle("fill", 104, 0, 328, 270)
+  lg.rectangle("fill", 100, 0, 380, 270)
   -- GIRO N
   local ty = it.boss and 66 or 104
   local y = -30 + (ty + 30) * it.drop

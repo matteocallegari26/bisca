@@ -259,6 +259,15 @@ function Widgets.pressButtons(list, x, y)
   return false
 end
 
+-- Faccia del tasto com'è disegnata ora: y e altezza. Sale col mouse sopra e
+-- scende quando è premuto; sotto resta lo spessore.
+function Widgets.buttonFace(b)
+  local hk = b.enabled ~= false and (b.hk or (b.hover and 1 or 0)) or 0
+  local lip = b.h >= 16 and 2.5 or 2
+  local press = math.max(-0.5, math.min(1, b.press or 0))
+  return math.floor((b.y - hk + press * lip) * 4 + 0.5) / 4, b.h - lip
+end
+
 function Widgets.drawButton(b)
   if b.visible == false then return end
   local lg = love.graphics
@@ -267,11 +276,8 @@ function Widgets.drawButton(b)
   local hk = on and (b.hk or (b.hover and 1 or 0)) or 0
   local fill = on and P.mix(style.fill, P.white, 0.14 * hk) or P.hex("474057")
   local x, w, h = b.x, b.w, b.h
-  -- tasto con lo spessore: la faccia sale col mouse sopra e scende premuta
-  local lip = h >= 16 and 2.5 or 2
-  local press = math.max(-0.5, math.min(1, b.press or 0))
-  local y = math.floor((b.y - hk * 1 + press * lip) * 4 + 0.5) / 4
-  local fh = h - lip
+
+  local y, fh = Widgets.buttonFace(b)
   local r = math.min(3.5, fh / 3)
   lg.setColor(0, 0, 0, 0.42); Widgets.roundRect(x + 0.75, b.y + 2, w, h, r)
   lg.setColor(P.ink); Widgets.roundRect(x, y, w, b.y + h - y, r)

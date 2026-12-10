@@ -182,7 +182,7 @@ function Title:draw(isTop)
     lg.push()
     lg.translate(lb.x + lb.w / 2, lb.y + lb.h / 2); lg.scale(kl, kl); lg.translate(-lb.x - lb.w / 2, -lb.y - lb.h / 2)
     W.drawButton(lb)
-    Language.drawFlag(I18n.current, lb.x + 5, Language.buttonY(lb) + 3, 12, 8)
+    Language.flagOn(lb, I18n.current, 5, 12, 8)
     lg.pop()
   end
   if self.showRecord then
