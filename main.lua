@@ -17,9 +17,9 @@ function love.errorhandler(msg)
   if defaultErrorHandler then return defaultErrorHandler(msg) end
 end
 
-local function setupWindow()
+local function setupWindow(a)
   if mode == "screenshot" then
-    love.window.setMode(1440, 810, {resizable = false, vsync = 0})
+    love.window.setMode(a.w or 1920, a.h or 1080, {resizable = false, vsync = 0, borderless = true})
     return
   end
   if G.settings.get("fullscreen") then
@@ -27,8 +27,8 @@ local function setupWindow()
     return
   end
   local dw, dh = love.window.getDesktopDimensions()
-  local k = math.max(1, math.floor(math.min(dw / 480, (dh - 80) / 270)))
-  love.window.setMode(480 * k, 270 * k, {resizable = true, minwidth = 480, minheight = 270, vsync = 1})
+  local w, h = G.display.windowSize(dw, dh)
+  love.window.setMode(w, h, {resizable = true, minwidth = 480, minheight = 270, vsync = 1})
 end
 
 local function toggleFullscreen()
@@ -92,7 +92,7 @@ function love.load(argv)
   -- il giro di screenshot usa la lingua chiesta (italiano di partenza), il gioco quella salvata
   if mode == "screenshot" then I18n.set(a.lang or "it") else I18n.set(G.settings.get("lang") or "it") end
   G.display = require("src.gfx.display")
-  setupWindow()
+  setupWindow(a)
   pcall(function() love.window.setIcon(require("src.gfx.icon").art(64)) end)
   G.display.init()
   G.display.crt = G.settings.get("crt")
@@ -114,7 +114,7 @@ function love.load(argv)
 
   if mode == "screenshot" then
     G.tour = require("src.debug.tour")
-    G.tour.run(a.dir)
+    G.tour.run(a.dir, a.only)
   else
     -- al primo avvio (nessuna lingua salvata) si sceglie la lingua
     G.scenes.switch(require("src.ui.language").startScene(G.settings), {first = true})

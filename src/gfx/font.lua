@@ -276,7 +276,7 @@ local function buildBig()
   end
   -- le minuscole speciali usano la stessa forma delle maiuscole
   g["ç"] = g["Ç"]
-  return {h = h, top = 3, capH = 7, glyphs = g}
+  return {h = h, top = 3, capH = 7, glyphs = g, weight = 0.80}
 end
 
 Font.SMALL = buildSmall()
@@ -310,49 +310,87 @@ function Font.body(data, ch)
   return out
 end
 
--- ImageData nel formato di love.graphics.newImageFont.
-function Font.imageData(data)
-  local chars = Font.chars()
-  local total = 1
-  for _, ch in ipairs(chars) do total = total + #data.glyphs[ch][1] + 1 end
-  local img = love.image.newImageData(total, data.h)
-  local function sep(x)
-    for y = 0, data.h - 1 do img:setPixel(x, y, 1, 0, 1, 1) end
-  end
-  sep(0)
-  local x = 1
-  for _, ch in ipairs(chars) do
-    local rows = data.glyphs[ch]
-    local w = #rows[1]
-    for r = 1, data.h do
-      for c = 1, w do
-        if rows[r]:sub(c, c) == "#" then img:setPixel(x + c - 1, r - 1, 1, 1, 1, 1) end
+---------------------------------------------------------------- alta definizione
+
+local HD = 4   -- pixel reali per pixel del font
+
+-- Un segno ridisegnato a k pixel per cella: le celle accese diventano tratti
+-- continui con le estremità arrotondate, e quelle in diagonale si uniscono
+-- con una linea obliqua invece di una scaletta.
+function Font.hdGlyph(data, ch, k)
+  local rows = data.glyphs[ch]
+  local w, h = #rows[1], #rows
+  local img = love.image.newImageData(w * k, h * k)
+  local function on(x, y) return x >= 0 and y >= 0 and x < w and y < h and rows[y + 1]:byte(x + 1) == 35 end
+  local segs = {}
+  for y = 0, h - 1 do
+    for x = 0, w - 1 do
+      if on(x, y) then
+        local e, s = on(x + 1, y), on(x, y + 1)
+        segs[#segs + 1] = {x, y, x, y}
+        if e then segs[#segs + 1] = {x, y, x + 1, y} end
+        if s then segs[#segs + 1] = {x, y, x, y + 1} end
+        if on(x + 1, y + 1) and not e and not s then segs[#segs + 1] = {x, y, x + 1, y + 1} end
+        if on(x - 1, y + 1) and not on(x - 1, y) and not s then segs[#segs + 1] = {x, y, x - 1, y + 1} end
+        -- blocco 2x2 pieno: si riempie anche il centro
+        if e and s and on(x + 1, y + 1) then segs[#segs + 1] = {x, y + 0.5, x + 1, y + 0.5} end
       end
     end
-    x = x + w
-    sep(x)
-    x = x + 1
   end
-  return img, table.concat(chars)
+  -- i tratti spessi rientrano dai bordi, così il segno tiene la sua misura
+  local e = math.max(0, (data.weight or 0.56) - 0.56)
+  local sx, sy = w > 1 and (w - 1 - 2 * e) / (w - 1) or 1, h > 1 and (h - 1 - 2 * e) / (h - 1) or 1
+  local ox, oy = w > 1 and e or 0, h > 1 and e or 0
+  for _, g in ipairs(segs) do
+    g[1], g[3] = ox + g[1] * sx, ox + g[3] * sx
+    g[2], g[4] = oy + g[2] * sy, oy + g[4] * sy
+  end
+  -- estremità un po' squadrate: distanza con esponente 3 invece del cerchio
+  local R = data.weight or 0.56
+  for py = 0, h * k - 1 do
+    for px = 0, w * k - 1 do
+      local x, y = (px + 0.5) / k - 0.5, (py + 0.5) / k - 0.5
+      for i = 1, #segs do
+        local g = segs[i]
+        local dx, dy = g[3] - g[1], g[4] - g[2]
+        local l2 = dx * dx + dy * dy
+        local t = l2 > 0 and math.max(0, math.min(1, ((x - g[1]) * dx + (y - g[2]) * dy) / l2)) or 0
+        local ex, ey = math.abs(x - g[1] - dx * t), math.abs(y - g[2] - dy * t)
+        local inside
+        if dx ~= 0 and dy ~= 0 then inside = ex * ex + ey * ey <= R * R
+        else inside = ex * ex * ex + ey * ey * ey <= R * R * R end
+        if inside then img:setPixel(px, py, 1, 1, 1, 1); break end
+      end
+    end
+  end
+  return img
 end
 
--- smooth: raddoppia i glifi con scale2x (diagonali morbide) e li usa a
--- densità 2, così la misura logica del font non cambia.
-function Font.make(data, smooth)
-  local img, glyphs = Font.imageData(data)
-  local f
-  if smooth then
-    local big = require("src.gfx.raster").wrap(img):scale2x().data
-    f = love.graphics.newFont(love.font.newImageRasterizer(big, glyphs, 2, 2))
-  else
-    f = love.graphics.newImageFont(img, glyphs, 1)
+-- Font ad alta definizione: stesse misure logiche, HD volte più definito.
+function Font.make(data)
+  local chars = Font.chars()
+  local total = 1
+  for _, ch in ipairs(chars) do total = total + #data.glyphs[ch][1] * HD + 1 end
+  local img = love.image.newImageData(total, data.h * HD)
+  local x = 0
+  local function sep()
+    for y = 0, data.h * HD - 1 do img:setPixel(x, y, 1, 0, 1, 1) end
+    x = x + 1
   end
-  f:setFilter("nearest", "nearest")
+  sep()
+  for _, ch in ipairs(chars) do
+    local g = Font.hdGlyph(data, ch, HD)
+    img:paste(g, x, 0, 0, 0, g:getWidth(), g:getHeight())
+    x = x + g:getWidth()
+    sep()
+  end
+  local f = love.graphics.newFont(love.font.newImageRasterizer(img, table.concat(chars), HD, HD))
+  f:setFilter("linear", "linear")
   return f
 end
 
 function Font.build()
-  return {small = Font.make(Font.SMALL), big = Font.make(Font.BIG, true)}
+  return {small = Font.make(Font.SMALL), big = Font.make(Font.BIG)}
 end
 
 return Font

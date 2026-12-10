@@ -21,7 +21,7 @@ local HALF_W, HALF_H = 17, 26
 local BACK_SCALE = 0.3
 local FRONT_SCALE = 0.6     -- carte dei bot scoperte nella mano da una carta
 
-local function snap(v) return math.floor(v * 2 + 0.5) / 2 end
+local snap = require("src.gfx.display").snap
 local function clamp01(v) return math.max(0, math.min(1, v)) end
 
 ---------------------------------------------------------------- stato

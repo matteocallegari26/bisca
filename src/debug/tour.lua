@@ -355,12 +355,21 @@ function Tour.defineSteps()
   if Tour.extraSteps then Tour.extraSteps(Tour.add) end
 end
 
-function Tour.run(dir)
+function Tour.run(dir, only)
   -- i salvataggi del tour non toccano quelli del giocatore
   require("src.save").prefix = "tour-"
   Tour.dir = dir or "shots"
   ensureDir(Tour.dir)
   Tour.defineSteps()
+  if only then
+    local keep = {}
+    for _, s in ipairs(Tour.steps) do
+      for _, n in ipairs(only) do
+        if s.name:sub(1, #n) == n then keep[#keep + 1] = s; break end
+      end
+    end
+    Tour.steps = keep
+  end
   Tour.idx = 0
   Tour.active = true
   Tour.next()

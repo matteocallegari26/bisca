@@ -15,7 +15,7 @@ local CHIPS_LIGHT = {0.61, 0.82, 1, 1}
 local GREEN_LIGHT = {0.56, 0.85, 0.54, 1}
 
 local function clamp01(v) return math.max(0, math.min(1, v)) end
-local function snap(v) return math.floor(v * 2 + 0.5) / 2 end
+local snap = require("src.gfx.display").snap
 
 local num = Fmt.num
 

@@ -1,6 +1,6 @@
 -- Parsing degli argomenti da riga di comando.
 -- Modalità: game (default), test, screenshot, smoke, icon.
--- --lang xx sceglie la lingua del giro di screenshot.
+-- Giro di screenshot: --lang xx la lingua, --only a,b le tappe, --size LxA la finestra.
 
 local Args = {}
 
@@ -20,6 +20,19 @@ function Args.parse(list)
       if nxtIsValue then r.dir = nxt; i = i + 1 else r.dir = "shots" end
     elseif a == "--lang" then
       if nxtIsValue then r.lang = nxt; i = i + 1 end
+    elseif a == "--only" then
+      -- solo le tappe del giro il cui nome comincia così: --only 22,42
+      if nxtIsValue then
+        r.only = {}
+        for n in nxt:gmatch("[^,]+") do r.only[#r.only + 1] = n end
+        i = i + 1
+      end
+    elseif a == "--size" then
+      if nxtIsValue then
+        local w, h = nxt:match("^(%d+)x(%d+)$")
+        r.w, r.h = tonumber(w), tonumber(h)
+        i = i + 1
+      end
     elseif a == "--smoke" then
       r.mode = "smoke"
     elseif a == "--make-icon" then

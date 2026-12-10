@@ -10,7 +10,7 @@ return {
   "tests.test_serialize",
   "tests.test_run",
   "tests.test_flow",
-  "tests.test_display",
+  "tests.test_display", "tests.test_ink",
   "tests.test_font",
   "tests.test_tween",
   "tests.test_sfx",

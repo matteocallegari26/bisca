@@ -16,7 +16,7 @@ return function(Table)
 
 function Table:on_giroStart(ev, done)
   local spd = self:speed()
-  G.display.setTheme(ev.boss and "boss" or "normal")
+  G.display.setTheme(ev.boss and "boss_" .. ev.boss.id or "normal")
   local intro = {giro = ev.giro, boss = ev.boss, drop = 0, sign = 0, alpha = 1, t = 0, done = done}
   self.intro = intro
   tween(intro, 0.7 / spd, {drop = 1}, "bounceOut")

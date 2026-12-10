@@ -120,7 +120,7 @@ function Title:drawLogo()
     local bob = math.sin(self.t * 2.2 - i * 0.7) * 2.5
     local rot = math.sin(self.t * 1.7 - i * 0.9) * 0.035
     local cx, cy = x + w / 2, 18 + h / 2 + bob + drop
-    local snap = function(v) return math.floor(v * 2 + 0.5) / 2 end
+    local snap = G.display.snap
     lg.setColor(0.05, 0.04, 0.08, 0.9 * k)
     lg.draw(img, snap(cx + 4), snap(cy + 5), rot, 1, 1, w / 2, h / 2)
     lg.setColor(1, 1, 1, k)

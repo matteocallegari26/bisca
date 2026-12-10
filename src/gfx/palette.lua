@@ -52,12 +52,26 @@ P.rarity = {
   raro      = hex("f2b33d"),
 }
 
--- Tre colori per lo sfondo a vortice, per stato del gioco.
+-- Sfondo per stato del gioco: fondo, campo, vena, filo, e la forma della
+-- marmorizzatura (scala, turbolenza, pettine, velocità; vedi Shaders.SWIRL).
+-- Ogni boss ha il suo tavolo ("boss_" .. id).
+local function theme(a, b, c, d, scale, warp, comb)
+  return {hex(a), hex(b), hex(c), hex(d), shape = {scale, warp, comb, 0.05}}
+end
+
 P.themes = {
-  normal = {hex("0f3a36"), hex("1d6b5a"), hex("2f9a7c")},
-  boss   = {hex("2a0d2e"), hex("6b1a3e"), hex("a8324a")},
-  shop   = {hex("0f1f45"), hex("1f3f8a"), hex("3a6fc4")},
-  title  = {hex("1a1033"), hex("3b2170"), hex("1d6b5a")},
+  normal = theme("0d2f2c", "17554a", "257a63", "d9b25a", 1.0, 1.0, 0.0),
+  shop   = theme("0e1b3d", "1a3674", "2f5fae", "e0b860", 1.5, 0.35, 1.15),
+  title  = theme("180d30", "35195f", "1d5f58", "e2a94a", 0.9, 1.35, 0.0),
+  boss   = theme("230a26", "571536", "8e2b40", "f0a03c", 1.3, 1.7, 0.0),
+  boss_rovescio  = theme("1c0b33", "43187a", "7a35b8", "5fd3e8", 1.1, 1.6, -1.2),
+  boss_notaio    = theme("1d1714", "43352a", "6e5a45", "e6d3a0", 1.9, 0.25, 0.5),
+  boss_nebbia    = theme("1b232e", "364656", "5d7386", "c8d8e0", 0.6, 2.2, 0.0),
+  boss_buio      = theme("08070d", "16131f", "2b2440", "8a4fd1", 1.0, 1.4, 0.0),
+  boss_ladro     = theme("0e1a12", "24401f", "4d6b2a", "e8c14a", 1.6, 1.3, 0.7),
+  boss_tiranno   = theme("2b0710", "6d1020", "a82a2c", "f2b33d", 1.4, 0.5, 1.5),
+  boss_strozzino = theme("25130a", "5a2f12", "94551c", "ffd35a", 1.2, 1.1, 1.0),
+  boss_fretta    = theme("2e0f08", "7a2410", "c74d1c", "ffd98a", 1.8, 1.9, 0.0),
 }
 
 -- Colori extra per ritratti e oggetti.

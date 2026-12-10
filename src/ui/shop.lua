@@ -22,7 +22,7 @@ local OFFER_Y = 90
 local CARD_S = 1.5            -- i jolly (30×42) nel negozio sono più grandi
 local SELL_W = 60
 
-local function snap(v) return math.floor(v * 2 + 0.5) / 2 end
+local snap = require("src.gfx.display").snap
 local function clamp01(v) return math.max(0, math.min(1, v)) end
 
 local function tween(obj, dur, target, ease, onDone)
