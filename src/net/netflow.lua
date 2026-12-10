@@ -82,6 +82,11 @@ function E:turn(e)
   local m = self.mano
   m.turn, m.phase = self:seatOf(e.player), e.phase
   self.sent, self.left, self.limit = false, e.limit, e.limit
+  -- mano da una carta: la mia è l'Asso di Denari, adesso la vedo e scelgo
+  if e.choice and m.turn == 1 and not self.watching then
+    m.hands[1][1] = Cards.get(4, 1)
+    return {{type = "choice", card = m.hands[1][1]}}
+  end
 end
 
 function E:predict(e)
@@ -93,8 +98,8 @@ end
 function E:play(e)
   local p, c = self:seatOf(e.player), card(e.card)
   removeCard(self.mano.hands[p], e.card)
-  table.insert(self.mano.trick.plays, {player = p, card = c})
-  return {{type = "play", player = p, card = c, auto = e.auto}}
+  table.insert(self.mano.trick.plays, {player = p, card = c, high = e.high})
+  return {{type = "play", player = p, card = c, high = e.high, auto = e.auto}}
 end
 
 function E:trick(e)
@@ -128,7 +133,7 @@ function E:snapshot(e)
     for k = 1, e.left[id] or 0 do m.hands[p][k] = card(e.hands[id] and e.hands[id][k]) end
     m.predictions[p], m.tricksWon[p] = e.predictions[id], e.tricks[id] or 0
   end
-  for k, pl in ipairs(e.trick) do m.trick.plays[k] = {player = self:seatOf(pl.player), card = card(pl.card)} end
+  for k, pl in ipairs(e.trick) do m.trick.plays[k] = {player = self:seatOf(pl.player), card = card(pl.card), high = pl.high} end
   m.phase, m.turn = e.phase, e.turn and self:seatOf(e.turn)
   return {{type = "snapshot"}}
 end
@@ -177,7 +182,7 @@ local function answer(self, phase, msg)
 end
 
 function NetFlow:predict(n) return answer(self, "predict", {t = "predict", n = n}) end
-function NetFlow:play(id) return answer(self, "play", {t = "play", card = id}) end
+function NetFlow:play(id, high) return answer(self, "play", {t = "play", card = id, high = high}) end
 function NetFlow:useBaro() return nil end
 function NetFlow:useRipensamento() return false end
 

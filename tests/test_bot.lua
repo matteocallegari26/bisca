@@ -12,8 +12,9 @@ T.describe("bot", function()
     T.eq(Bot.level("esperto").noise, 0.15)
   end)
   T.it("probabilità estreme", function()
-    T.eq(Bot.winProb(g(4,10), view{hand = {g(4,10)}}, L), 1)
-    T.eq(Bot.winProb(g(1,1), view{hand = {g(1,1)}}, L), 0)
+    T.eq(Bot.winProb(g(4,1), view{hand = {g(4,1)}}, L), 1)                -- l'Asso di Denari, se vuole
+    T.eq(Bot.winProb(g(4,10), view{hand = {g(4,10), g(4,1)}}, L), 1)     -- il Re di Denari, se l'asso non è in giro
+    T.ok(Bot.winProb(g(1,1), view{hand = {g(1,1)}}, L) < 0.001)           -- batte solo un Asso di Denari giocato basso
   end)
   T.it("una carta già battuta sul tavolo ha probabilità 0", function()
     local tr = {leader = 2, plays = {{player = 2, card = g(4,9)}}}

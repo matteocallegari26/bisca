@@ -13,8 +13,8 @@ local BODY_X, BODY_W = PX + 16, PW - 32
 -- Pagine: chiavi dei testi in src/lang.
 local PAGES = {
   {title = "rules.goal.title", body = {"rules.goal.1", "rules.goal.2", "rules.goal.3", "rules.goal.7", "rules.goal.4", "rules.goal.5", "rules.goal.6"}},
-  {title = "rules.strength.title", table = true, body = {"rules.strength.1"}, foot = {"rules.strength.foot"}},
-  {title = "rules.one.title", body = {"rules.one.1", "rules.one.2", "rules.one.4", "rules.one.3"}},
+  {title = "rules.strength.title", table = true, body = {"rules.strength.1"}, foot = {"rules.strength.foot", "rules.strength.ace"}},
+  {title = "rules.one.title", body = {"rules.one.1", "rules.one.2", "rules.one.4", "rules.one.3", "rules.one.5"}},
   {title = "rules.score.title", body = {"rules.score.1", "rules.score.2", "rules.score.3", "rules.score.4"}},
   {title = "rules.mp.title", body = {"rules.mp.1", "rules.mp.2", "rules.mp.5", "rules.mp.3", "rules.mp.4"}},
 }
@@ -54,12 +54,23 @@ local function suitTable(y)
     W.text(Cards.suitName(s), BODY_X + 20, W.textY(F.small, ry, 16), {font = F.small, color = P.suit[s].light})
     for r = 1, 10 do
       local tx = BODY_X + 72 + (r - 1) * 25
+      local ace = Cards.isChoice(Cards.get(s, r))      -- la più alta o la più bassa, a scelta
+      if ace then
+        love.graphics.setColor(P.gold)
+        W.roundRect(tx - 1.5, ry - 1.5, 25, 19)
+      end
       love.graphics.setColor(P.ink)
       W.roundRect(tx, ry, 22, 16)
       love.graphics.setColor(P.cream)
       love.graphics.rectangle("fill", tx + 1, ry + 1, 20, 14)
       W.text(RANK_LABEL[r], tx + 11, W.textY(F.small, ry, 16), {font = F.small, color = P.suit[s].dark,
         align = "center", shadow = false})
+      if ace then
+        love.graphics.setColor(P.suit[s].dark)
+        love.graphics.polygon("fill", tx + 3, ry + 9.5, tx + 7, ry + 9.5, tx + 5, ry + 6)
+        love.graphics.polygon("fill", tx + 15, ry + 6.5, tx + 19, ry + 6.5, tx + 17, ry + 10)
+        love.graphics.setColor(1, 1, 1, 1)
+      end
     end
     W.text(string.format("%d-%d", (s - 1) * 10, (s - 1) * 10 + 9), BODY_X + 72 + 250 + 6,
       W.textY(F.small, ry, 16), {font = F.small, color = P.textDim})

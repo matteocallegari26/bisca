@@ -67,8 +67,14 @@ function step.netTable(sc, o)
   if w == "predict" and sc.predictButtons then
     local l = sc.predictButtons
     W.click(l[love.math.random(1, 3) == 1 and 1 or #l])
+  elseif w == "play" and sc.choice then
+    local i = love.math.random(1, 2)
+    if sc.choice.t > 0.3 then say("asso di denari", i == 1 and "più bassa" or "più alta", sc.mano.handSize .. " carte"); W.click(sc.choice.buttons[i]) end
   elseif w == "play" and #sc.hand > 1 then
     sc:clickHand(sc.hand[love.math.random(1, #sc.hand)])
+  end
+  for _, tc in ipairs(sc.trick) do
+    if tc.high ~= nil and not tc.said then tc.said = true; say("asso visto:", sc:playerName(tc.player), tc.high and "più alta" or "più bassa") end
   end
   local key = sc.mano and (sc.run.giro .. "." .. sc.run.manoIndex)
   if key and key ~= NetPlay.hand then

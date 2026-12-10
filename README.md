@@ -14,12 +14,15 @@ You sit at the table with the bots and a 40-card Italian deck.
 
 - **Bid your tricks.** Each hand, everyone gets the same number of cards and bids how many tricks they will take, from 0 to the number of cards in hand.
 - **The last bidder is bound.** The dealer bids last and can't say the number that makes the bids add up to the cards in hand. With 5 cards, if the others said 4, the dealer can't say 1. If the others are already over, anything goes.
-- **Play your cards.** The strongest card wins the trick, and you don't have to follow suit. Suit matters more than value: Batons < Swords < Cups < Coins, and within a suit 1 … 7, Knight, Jack, King. The suit ranking is always shown in a corner of the table.
+- **Play your cards.** The strongest card wins the trick, and you don't have to follow suit. Suit matters more than value: Batons < Swords < Cups < Coins, and within a suit 1 … 7, Knight, Jack, King, so an ace is weaker than the 2 of its suit. The suit ranking is always shown in a corner of the table.
+- **The Ace of Coins is yours to decide.** When you play it, two buttons ask whether it is the **highest** card of all, above the King of Coins, or the **lowest**, below the Ace of Batons. You either take the trick for sure or you don't. An arrow on the card shows everyone what you chose.
 - **Missed? Sips!** You lose a life for each trick of difference. You start with 5 lives (9 at most). When you reach 0 the game is over, unless you are the first at the table to fall: then you come back with 1, the **Fool's life**, only one per game.
 - **The bots have 5 lives too** and lose them just like you. Whoever reaches 0 leaves the table and someone else sits down next round. Knock them all out and new challengers arrive at once.
 - **The one-card hand.** The last hand of a round is played with the card "on your forehead": you can't see your own, but you see everyone else's. You only say whether you take the trick or not. If nobody takes it, the last to speak can't either; if at least one does, they must too.
 
 ![The table](docs/img/tavolo.png)
+
+![The Ace of Coins](docs/img/asso-di-denari.png)
 
 ### Score, jokers and bosses
 

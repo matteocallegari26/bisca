@@ -117,6 +117,7 @@ function Tour.defineSteps()
   Tour.add("11_opzioni", function() titleDone(); G.scenes.push("options"); return 70 end)
   Tour.add("12a_regole", function() titleDone(); G.scenes.push("rules", {page = 1}); return 70 end)
   Tour.add("12_regole", function() titleDone(); G.scenes.push("rules", {page = 2}); return 70 end)
+  Tour.add("12d_regole", function() titleDone(); G.scenes.push("rules", {page = 3}); return 70 end)
   Tour.add("12b_regole", function() titleDone(); G.scenes.push("rules", {page = 4}); return 70 end)
   Tour.add("12c_regole", function() titleDone(); G.scenes.push("rules", {page = 5}); return 70 end)
   Tour.add("13_pausa", function()
@@ -125,6 +126,8 @@ function Tour.defineSteps()
 
   local Run = require("src.core.run")
   local J = require("src.core.jokers")
+  local W = require("src.ui.widgets")
+  local Cards = require("src.core.cards")
   Tour.add("20_distribuzione", function()
     G.scenes.switch("table", {run = Run.new{seed = 42}, speed = 1}); return 75
   end)
@@ -180,6 +183,31 @@ function Tour.defineSteps()
     run.jokers = {J.newInstance("indovino")}
     return speakLast(run, 5)
   end)
+  -- Asso di Denari in mano mia: i due tasti, la scelta sulla presa, la mano da una carta
+  local function ace(size, choose, nBots)
+    local run = require("src.debug.deals").ace(Run.new{seed = 42}, 1)
+    run.nBots = nBots or 3
+    run.startGiro = function(r) local i = Run.startGiro(r); r.manoIndex = 5 - size; return i end
+    G.scenes.switch("table", {run = run, speed = 2})
+    local since
+    return {max = 3000, done = function()
+      local sc = tableScene()
+      for _, b in ipairs(sc.predictButtons or {}) do if b.enabled then W.click(b); break end end
+      if sc.flow:waitingHuman() == "play" and size > 1 and not sc.choice then
+        for _, v in ipairs(sc.hand) do if Cards.isChoice(v.card) then sc:throwCard(v) end end
+      end
+      if sc.choice and choose == nil then return sc.choice.t > 0.6 end
+      if sc.choice and sc.choice.t > 0.3 then sc:chooseAce(choose) end
+      for _, tc in ipairs(sc.trick) do
+        if tc.high ~= nil and tc.t > tc.dur + 0.25 then since = since or sc.t end
+      end
+      return since ~= nil
+    end}
+  end
+  Tour.add("24d_asso", function() return ace(5) end)
+  Tour.add("24e_asso_alto", function() return ace(5, true) end)
+  Tour.add("24f_asso_basso", function() return ace(4, false, 7) end)
+  Tour.add("24g_asso_una", function() return ace(1) end)
   Tour.add("25_baro", function()
     local run = Run.new{seed = 42}
     run.jokers = {J.newInstance("baro")}

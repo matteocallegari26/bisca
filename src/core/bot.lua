@@ -40,7 +40,7 @@ end
 local function bestOnTable(view)
   local best
   for _, pl in ipairs((view.trick and view.trick.plays) or {}) do
-    local s = Cards.strength(pl.card, view.rules)
+    local s = Cards.playStrength(pl, view.rules)
     if not best or s > best then best = s end
   end
   return best
@@ -67,7 +67,9 @@ local function opponentsToPlay(view, level, asLeader)
   return opp
 end
 
+-- L'Asso di Denari prende quando vuole; in mano ad altri è una minaccia a metà.
 local function winProbImpl(card, view, level, asLeader)
+  if Cards.isChoice(card) then return 1 end
   local s = Cards.strength(card, view.rules)
   if not asLeader then
     local best = bestOnTable(view)
@@ -78,7 +80,8 @@ local function winProbImpl(card, view, level, asLeader)
   if #U > 0 then
     local stronger = 0
     for _, c in ipairs(U) do
-      if Cards.strength(c, view.rules) > s then stronger = stronger + 1 end
+      if Cards.isChoice(c) then stronger = stronger + 0.5
+      elseif Cards.strength(c, view.rules) > s then stronger = stronger + 1 end
     end
     q = stronger / #U
   end
@@ -92,10 +95,11 @@ function Bot.winProb(card, view, level)
 end
 
 -- Prese attese con la mano, valutando ogni carta come se aprisse la presa.
+-- L'Asso di Denari aggiusta il conto di una presa in più o in meno: vale mezza.
 function Bot.estimate(view, level)
   local sum = 0
   for _, c in ipairs(view.hand or {}) do
-    sum = sum + winProbImpl(c, view, level, true)
+    sum = sum + (Cards.isChoice(c) and 0.5 or winProbImpl(c, view, level, true))
   end
   return sum
 end
@@ -115,16 +119,18 @@ function Bot.predict(view, level, rng, legal)
     -- mano da una carta: la propria carta è una di quelle non visibili
     local maxVisible = -1
     local visibleIds = {}
-    for _, c in pairs(view.visible or {}) do
+    for q, c in pairs(view.visible or {}) do
       visibleIds[c.id] = true
-      local s = Cards.strength(c, view.rules)
+      -- chi ha l'Asso di Denari prende di sicuro, se non ha detto di no
+      local s = Cards.playStrength({card = c, high = (view.predictions or {})[q] ~= 0}, view.rules)
       if s > maxVisible then maxVisible = s end
     end
     local total, stronger = 0, 0
     for id = 1, 40 do
       if not visibleIds[id] then
         total = total + 1
-        if Cards.strength(Cards.byId[id], view.rules) > maxVisible then stronger = stronger + 1 end
+        local mine = Cards.playStrength({card = Cards.byId[id], high = true}, view.rules)
+        if mine > maxVisible then stronger = stronger + 1 end
       end
     end
     local p = total > 0 and stronger / total or 0
@@ -139,26 +145,51 @@ function Bot.predict(view, level, rng, legal)
   return nearestLegal(base, legal)
 end
 
-function Bot.choosePlay(view, level, rng)
+local function need(view)
+  return (view.predictions[view.me] or 0) - (view.tricksWon[view.me] or 0)
+end
+
+-- Con l'Asso di Denari in mano: quando conviene giocarlo.
+local function playsAce(others, view, level)
+  local left, best = need(view), bestOnTable(view)
+  if #others == 0 then return true end
+  local top, low
+  for _, c in ipairs(others) do
+    local s = Cards.strength(c, view.rules)
+    if not top or s > Cards.strength(top, view.rules) then top = c end
+    if not low or s < Cards.strength(low, view.rules) then low = c end
+  end
+  if left <= 0 then
+    -- non deve prendere: lo usa solo se le altre rischiano di farlo prendere
+    if best then return Cards.strength(low, view.rules) > best end
+    return winProbImpl(low, view, level, true) > 0.2
+  end
+  -- deve prendere: lo usa se le altre non bastano
+  if best then return left > #others and Cards.strength(top, view.rules) < best end
+  return winProbImpl(top, view, level, true) < 0.5
+end
+
+local function chooseCard(view, level, rng)
   local hand = view.hand
-  if not hand or #hand == 0 then return nil end
-  if #hand == 1 then return hand[1].id end
   if level.noise > 0 and rng:random() < level.noise then
     return hand[rng:random(1, #hand)].id
   end
   local rules = view.rules
-  local sorted = {}
-  for i, c in ipairs(hand) do sorted[i] = c end
+  local sorted, ace = {}, nil
+  for _, c in ipairs(hand) do
+    if Cards.isChoice(c) then ace = c else sorted[#sorted + 1] = c end
+  end
+  if ace and playsAce(sorted, view, level) then return ace.id end
   table.sort(sorted, function(a, b) return Cards.strength(a, rules) < Cards.strength(b, rules) end)
   local lowest, strongest = sorted[1], sorted[#sorted]
 
-  local need = (view.predictions[view.me] or 0) - (view.tricksWon[view.me] or 0)
+  local left = need(view)
   local best = bestOnTable(view)
   local following = best ~= nil
 
-  if need >= #hand then
+  if left >= #hand then
     return strongest.id
-  elseif need > 0 then
+  elseif left > 0 then
     if following then
       for _, c in ipairs(sorted) do
         if Cards.strength(c, rules) > best then return c.id end
@@ -178,6 +209,23 @@ function Bot.choosePlay(view, level, rng)
     end
     return lowest.id
   end
+end
+
+-- La carta da giocare (id) e, se è l'Asso di Denari, se è la più alta: lo è
+-- quando al bot servono ancora prese. nil se non vede la propria mano.
+function Bot.choosePlay(view, level, rng)
+  local hand = view.hand
+  if not hand or #hand == 0 then return nil end
+  local id = #hand == 1 and hand[1].id or chooseCard(view, level, rng)
+  if Cards.isChoice(Cards.byId[id]) then return id, need(view) > 0 end
+  return id
+end
+
+-- Come choosePlay, anche nella mano da una carta: lì si gioca l'unica che c'è.
+function Bot.move(view, level, rng, hand)
+  if view.hand then return Bot.choosePlay(view, level, rng) end
+  if Cards.isChoice(hand[1]) then return hand[1].id, need(view) > 0 end
+  return hand[1].id
 end
 
 return Bot

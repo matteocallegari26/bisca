@@ -134,17 +134,20 @@ local function indexOfCard(hand, cardId)
   return nil
 end
 
-function Mano:play(p, cardId)
+-- high: solo per l'Asso di Denari, vero se è la più alta, falso se è la più bassa.
+function Mano:play(p, cardId, high)
   if self.phase ~= "play" then return nil, "non è la fase di gioco" end
   if p ~= self.turn then return nil, "non è il tuo turno" end
   local hand = self.hands[p]
   local i = indexOfCard(hand, cardId)
   if not i then return nil, "carta non in mano" end
+  if not Cards.isChoice(hand[i]) then high = nil
+  elseif type(high) ~= "boolean" then return nil, "più alta o più bassa?" end
   local card = table.remove(hand, i)
   self.played[card.id] = true
   local plays = self.trick.plays
-  plays[#plays + 1] = {player = p, card = card}
-  local events = {{type = "play", player = p, card = card}}
+  plays[#plays + 1] = {player = p, card = card, high = high}
+  local events = {{type = "play", player = p, card = card, high = high}}
 
   if #plays < self.nPlayers then
     self.turn = self:nextPlayer(p)
@@ -154,7 +157,7 @@ function Mano:play(p, cardId)
   -- presa completa
   local best
   for _, pl in ipairs(plays) do
-    if not best or Cards.strength(pl.card, self.rules) > Cards.strength(best.card, self.rules) then
+    if not best or Cards.playStrength(pl, self.rules) > Cards.playStrength(best, self.rules) then
       best = pl
     end
   end

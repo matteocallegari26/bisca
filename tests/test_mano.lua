@@ -43,7 +43,7 @@ T.describe("mano", function()
     T.eq(m.trickLog[1].winnerPlayedLast, true); T.eq(m.turn, 3)
     T.eq(m:play(1, g(4,1).id), nil)                  -- non è il suo turno
     T.eq(m:play(3, g(4,1).id), nil)                  -- carta non sua
-    m:play(3, g(1,2).id); m:play(1, g(4,1).id); ev = m:play(2, g(1,1).id)
+    m:play(3, g(1,2).id); m:play(1, g(4,1).id, true); ev = m:play(2, g(1,1).id)
     T.eq(ev[#ev].type, "manoEnd"); T.eq(m.phase, "done"); T.eq(m.tricksWon[1], 1)
     T.eq(ev[#ev].summary[1], {pred = 1, tricks = 1})
     T.eq(m.turn, nil)

@@ -50,7 +50,7 @@ return {
   ["rules.goal.4"] = "Stimmen deine Stiche am Ende der Hand nicht mit deiner Ansage überein, verlierst du ein Leben pro Stich Unterschied: +N SCHLUCKE! Du startest mit 5 Leben (höchstens 9).",
   ["rules.strength.title"] = "STÄRKE DER KARTEN",
   ["rules.strength.1"] = "Die Farbe zählt mehr als der Wert: Jede Karte einer höheren Farbe schlägt alle Karten der niedrigeren Farben.",
-  ["rules.strength.foot"] = "C = Reiter (Cavallo), F = Bube (Fante), R = König (Re). Die 2 der Schwerter schlägt die 7 der Stäbe; der König der Münzen schlägt alles.",
+  ["rules.strength.foot"] = "C = Reiter (Cavallo), F = Bube (Fante), R = König (Re). Die 2 der Schwerter schlägt die 7 der Stäbe. In jeder Farbe ist das Ass die schwächste Karte, unter der 2.",
   ["rules.weaker"] = "schwächer",
   ["rules.stronger"] = "stärker",
   ["rules.one.title"] = "DIE HAND MIT EINER KARTE",
@@ -322,4 +322,14 @@ return {
 
   -- multigiocatore
   ["rules.mp.5"] = "Auch hier sagt der Geber als Letzter an und hat eine verbotene Zahl, und in der Hand mit einer Karte sagt man nur, ob man sticht oder nicht. Alle brauchen die neueste Version des Spiels.",
+
+  -- multigiocatore
+  ["table.aceAsk"] = "Was zählt das Ass der Münzen?",
+  ["table.aceLow"] = "Niedrigste",
+  ["table.aceHigh"] = "Höchste",
+  ["card.choice"] = "höchste oder niedrigste: wähle beim Ausspielen",
+  ["card.highest"] = "die höchste",
+  ["card.lowest"] = "die niedrigste",
+  ["rules.strength.ace"] = "Nur das Ass der Münzen ist besonders: Beim Ausspielen wählst du, ob es die höchste Karte ist, über dem König der Münzen, oder die niedrigste, unter dem Ass der Stäbe. Stich oder kein Stich.",
+  ["rules.one.5"] = "Ist deine Karte das Ass der Münzen, wird sie aufgedeckt, wenn du dran bist, und du wählst, ob sie die höchste oder die niedrigste ist.",
 }
