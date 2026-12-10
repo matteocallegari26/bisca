@@ -336,4 +336,79 @@ function Widgets.dim(alpha)
   love.graphics.setColor(1, 1, 1, 1)
 end
 
+---------------------------------------------------------------- campo di testo
+
+local Field = {}
+Field.__index = Field
+
+-- o: x, y, w, h, text, max (caratteri), hint, clean(testo) → testo ammesso,
+-- onChange(testo), onSubmit(testo), font.
+function Widgets.field(o)
+  return setmetatable({x = o.x, y = o.y, w = o.w, h = o.h, value = o.text or "", max = o.max or 40, hint = o.hint,
+    clean = o.clean, onChange = o.onChange, onSubmit = o.onSubmit, font = o.font, focus = false, visible = true, blink = 0}, Field)
+end
+
+local function chars(s)
+  local n = 0
+  for _ in s:gmatch("[%z\1-\127\194-\244][\128-\191]*") do n = n + 1 end
+  return n
+end
+
+function Field:set(text)
+  text = self.clean and self.clean(text) or text
+  while chars(text) > self.max do text = text:gsub("[%z\1-\127\194-\244][\128-\191]*$", "", 1) end
+  if text == self.value then return end
+  self.value, self.blink = text, 0
+  if self.onChange then self.onChange(text) end
+end
+
+-- Un clic dentro prende il cursore, fuori lo lascia.
+function Field:press(x, y)
+  self.focus = self.visible and x >= self.x and x < self.x + self.w and y >= self.y and y < self.y + self.h
+  self.blink = 0
+  return self.focus
+end
+
+function Field:text(t) if self.focus then self:set(self.value .. t) end end
+
+function Field:key(k, ctrl)
+  if not self.focus then return false end
+  if k == "backspace" then
+    self:set((self.value:gsub("[%z\1-\127\194-\244][\128-\191]*$", "", 1)))
+  elseif k == "v" and ctrl then
+    self:set(self.value .. (love.system.getClipboardText() or ""):gsub("[\r\n].*", ""))
+  elseif k == "return" or k == "kpenter" then
+    if self.onSubmit then self.onSubmit(self.value) end
+  elseif k == "escape" then
+    self.focus = false
+  else
+    return false
+  end
+  return true
+end
+
+function Field:draw(dt)
+  if not self.visible then return end
+  local lg, font = love.graphics, self.font or fonts().small
+  self.blink = self.blink + (dt or 1 / 60)
+  lg.setColor(P.ink); Widgets.roundRect(self.x, self.y, self.w, self.h, 3)
+  lg.setColor(self.focus and P.gold or P.panelEdge); Widgets.roundRect(self.x + 0.75, self.y + 0.75, self.w - 1.5, self.h - 1.5, 2.5)
+  lg.setColor(WELL); Widgets.roundRect(self.x + 1.75, self.y + 1.75, self.w - 3.5, self.h - 3.5, 2)
+  local ty = Widgets.textY(font, self.y, self.h)
+  local empty = self.value == ""
+  -- un testo più lungo del campo scorre: si vede la fine
+  local shown, maxw = self.value, self.w - 12
+  while font:getWidth(shown) > maxw do shown = shown:gsub("^[%z\1-\127\194-\244][\128-\191]*", "", 1) end
+  if empty and self.hint and not self.focus then
+    Widgets.text(self.hint, self.x + 6, ty, {font = font, color = P.textDim, shadow = false})
+  else
+    Widgets.text(shown, self.x + 6, ty, {font = font, color = P.white})
+  end
+  if self.focus and self.blink % 1 < 0.55 then
+    local m = Widgets.metrics(font)
+    lg.setColor(P.gold); lg.rectangle("fill", self.x + 6.5 + (shown ~= "" and font:getWidth(shown) + 1 or 0), ty + m.top - 1, 1, m.capH + 2)
+    lg.setColor(1, 1, 1, 1)
+  end
+end
+
 return Widgets

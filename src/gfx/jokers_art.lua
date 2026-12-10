@@ -281,6 +281,9 @@ local BOTS = {
    mustache = P.hairBrown, redNose = true, nose = "big", cheeks = true, mouth = "laugh", shirt = P.red, plaid = true},
   -- Tonino
   {bg = {"rays", "b86a2c", "cc8238"}, jaw = "square", hair = P.hairBlack, hairStyle = "curly", glasses = "sun", mouth = "grin", goldTooth = true, chain = true, shirt = P.teal, nose = "round", skin = TAN},
+  -- Il berretto rosso (solo in multigiocatore, dove i posti sono otto)
+  {bg = {"diag", "2f6b6a", "3d8280"}, jaw = "thin", hair = P.hairBlonde, hairStyle = "curly", hat = {type = "beret", c = P.redDark}, mouth = "lips", nose = "button", lashes = true, cheeks = true,
+   earrings = true, shirt = P.white, stripes = P.redDark, iris = P.blue},
 }
 Art.BOTS = BOTS
 

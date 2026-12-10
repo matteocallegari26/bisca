@@ -43,7 +43,7 @@ T.it("il pulsante in basso a destra del titolo apre la scelta e i testi cambiano
   Scenes.switch("title")
   local title = Scenes.current(); local lb = title.langButton
   T.ok(lb.x + lb.w <= 480 and lb.x >= 400 and lb.y >= 240)
-  T.ok(byLabel(title.buttons, "Gioca") ~= nil)
+  T.ok(byLabel(title.buttons, "Gioca offline") ~= nil)
   lb.onClick(); T.eq(Scenes.current().name, "language")
   byLabel(Scenes.current().buttons, "English").onClick()
   T.eq(Scenes.current().name, "title"); T.eq(Settings.get("lang"), "en")
