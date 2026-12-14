@@ -171,6 +171,9 @@ function love.load(argv)
   G.fx = require("src.gfx.fx").new()
   G.sprites = require("src.gfx.sprites")
   if mode == "game" then
+    -- si chiede subito a GitHub qual è l'ultima versione (anche mentre si sceglie la lingua)
+    G.updateChecked = true
+    require("src.net.latest").check()
     -- le immagini si disegnano poco per volta, dietro la schermata di caricamento
     G.loading = require("src.ui.loading").new(G.sprites.build, function()
       G.loading = nil
@@ -206,6 +209,7 @@ function love.update(dt)
   G.tween:update(dt)
   G.fx:update(dt)
   if G.loading then G.loading:update(dt); return end
+  if mode == "game" then require("src.net.latest").update() end
   if G.online then G.online:update(dt) end
   if G.scenes then G.scenes.update(dt) end
   if G.tour then G.tour.update(dt) end
