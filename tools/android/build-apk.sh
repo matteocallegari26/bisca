@@ -82,6 +82,13 @@ else
   fail "nel manifest non c'è android:screenOrientation"
 fi
 
+# 4b. Se Android cambia tema scuro, grandezza del testo, lingua o schermo touch
+#     mentre il gioco è aperto, non deve ricreare la schermata: LÖVE non regge un
+#     secondo avvio nello stesso processo e si chiuderebbe.
+CONFIG="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|screenSize|smallestScreenSize|layoutDirection|colorMode"
+grep -q "android:configChanges=" "$M" || fail "nel manifest non c'è android:configChanges"
+sed -i -E "s#android:configChanges=\"[^\"]*\"#android:configChanges=\"$CONFIG\"#g" "$M"
+
 # 5. Icone: quelle di LÖVE (anche le adattive di Android 8+) lasciano il posto
 #    alle nostre, una per densità.
 icons=$(grep -oP '<application[^>]*\sandroid:(round)?[iI]con="@\K[^"]+' "$M" | sort -u)
@@ -124,4 +131,7 @@ echo "$badging" | grep -q "package: name='$PACKAGE' versionCode='$CODE' versionN
 echo "$badging" | grep -q "application-label:'Bisca'" || fail "il nome dell'app non è Bisca"
 if echo "$badging" | grep -q "RECORD_AUDIO"; then fail "l'APK chiede ancora il microfono"; fi
 if echo "$badging" | grep -q "org.love2d.android.DYNAMIC_RECEIVER"; then fail "permesso interno con il nome di LÖVE"; fi
+# tutti i cambi di sopra (0x40007fff), così la schermata non viene ricreata
+"$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" | grep -q "configChanges.*=0x40007fff" \
+  || fail "il gioco verrebbe ricreato quando Android cambia tema o testo"
 echo "Fatto: $APK"
