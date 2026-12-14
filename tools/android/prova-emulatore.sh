@@ -34,17 +34,23 @@ PIDS=""
 
 echo "love: $(love --version 2>&1 | head -1)"
 adb install -r "$APK" || { echo "NO: installazione"; exit 1; }
-adb shell settings put system accelerometer_rotation 0 || true
+# niente avviso di sistema "Viewing full screen" sopra il gioco
+adb shell settings put secure immersive_mode_confirmations confirmed || true
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null
-sleep 25
+logwait() {   # testo secondi: aspetta una riga nel log del telefono
+  local i; for ((i = 0; i < $2; i += 3)); do adb logcat -d | grep -q "$1" && return 0; sleep 3; done; return 1
+}
+check "il gioco ha finito di caricare (senza scheda video è lento)" logwait "Bisca: pronto" 300
+sleep 5
 
-# misura dello schermo in orizzontale e conversione delle coordinate
-read -r A B < <(adb shell wm size | sed -nE 's/.*: ([0-9]+)x([0-9]+).*/\1 \2/p' | tail -1)
-SW=$((A > B ? A : B)); SH=$((A > B ? B : A))
-echo "schermo: ${SW}x${SH}"
+# misura vera della finestra del gioco: l'ultima che SDL scrive nel log
+size() { read -r SW SH < <(adb logcat -d | sed -nE 's/.*SDL.*Window size: ([0-9]+)x([0-9]+).*/\1 \2/p' | tail -1); }
+size; echo "finestra del gioco: ${SW}x${SH}"
+check "il gioco è in orizzontale" test "${SW:-0}" -gt "${SH:-0}"
 adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2
-tap() {   # x y nel gioco
+tap() {   # x y nel gioco (la finestra può cambiare: tastiera a schermo)
+  size
   local p; p=$(awk -v gx="$1" -v gy="$2" -v W="$SW" -v H="$SH" 'BEGIN {
     s = (W / 480 < H / 270) ? W / 480 : H / 270
     printf "%d %d", (W - 480 * s) / 2 + gx * s, (H - 270 * s) / 2 + gy * s }')
@@ -135,7 +141,6 @@ tap 108 112                # indirizzo del server
 key $(printf '67 %.0s' $(seq 1 40))
 adb shell input text "$PC:$PORT"; sleep 1
 key 66
-tap 470 4                  # tocco a vuoto: si chiude la tastiera
 sleep 6
 shot 11-stanze
 tap 425 67                 # Entra nella prima stanza

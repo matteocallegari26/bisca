@@ -177,6 +177,7 @@ function love.load(argv)
     -- le immagini si disegnano poco per volta, dietro la schermata di caricamento
     G.loading = require("src.ui.loading").new(G.sprites.build, function()
       G.loading = nil
+      print("Bisca: pronto")       -- nel log (su Android: logcat), per le prove
       startScenes(a)
     end)
   else

@@ -27,6 +27,9 @@ function love.conf(t)
   t.window.minheight = 270
   t.window.vsync = 1
   t.window.highdpi = false
+  -- sul telefono la finestra è fissa: con una finestra ridimensionabile SDL
+  -- segue il sensore e il gioco si girerebbe in verticale
+  if love._os == "Android" or love._os == "iOS" then t.window.resizable = false end
 
   t.modules.joystick = false
   t.modules.physics = false
