@@ -67,8 +67,12 @@ cp build/bisca.love "$S/assets/game.love"
 grep -qE '^ *renameManifestPackage:' "$Y" || fail "apktool.yml senza renameManifestPackage"
 sed -i -E "s|^( *renameManifestPackage:).*|\1 $PACKAGE|" "$Y"
 sed -i -E "s|^( *versionCode:).*|\1 '$CODE'|; s|^( *versionName:).*|\1 '$VERSION'|" "$Y"
-# i "provider" hanno un nome che deve essere solo nostro
+# i "provider" e i permessi interni hanno un nome che deve essere solo nostro:
+# due giochi LÖVE con lo stesso permesso non si installano sullo stesso telefono
 sed -i "s|android:authorities=\"$ORIG|android:authorities=\"$PACKAGE|g" "$M"
+sed -i -E "s|\"[A-Za-z0-9_.]+\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION\"|\"$PACKAGE.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION\"|g" "$M"
+# Bisca non usa il microfono
+sed -i '/android.permission.RECORD_AUDIO/d' "$M"
 
 # 4. Nome dell'app e schermo orizzontale
 sed -i -E 's|android:label="[^"]*"|android:label="Bisca"|g' "$M"
@@ -116,4 +120,6 @@ echo "$badging" | grep -E "^package:|^application-label:|^sdkVersion|^targetSdkV
 echo "$badging" | grep -q "package: name='$PACKAGE' versionCode='$CODE' versionName='$VERSION'" \
   || fail "nome del pacchetto o versione sbagliati"
 echo "$badging" | grep -q "application-label:'Bisca'" || fail "il nome dell'app non è Bisca"
+if echo "$badging" | grep -q "RECORD_AUDIO"; then fail "l'APK chiede ancora il microfono"; fi
+if echo "$badging" | grep -q "org.love2d.android.DYNAMIC_RECEIVER"; then fail "permesso interno con il nome di LÖVE"; fi
 echo "Fatto: $APK"
