@@ -48,7 +48,11 @@ check "il gioco ha finito di caricare (senza scheda video è lento)" logwait "Bi
 sleep 5
 
 # misura vera della finestra del gioco: l'ultima che SDL scrive nel log
-size() { read -r SW SH < <(adb logcat -d | sed -nE 's/.*SDL.*Window size: ([0-9]+)x([0-9]+).*/\1 \2/p' | tail -1); }
+size() {   # se nel log non c'è (log svuotato), resta la misura di prima
+  local w h
+  read -r w h < <(adb logcat -d | sed -nE 's/.*SDL.*Window size: ([0-9]+)x([0-9]+).*/\1 \2/p' | tail -1)
+  if [ -n "$w" ]; then SW=$w; SH=$h; fi
+}
 size; echo "finestra del gioco: ${SW}x${SH}"
 check "il gioco è in orizzontale" test "${SW:-0}" -gt "${SH:-0}"
 adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2
@@ -69,6 +73,20 @@ sleep 3
 shot 02-titolo
 adb logcat -d > "$OUT/logcat.txt"
 check "controllo dell'ultima versione via internet (log)" grep -q "Bisca: ultima versione" "$OUT/logcat.txt"
+
+# 1b. Android cambia impostazioni mentre si gioca (tema scuro, grandezza del
+#     testo): il gioco deve restare aperto, senza ripartire da capo (LÖVE non
+#     regge un secondo avvio: "Failed to initialize filesystem: already initialized").
+PID=$(adb shell pidof "$PKG" | tr -d '\r')
+N=$(adb logcat -d | wc -l)   # (non si svuota il log: serve a size)
+adb shell cmd uimode night yes; sleep 3
+adb shell settings put system font_scale 1.15; sleep 3
+adb shell cmd uimode night no; adb shell settings put system font_scale 1.0; sleep 3
+adb logcat -d | tail -n +$((N + 1)) > "$OUT/logcat-impostazioni.txt"
+check "tema scuro e testo grande: il gioco resta aperto" test "$(adb shell pidof "$PKG" | tr -d '\r')" = "$PID"
+check "tema scuro e testo grande: il gioco non riparte da capo" \
+  bash -c "! grep -qE 'already initialized|SDL *: onCreate\(\)' '$OUT/logcat-impostazioni.txt'"
+shot 02b-dopo-impostazioni
 
 # 2. Opzioni e tasto Indietro
 tap 240 175
