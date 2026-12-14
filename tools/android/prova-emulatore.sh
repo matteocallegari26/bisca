@@ -70,6 +70,20 @@ shot 02-titolo
 adb logcat -d > "$OUT/logcat.txt"
 check "controllo dell'ultima versione via internet (log)" grep -q "Bisca: ultima versione" "$OUT/logcat.txt"
 
+# 1b. Android cambia impostazioni mentre si gioca (tema scuro, grandezza del
+#     testo): il gioco deve restare aperto, senza ripartire da capo (LÖVE non
+#     regge un secondo avvio: "Failed to initialize filesystem: already initialized").
+PID=$(adb shell pidof "$PKG" | tr -d '\r')
+adb logcat -c
+adb shell cmd uimode night yes; sleep 3
+adb shell settings put system font_scale 1.15; sleep 3
+adb shell cmd uimode night no; adb shell settings put system font_scale 1.0; sleep 3
+adb logcat -d > "$OUT/logcat-impostazioni.txt"
+check "tema scuro e testo grande: il gioco resta aperto" test "$(adb shell pidof "$PKG" | tr -d '\r')" = "$PID"
+check "tema scuro e testo grande: il gioco non riparte da capo" \
+  bash -c "! grep -qE 'already initialized|SDL *: onCreate\(\)' '$OUT/logcat-impostazioni.txt'"
+shot 02b-dopo-impostazioni
+
 # 2. Opzioni e tasto Indietro
 tap 240 175
 shot 03-opzioni
