@@ -125,7 +125,7 @@ rm -f "$IPA"
 (cd "$WORK" && zip -qry "$IPA" Payload)
 echo "Fatto: $IPA ($(du -h "$IPA" | cut -f1))"
 
-# 5. Prova nel simulatore: si avvia per 25 secondi, log e foto dello schermo.
+# 5. Prova nel simulatore: si aspetta la fine del caricamento (lento, senza scheda video), log e foto.
 #    Se non si riesce, lo si scrive e l'.ipa resta valida.
 simulator() {
   local app dev
@@ -141,7 +141,8 @@ print(next(x["udid"] for k, v in sorted(d.items(), reverse=True) if "iOS" in k f
   xcrun simctl install "$dev" "$app"
   xcrun simctl launch --console-pty "$dev" "$BUNDLE_ID" > dist/ios-simulatore.log 2>&1 &
   local pid=$!
-  sleep 25
+  local i; for ((i = 0; i < 200; i += 5)); do grep -q "Bisca: pronto" dist/ios-simulatore.log && break; sleep 5; done
+  sleep 15
   xcrun simctl io "$dev" screenshot dist/ios-simulatore.png
   kill "$pid" 2>/dev/null || true
   xcrun simctl terminate "$dev" "$BUNDLE_ID" 2>/dev/null || true
