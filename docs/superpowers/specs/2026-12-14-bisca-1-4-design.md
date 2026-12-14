@@ -70,7 +70,7 @@ Lo scopo, come lo leggiamo dalla conversazione: far arrivare il gioco a più per
 ## 7. Cosa vede e fa chi gioca
 
 ### 7.1 Tasto GitHub
-- Nel titolo, in basso a sinistra, accanto a "v1.4": un piccolo tasto con il **simbolo di GitHub disegnato in pixel art**, nello stile del gioco. La sagoma del gatto resta quella vera, di un solo colore chiaro, senza aggiunte (GitHub chiede di non deformare il suo simbolo); si disegna da codice come il resto della grafica, senza scaricare niente.
+- Nel titolo, in basso a sinistra, accanto a "v1.4": un piccolo tasto con un'**icona originale in pixel art** (un ramo di codice: tre nodi uniti da linee) e la scritta **GitHub**, nello stile del gioco. Il gatto di GitHub non si ridisegna: è il personaggio e marchio di GitHub. L'icona si disegna da codice come il resto della grafica, senza scaricare niente. (Rev. 2026-12-14, nel piano di lavoro.)
 - Si illumina come gli altri tasti; un clic o un tocco apre `https://github.com/matteocallegari26/bisca` nel browser.
 
 ### 7.2 Avviso di aggiornamento
