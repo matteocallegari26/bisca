@@ -100,7 +100,9 @@ done
 apktool b -o "$WORK/unsigned.apk" "$S"
 "$BT/zipalign" -p -f 4 "$WORK/unsigned.apk" "$WORK/aligned.apk"
 if [ -n "${ANDROID_KEYSTORE_B64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASS:-}" ]; then
-  echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$WORK/bisca.jks"
+  printf "%s" "$ANDROID_KEYSTORE_B64" | tr -d " \r\n" | base64 -d > "$WORK/bisca.jks"
+  ANDROID_KEYSTORE_PASS=$(printf "%s" "$ANDROID_KEYSTORE_PASS" | tr -d "\r\n")
+  echo "firma con la chiave dei segreti del repository"
 else
   echo "ATTENZIONE: chiave Android mancante, firmo con una chiave di prova: questo APK serve solo per provare."
   ANDROID_KEYSTORE_PASS=prova-$(head -c 12 /dev/urandom | base64 | tr -dc 'a-zA-Z0-9')

@@ -36,6 +36,9 @@ echo "love: $(love --version 2>&1 | head -1)"
 adb install -r "$APK" || { echo "NO: installazione"; exit 1; }
 # niente avviso di sistema "Viewing full screen" sopra il gioco
 adb shell settings put secure immersive_mode_confirmations confirmed || true
+# la tastiera a schermo dell'emulatore, senza scheda video, perde i tasti (Timeout waiting for IME):
+# si spegne e i tasti arrivano diretti al gioco (che la tastiera si apra lo dice il log: showSoftInput)
+for ime in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable "$ime" > /dev/null; done
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null
 logwait() {   # testo secondi: aspetta una riga nel log del telefono
@@ -114,7 +117,8 @@ tap 240 175                # Opzioni
 tap 198 214                # Trasferisci dati
 shot 05-trasferisci
 tap 303 144                # Ricevi qui: il campo si apre con la tastiera
-shot 06-tastiera
+shot 06-campo
+check "si apre la tastiera del telefono (log)" logwait "showSoftInput" 10
 adb shell input text "$CODE"; sleep 2
 shot 07-codice-scritto
 key 66                     # Invio
