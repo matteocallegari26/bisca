@@ -16,9 +16,9 @@ ROOT=$PWD
 VERSION=${VERSION:?serve VERSION, per esempio VERSION=1.4}
 PACKAGE=io.github.matteocallegari26.bisca
 LOVE_URL=https://github.com/love2d/love-android/releases/download/11.5a/love-11.5-android-embed.apk
-LOVE_SHA256=""
+LOVE_SHA256=dcf71c1b54c5b5a09598ef1e6cf4852ced5e5e612de3d0f30cfdd39b5014e889
 APKTOOL_URL=https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar
-APKTOOL_SHA256=""
+APKTOOL_SHA256=56d59c524fc764263ba8d345754d8daf55b1887818b15cd3b594f555d249e2db
 
 fail() { echo "ERRORE: $*" >&2; exit 1; }
 

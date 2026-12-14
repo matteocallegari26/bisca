@@ -16,7 +16,7 @@ permissions:
 
 env:
   LOVE_WIN_URL: https://github.com/love2d/love/releases/download/11.5/love-11.5-win64.zip
-  LOVE_WIN_SHA256: ""
+  LOVE_WIN_SHA256: ba6e56be2685e53c817749c4a5007f51137136fe5a3ab64920508babc2e74369
 
 jobs:
   windows:

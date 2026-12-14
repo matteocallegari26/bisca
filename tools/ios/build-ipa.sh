@@ -14,9 +14,9 @@ VERSION=${VERSION:?serve VERSION, per esempio VERSION=1.4}
 BUNDLE_ID=io.github.matteocallegari26.bisca
 LOCAL_NETWORK="Bisca uses the local network to play with friends and to transfer your saves."
 SOURCE_URL=https://github.com/love2d/love/releases/download/11.5/love-11.5-ios-source.zip
-SOURCE_SHA256=""
+SOURCE_SHA256=8a72a3239a4ae7092aa5087c86e5cb2dfc6ce808b1c189e2d4ea1b91db6cb035
 LIBS_URL=https://github.com/love2d/love/releases/download/11.5/love-11.5-apple-libraries.zip
-LIBS_SHA256=""
+LIBS_SHA256=34b359cf82460fec08d04d85b2d7e8e26c9d5f0f60a921facb3ad8163c728036
 
 fail() { echo "ERRORE: $*" >&2; exit 1; }
 major=${VERSION%%.*}; minor=${VERSION#*.}; minor=${minor%%.*}
@@ -57,7 +57,7 @@ rm -rf "$LOVE/platform/xcode/ios/libraries"
 cp -R "$LIBDIR" "$LOVE/platform/xcode/ios/libraries"
 
 # 2. LÖVE cerca il gioco come file .love dentro l'app: lo si controlla nel sorgente
-grep -q 'ofType:@"love"\|pathsForResourcesOfType:@"love"' "$LOVE/src/common/ios.mm" \
+grep -q 'ResourcesOfType:@"love"' "$LOVE/src/common/ios.mm" \
   || fail "in src/common/ios.mm non trovo dove LÖVE cerca il file .love: va controllato a mano"
 
 # 3. Icone: ogni immagine dell'AppIcon di iPhone e iPad prende la nostra misura
