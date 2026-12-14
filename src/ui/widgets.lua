@@ -436,4 +436,25 @@ function Field:draw(dt)
   end
 end
 
+-- Su telefono la tastiera a schermo copre la metà bassa: mentre si scrive,
+-- il campo si vede anche in alto, più grande, sopra la tastiera.
+function Widgets.typing()
+  local f = keyboardOwner
+  if f and f.focus and f.visible and Platform.mobile() then return f end
+  return nil
+end
+
+function Widgets.typingBox() return 90, 6, 300, 20 end
+
+function Widgets.drawTyping()
+  local f = Widgets.typing()
+  if not f then return end
+  local x, y, w, h = Widgets.typingBox()
+  Widgets.panel(x - 6, y - 5, w + 12, h + 10, "dark")
+  local saved = {f.x, f.y, f.w, f.h, f.font}
+  f.x, f.y, f.w, f.h, f.font = x, y, w, h, fonts() and fonts().big or f.font
+  f:draw(0)
+  f.x, f.y, f.w, f.h, f.font = saved[1], saved[2], saved[3], saved[4], saved[5]
+end
+
 return Widgets

@@ -233,6 +233,7 @@ function love.draw()
   if G.loading then G.loading:draw() elseif G.scenes then G.scenes.draw() end
   G.fx:draw()
   love.graphics.pop()
+  require("src.ui.widgets").drawTyping()     -- su telefono: il campo sopra la tastiera
   if G.debugDraw then G.debugDraw() end
   G.display.finish()
 end
