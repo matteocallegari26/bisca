@@ -61,6 +61,7 @@ end
 
 function UI:fail(key)
   self:stop()
+  self.field:setFocus(false)          -- sul telefono si chiude la tastiera
   self.view, self.errKey = "error", key
 end
 

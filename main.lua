@@ -27,7 +27,7 @@ local function setupWindow(a)
     love.window.setMode(w, h, {resizable = false, vsync = 0, borderless = true})
     return
   end
-  if G.settings.get("fullscreen") then
+  if G.display.fullscreen(G.settings.get("fullscreen")) then
     love.window.setFullscreen(true, "desktop")
     return
   end

@@ -30,6 +30,12 @@ function Display.resFor(winW, winH)
   return math.max(4, math.min(8, math.ceil(Display.layout(winW, winH).scale - 1e-6)))
 end
 
+-- A tutto schermo? Sul telefono sempre (senza barre di sistema), sul PC come
+-- dice l'opzione.
+function Display.fullscreen(setting)
+  return require("src.platform").mobile() or setting == true
+end
+
 -- Finestra iniziale per uno schermo: multipli di mezzo della misura di gioco.
 -- In alto e in basso resta posto per il titolo e la barra di Windows, che
 -- crescono con il ridimensionamento dello schermo; ai lati si vede la scrivania.
