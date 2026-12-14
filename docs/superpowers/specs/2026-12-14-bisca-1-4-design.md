@@ -63,14 +63,14 @@ Lo scopo, come lo leggiamo dalla conversazione: far arrivare il gioco a più per
 **iPhone.** Progetto Xcode ufficiale di LÖVE 11.5 per iOS, con il gioco dentro l'app, costruito senza firma sul Mac di GitHub e impacchettato come `.ipa`.
 
 **Trasferimento.**
-1. *Codice che contiene l'indirizzo del vecchio dispositivo* (scelto): il nuovo si collega direttamente, senza cercare in rete. Funziona anche su iPhone, dove la ricerca broadcast è bloccata.
-2. Codice corto e ricerca in rete come le stanze: codice più breve, ma su iPhone non trova niente.
+1. *Codice di 8 cifre che contiene parte dell'indirizzo del vecchio dispositivo* (scelto; l'utente ha chiesto 5 caratteri o 8 cifre): il nuovo si collega direttamente, senza cercare in rete. Funziona anche su iPhone, dove la ricerca broadcast è bloccata.
+2. Codice di 5 caratteri e ricerca in rete come le stanze: un po' più corto, ma su iPhone non trova niente.
 3. Passare da un server internet: oggi non ce n'è uno pubblico.
 
 ## 7. Cosa vede e fa chi gioca
 
 ### 7.1 Tasto GitHub
-- Nel titolo, in basso a sinistra, accanto a "v1.4": un piccolo tasto con il **simbolo ufficiale di GitHub** (non ridisegnato, come chiedono le regole di GitHub sul logo).
+- Nel titolo, in basso a sinistra, accanto a "v1.4": un piccolo tasto con il **simbolo di GitHub disegnato in pixel art**, nello stile del gioco. La sagoma del gatto resta quella vera, di un solo colore chiaro, senza aggiunte (GitHub chiede di non deformare il suo simbolo); si disegna da codice come il resto della grafica, senza scaricare niente.
 - Si illumina come gli altri tasti; un clic o un tocco apre `https://github.com/matteocallegari26/bisca` nel browser.
 
 ### 7.2 Avviso di aggiornamento
@@ -93,14 +93,17 @@ Lo scopo, come lo leggiamo dalla conversazione: far arrivare il gioco a più per
 
 ### 7.3 Trasferimento dei dati
 - In **Opzioni**, solo quando si aprono dal **titolo**, c'è un tasto **Trasferisci dati**. Dalla pausa e dal multigiocatore no: una partita aperta riscriverebbe i salvataggi subito dopo il trasferimento. Apre una finestra con due scelte: **Invia da qui** e **Ricevi qui**.
-- **Invia** (vecchio dispositivo): compare un codice di 8 caratteri, per esempio `K7QM-2XPA`, con la scritta "Sul nuovo dispositivo: Opzioni → Trasferisci dati → Ricevi, e scrivi questo codice. Stessa Wi-Fi." Il dispositivo aspetta fino a 5 minuti o finché non si annulla.
-- **Ricevi** (nuovo dispositivo): si scrive il codice (con la tastiera a schermo su telefono). Se su questo dispositivo c'è già una partita in corso, prima appare "La partita in corso qui verrà sostituita. Continuare?".
+- **Invia** (vecchio dispositivo): compare un codice di **8 cifre**, per esempio `4821 0937`, con la scritta "Sul nuovo dispositivo: Opzioni → Trasferisci dati → Ricevi, e scrivi questo codice. Stessa Wi-Fi." e il tempo che resta, per esempio "Valido ancora 9:42".
+- **Il codice vale una volta sola e per 10 minuti** da quando compare. Dopo un trasferimento riuscito, o allo scadere, non funziona più.
+- **Allo scadere** il vecchio dispositivo controlla se il trasferimento è avvenuto. Se no, mostra un errore: "Il codice è scaduto: i dati non sono stati trasferiti." con due tasti, **Esci** e **Riprova**. *Riprova* genera un codice nuovo, valido altri 10 minuti.
+- Si può annullare in ogni momento; annullare non cancella niente.
+- **Ricevi** (nuovo dispositivo): si scrivono le 8 cifre (con la tastiera a schermo su telefono). Se il codice è sbagliato, scaduto o già usato, o il vecchio dispositivo non risponde, compare un errore con **Esci** e **Riprova** (*Riprova* fa riscrivere il codice). Se su questo dispositivo c'è già una partita in corso, prima appare "La partita in corso qui verrà sostituita. Continuare?".
 - **Cosa passa**: la partita in corso e i record. Le opzioni (lingua, volume, schermo, effetto) restano di ciascun dispositivo.
 - **Record**: si tiene il meglio dei due dispositivi (punteggio più alto, giro più alto); partite giocate e sorsi bevuti si sommano.
 - **Conferma**: il nuovo riceve i dati, controlla che siano integri e leggibili, li salva, li rilegge dal disco e solo allora manda l'OK con il controllo dei dati. Il vecchio, ricevuto un OK che combacia, **cancella** partita e record e mostra "Dati trasferiti. Su questo dispositivo sono stati cancellati." Il nuovo mostra "Dati ricevuti". Tornando al titolo, *Continua* compare sul nuovo e sparisce sul vecchio.
 - **Se qualcosa va storto** (connessione caduta, codice sbagliato, tempo scaduto, versioni diverse): il vecchio **non cancella niente**. Nel caso raro in cui il nuovo abbia salvato ma l'OK non arrivi, i dati restano su entrambi: meglio un doppione che una perdita.
 - Entrambi i dispositivi devono avere la **stessa versione** del gioco; altrimenti un messaggio chiaro dice di aggiornare.
-- Il codice contiene l'indirizzo in rete locale del vecchio dispositivo, la porta e un numero a caso; lettere e cifre senza quelle che si confondono (niente I, L, O, U). Solo un collegamento per volta.
+- **Dentro il codice**: le ultime due parti dell'indirizzo in rete locale del vecchio dispositivo (le prime due il nuovo le prende dal proprio, perché sono sulla stessa rete di casa), la porta e un numero a caso che rende il codice diverso ogni volta. Solo cifre: niente lettere che si confondono, uguale in tutte le lingue, facile da dettare. Solo un collegamento per volta.
 
 ### 7.4 Android e iPhone
 - Schermo orizzontale e intero, nome **Bisca**, icona dal disegno del gioco.
@@ -129,12 +132,13 @@ Lo scopo, come lo leggiamo dalla conversazione: far arrivare il gioco a più per
 
 ## 9. Prove prima di pubblicare
 
-- Tutti i test automatici, più quelli nuovi: confronto delle versioni e logica di *Salta*; codice del trasferimento (codifica e decodifica, caratteri ammessi, errori); trasferimento completo tra due istanze sul PC, compresi i casi "connessione caduta" (niente cancellato) e "versione diversa".
+- Tutti i test automatici, più quelli nuovi: confronto delle versioni e logica di *Salta*; codice del trasferimento (codifica e decodifica, solo cifre, errori); trasferimento completo tra due istanze sul PC, compresi i casi "connessione caduta" (niente cancellato), "versione diversa", "codice già usato" e "codice scaduto dopo 10 minuti" (errore con Esci e Riprova, Riprova dà un codice nuovo).
 - Una **modalità telefono simulata** sul PC (argomento da riga di comando) per provare tocco e Opzioni da telefono e per fare gli screenshot.
 - Giro di screenshot nelle cinque lingue: avviso, tasto GitHub, finestre del trasferimento, Opzioni su telefono; nessun testo tagliato.
 - File scaricati dalla release in bozza:
   - exe e zip portatile su questo PC, rete con più copie come per la 1.3;
-  - installer: aggiornamento dalla 1.3 sul PC dell'utente **solo col suo permesso**;
+  - installer: aggiornamento dalla 1.3 sul PC dell'utente, nel suo terminale (permesso dato in chat il 2026-12-14: "prova tutto sul mio pc"), controllando che salvataggi e partita in corso restino;
+  - trasferimento tra la copia installata e quella portatile sul PC, e tra il PC e l'emulatore Android;
   - `.apk` nell'emulatore Android del PC: si installa, parte, icona e nome giusti, tocco, tastiera a schermo, controllo della versione, trasferimento PC → emulatore;
   - `.ipa`: foto del simulatore dal Mac di GitHub. Una prova su un iPhone vero non è possibile: va detto chiaramente nella release.
 - Solo dopo: release pubblicata come "Latest".
@@ -144,6 +148,7 @@ Lo scopo, come lo leggiamo dalla conversazione: far arrivare il gioco a più per
 
 - **iPhone non provato su un telefono vero**: l'app potrebbe avere problemi che il simulatore non mostra.
 - **Controllo della versione su iPhone**: se la chiamata al sistema non riesce, la versione risulta "non nota" (si gioca online solo con la stessa versione, come già oggi senza internet) e l'avviso non compare.
+- **Trasferimento**: non funziona se i due dispositivi non condividono le prime due parti dell'indirizzo (raro in casa) o se la Wi-Fi isola i dispositivi tra loro (frequente nelle reti ospiti e di scuole o uffici). In questi casi compare l'errore con Riprova, e niente viene cancellato.
 - **Android**: alcuni telefoni scartano gli avvisi broadcast in rete locale; Play Protect può avvisare che l'app non viene dal Play Store; i telefoni con pagine di memoria da 16 KB potrebbero non avviare le librerie di LÖVE 11.5.
 - **Simulatore iPhone sui Mac di GitHub**: le librerie di LÖVE 11.5 potrebbero non esserci per il simulatore sui Mac con processore Apple; in quel caso la prova si fa su un Mac Intel di GitHub o si salta, dicendolo.
 
@@ -157,5 +162,4 @@ Lo scopo, come lo leggiamo dalla conversazione: far arrivare il gioco a più per
 ## 12. Cosa servirà dall'utente
 
 - Creare la chiave Android e metterla nei segreti (comandi pronti, password sua).
-- Il permesso di scaricare il simbolo ufficiale di GitHub dalla pagina dei loghi di GitHub.
-- Il permesso per la prova dell'installer sul suo PC.
+- Per l'iPhone non c'è niente da provare sul suo PC: si vede solo la foto del simulatore dal Mac di GitHub.
