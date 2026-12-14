@@ -110,4 +110,26 @@ function Icon.art(size)
   return out
 end
 
+
+-- Icone delle app per telefono: misure di Android (48-512) e iPhone (il resto).
+Icon.SIZES = {20, 29, 40, 48, 58, 60, 72, 76, 80, 87, 96, 120, 144, 152, 167, 180, 192, 512, 1024}
+-- Su iPhone le icone non possono avere trasparenza (la forma la dà il sistema).
+Icon.IOS = {}
+for _, n in ipairs({20, 29, 40, 58, 60, 76, 80, 87, 120, 152, 167, 180, 1024}) do Icon.IOS[n] = true end
+
+-- La stessa icona senza trasparenza: dove era trasparente si vede il colore
+-- del bordo (l'inchiostro), mescolato ai bordi sfumati.
+function Icon.opaque(data)
+  local ink = require("src.gfx.palette").ink
+  local w, h = data:getDimensions()
+  local out = love.image.newImageData(w, h)
+  for y = 0, h - 1 do
+    for x = 0, w - 1 do
+      local r, g, b, a = data:getPixel(x, y)
+      out:setPixel(x, y, r * a + ink[1] * (1 - a), g * a + ink[2] * (1 - a), b * a + ink[3] * (1 - a), 1)
+    end
+  end
+  return out
+end
+
 return Icon

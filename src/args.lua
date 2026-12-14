@@ -53,6 +53,10 @@ function Args.parse(list)
       if nxtIsValue then r.prefix = nxt; i = i + 1 end
     elseif a == "--smoke" then
       r.mode = "smoke"
+    elseif a == "--make-icons" then
+      -- icone delle app per telefono (PNG) in una cartella
+      r.mode = "icons"
+      if nxtIsValue then r.path = nxt; i = i + 1 end
     elseif a == "--make-icon" then
       r.mode = "icon"
       if nxtIsValue then r.path = nxt; i = i + 1 end

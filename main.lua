@@ -9,7 +9,7 @@ local defaultErrorHandler = love.errorhandler or love.errhand
 
 -- In modalità automatiche un errore stampa il messaggio ed esce con codice 1.
 function love.errorhandler(msg)
-  if mode == "smoke" or mode == "screenshot" or mode == "icon" or mode == "netplay" or mode == "server" then
+  if mode == "smoke" or mode == "screenshot" or mode == "icon" or mode == "icons" or mode == "netplay" or mode == "server" then
     print("ERRORE: " .. tostring(msg))
     print(debug.traceback())
     os.exit(1)
@@ -115,6 +115,22 @@ function love.load(argv)
     local T = require("tests.runner")
     local fails = T.run(a.filter)
     love.event.quit(fails > 0 and 1 or 0)
+    return
+  end
+  if a.mode == "icons" then
+    -- icone delle app per Android e iPhone, dal disegno del gioco
+    local Icon = require("src.gfx.icon")
+    local dir = a.path or "icons"
+    for _, n in ipairs(Icon.SIZES) do
+      local data = Icon.art(n)
+      if Icon.IOS[n] then data = Icon.opaque(data) end
+      local png = data:encode("png"):getString()
+      local f = assert(io.open(dir .. "/icon-" .. n .. ".png", "wb"))
+      f:write(png)
+      f:close()
+    end
+    print(("icone scritte: %d in %s"):format(#Icon.SIZES, dir))
+    love.event.quit(0)
     return
   end
   if a.mode == "icon" then
