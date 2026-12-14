@@ -29,3 +29,16 @@ T.it("l'icona è originale: 10x10 pixel logici, disegnata dal codice", function(
   T.eq({img:getWidth(), img:getHeight()}, {10 * 4, 10 * 4})
 end)
 end)
+T.describe("titolo su telefono", function()
+T.it("su iPhone il titolo non ha Esci; su Android e PC sì", function()
+  local Platform = require("src.platform")
+  local function quitVisible()
+    local t = setmetatable({}, {__index = Title}); t:enter()
+    for _, b in ipairs(t.buttons) do if b.tkey == "title.quit" then return b.visible ~= false end end
+    return false
+  end
+  Platform.force("iOS"); T.ok(not quitVisible())
+  Platform.force("Android"); T.ok(quitVisible())
+  Platform.force(nil); T.ok(quitVisible())
+end)
+end)

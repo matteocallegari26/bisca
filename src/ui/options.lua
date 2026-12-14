@@ -5,18 +5,25 @@ local Scenes = require("src.ui.scenes")
 local Sfx = require("src.audio.sfx")
 local I18n = require("src.i18n")
 local Language = require("src.ui.language")
+local Platform = require("src.platform")
 
 local Options = {}
 
 local PX, PY, PW, PH = 80, 30, 320, 210
 local ROW_Y = {64, 90, 116, 142, 168}
-local ROW_KEYS = {"options.speed", "options.volume", "options.crt", "options.screen", "options.language"}
+-- su telefono non c'è la riga Schermo (Finestra / Schermo intero): il gioco è sempre a tutto schermo
+local function rows()
+  local keys = {"options.speed", "options.volume", "options.crt", "options.screen", "options.language"}
+  if Platform.mobile() then table.remove(keys, 4) end
+  return keys
+end
 local CX = 190
 
 local function settings() return G.settings end
 
 function Options:enter(params)
   local S = settings()
+  self.rows, self.rowY = rows(), ROW_Y
   self.buttons = {}
   self.groups = {}
   local function group(key, y, values, labels, widths, apply)
@@ -38,11 +45,12 @@ function Options:enter(params)
     function(v) S.set("speed", v) end)
   group("crt", ROW_Y[3], {"spento", "leggero", "pieno"}, {"options.crtOff", "options.crtLight", "options.crtFull"},
     {56, 56, 56}, function(v) S.set("crt", v) end)
-  group("fullscreen", ROW_Y[4], {false, true}, {"options.window", "options.fullscreen"}, {70, 92},
+  if not Platform.mobile() then group("fullscreen", ROW_Y[4], {false, true}, {"options.window", "options.fullscreen"}, {70, 92},
     function(v)
       if love.window and love.window.getFullscreen() ~= v and G.toggleFullscreen then G.toggleFullscreen() end
       S.set("fullscreen", v)
     end)
+  end
   local function vol(delta)
     local v = math.floor(S.get("volume") * 10 + 0.5) + delta
     S.set("volume", math.max(0, math.min(10, v)) / 10)
@@ -53,7 +61,7 @@ function Options:enter(params)
   self.buttons[#self.buttons + 1] = self.volMinus
   self.buttons[#self.buttons + 1] = self.volPlus
   -- lingua: nome nella propria lingua, con la bandiera; apre la scelta
-  self.langButton = W.button{x = CX, y = ROW_Y[5], w = 92, h = 14, style = "secondary",
+  self.langButton = W.button{x = CX, y = ROW_Y[#self.rows], w = 92, h = 14, style = "secondary",
     labelFn = function() return I18n.NAMES[I18n.current] end,
     onClick = function() Scenes.push("language") end}
   self.buttons[#self.buttons + 1] = self.langButton
@@ -83,7 +91,7 @@ function Options:draw()
   W.dim(0.55)
   W.panel(PX, PY, PW, PH, "dark")
   W.text(I18n.t("options.title"), 240, PY + 8, {font = F.big, color = P.gold, align = "center"})
-  for i, key in ipairs(ROW_KEYS) do
+  for i, key in ipairs(self.rows) do
     W.text(I18n.t(key), PX + 20, W.textY(F.small, ROW_Y[i], 14), {font = F.small, color = P.text})
   end
   -- barra del volume

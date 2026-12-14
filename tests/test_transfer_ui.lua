@@ -98,3 +98,17 @@ T.it("le scritte stanno nei tasti in ogni lingua", function()
   end
 end)
 end)
+T.describe("opzioni su telefono", function()
+T.it("su telefono le Opzioni non hanno Finestra/Schermo intero", function()
+  local Platform = require("src.platform")
+  local oldS = G.settings; G.settings = G.settings or require("src.settings")
+  Platform.force("Android")
+  local o = scene(Options, {fromTitle = true})
+  T.eq(o.groups.fullscreen, nil)
+  for _, k in ipairs(o.rows) do T.ok(k ~= "options.screen") end
+  T.eq(o.langButton.y, o.rowY[#o.rows])
+  Platform.force(nil)
+  local pc = scene(Options, {fromTitle = true}); T.ok(pc.groups.fullscreen); T.eq(#pc.rows, 5)
+  G.settings = oldS
+end)
+end)

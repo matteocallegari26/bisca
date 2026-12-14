@@ -78,7 +78,7 @@ function UI:showReceive()
   self:stop()
   self.mode, self.view = "receive", "receive"
   self.field:set("")
-  self.field.focus, self.field.blink = true, 0
+  self.field:setFocus(true)
   self:refresh()
 end
 
@@ -89,7 +89,7 @@ function UI:startReceive()
   local r, err = Transfer.receiver(self.field.value, {ip = ip})
   if not r then return self:fail(err) end
   self.receiver = r
-  self.field.focus = false
+  self.field:setFocus(false)
   self:refresh()
 end
 
@@ -119,7 +119,7 @@ function UI:update(dt)
   end
 end
 
-function UI:leave() self:stop() end
+function UI:leave() self:stop(); self.field:setFocus(false) end
 
 function UI:buttons()
   return self[self.view .. "Buttons"] or {}

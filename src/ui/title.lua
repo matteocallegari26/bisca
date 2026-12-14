@@ -12,6 +12,7 @@ local Language = require("src.ui.language")
 local Latest = require("src.net.latest")
 local Update = require("src.net.update")
 local Settings = require("src.settings")
+local Platform = require("src.platform")
 
 local Title = {}
 
@@ -66,7 +67,8 @@ function Title:enter()
     add("common.rules", "secondary", function() Scenes.push("rules") end),
     add("common.options", "secondary", function() Scenes.push("options", {fromTitle = true}) end),
     add("title.record", "secondary", function() self:openRecord() end),
-    add("title.quit", "danger", function() love.event.quit() end),
+    -- su iPhone le app non si chiudono da sole (regola di Apple)
+    add("title.quit", "danger", function() love.event.quit() end, Platform.os() ~= "iOS"),
   }
   -- in basso a destra: bandiera e sigla della lingua, apre la scelta
   self.langButton = W.button{x = 436, y = 250, w = 38, h = 14, style = "ghost",
