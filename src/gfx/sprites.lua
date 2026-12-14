@@ -11,6 +11,7 @@ local CardsArt = require("src.gfx.cards_art")
 local JokersArt = require("src.gfx.jokers_art")
 local Frames = require("src.gfx.frames")
 local Emblems = require("src.gfx.emblems")
+local GithubArt = require("src.gfx.github_art")
 
 -- Misure logiche degli sprite. I dati hanno RES pixel reali per pixel logico.
 local Sprites = {CARD_W = 34, CARD_H = 52, JOKER_W = 30, JOKER_H = 42, BOT_SIZE = 24, RES = 4}
@@ -113,6 +114,7 @@ function Sprites.steps()
   add(nil, "heartFool", heartFool)
   add(nil, "matto", matto)
   add(nil, "coin", coin)
+  add(nil, "github", GithubArt.icon)
   for s = 1, 4 do
     add("suit", s, function() return Suits.image(s, 28) end)
     add("suitBig", s, function() return Suits.image(s, 64) end)

@@ -72,6 +72,10 @@ function Title:enter()
   self.langButton = W.button{x = 436, y = 250, w = 38, h = 14, style = "ghost",
     labelFn = function() return "    " .. I18n.current:upper() end,
     onClick = function() Scenes.push("language") end}
+  -- in basso a sinistra, accanto alla versione: apre la pagina del gioco su GitHub
+  self.githubButton = W.button{x = 26, y = 250, w = 50, h = 14, style = "ghost",
+    labelFn = function() return "    GitHub" end,
+    onClick = function() love.system.openURL(Latest.REPO) end}
   self.recordButtons = {
     W.button{x = 205, y = 192, w = 70, h = 14, tkey = "title.close", style = "secondary",
              onClick = function() self.showRecord = false end},
@@ -91,6 +95,7 @@ function Title:activeButtons()
   local list = {}
   for i, b in ipairs(self.buttons) do list[i] = b end
   list[#list + 1] = self.langButton
+  list[#list + 1] = self.githubButton
   return list
 end
 
@@ -199,6 +204,16 @@ function Title:draw(isTop)
     lg.translate(lb.x + lb.w / 2, lb.y + lb.h / 2); lg.scale(kl, kl); lg.translate(-lb.x - lb.w / 2, -lb.y - lb.h / 2)
     W.drawButton(lb)
     Language.flagOn(lb, I18n.current, 5, 12, 8)
+    lg.pop()
+  end
+  -- GitHub: compare insieme alla lingua, icona a sinistra della scritta
+  local gb = self.githubButton
+  if kl > 0 then
+    lg.push()
+    lg.translate(gb.x + gb.w / 2, gb.y + gb.h / 2); lg.scale(kl, kl); lg.translate(-gb.x - gb.w / 2, -gb.y - gb.h / 2)
+    W.drawButton(gb)
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(S.github, gb.x + 5, gb.y + 2 - (gb.hk or 0))
     lg.pop()
   end
   if self.showRecord then
