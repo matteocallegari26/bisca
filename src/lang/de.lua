@@ -314,7 +314,7 @@ return {
   ["rules.one.4"] = "Man sagt nur, ob man sticht (1) oder nicht (0). Der Letzte hängt von den anderen ab: Sticht keiner, darf er nicht stechen; sticht mindestens einer, muss er stechen.",
 
   -- multigiocatore
-  ["update.title"] = "UPDATE NÖTIG",
+  ["update.title"] = "Eine neue Version ist da!",
   ["update.body"] = "Um mit anderen zu spielen, brauchst du die {new}: Du hast die {mine}. Lade sie von GitHub und installiere sie darüber, nichts geht verloren. Gegen die Bots kannst du weiterspielen.",
   ["update.download"] = "Herunterladen",
   ["update.checking"] = "Version wird geprüft…",
@@ -332,4 +332,39 @@ return {
   ["card.lowest"] = "die niedrigste",
   ["rules.strength.ace"] = "Nur das Ass der Münzen ist besonders: Beim Ausspielen wählst du, ob es die höchste Karte ist, über dem König der Münzen, oder die niedrigste, unter dem Ass der Stäbe. Stich oder kein Stich.",
   ["rules.one.5"] = "Ist deine Karte das Ass der Münzen, wird sie aufgedeckt, wenn du dran bist, und du wählst, ob sie die höchste oder die niedrigste ist.",
+
+  -- multigiocatore
+  ["update.versions"] = "Bisca {new}  (du hast {mine})",
+  ["update.update"] = "Aktualisieren",
+  ["update.later"] = "Später",
+  ["update.skip"] = "Überspringen",
+
+  -- multigiocatore
+  ["transfer.button"] = "Daten übertragen",
+  ["transfer.title"] = "DATEN ÜBERTRAGEN",
+  ["transfer.note"] = "Verschiebt die laufende Partie und die Rekorde auf ein anderes Gerät im selben WLAN. Jedes Gerät behält seine Optionen.",
+  ["transfer.send"] = "Von hier senden",
+  ["transfer.receive"] = "Hier empfangen",
+  ["transfer.sendHint"] = "Auf dem neuen Gerät: Optionen → Daten übertragen → Empfangen, und gib diesen Code ein. Gleiches WLAN.",
+  ["transfer.valid"] = "Noch {t} gültig",
+  ["transfer.sending"] = "Wird gesendet…",
+  ["transfer.cancel"] = "Abbrechen",
+  ["transfer.codeHint"] = "Gib den 8-stelligen Code vom anderen Gerät ein.",
+  ["transfer.go"] = "Empfangen",
+  ["transfer.connecting"] = "Verbinde mit dem anderen Gerät…",
+  ["transfer.replaceQ"] = "Die laufende Partie hier wird ersetzt. Weiter?",
+  ["transfer.replace"] = "Ja, ersetzen",
+  ["transfer.sent"] = "Daten übertragen. Auf diesem Gerät wurden sie gelöscht.",
+  ["transfer.received"] = "Daten empfangen",
+  ["transfer.ok"] = "OK",
+  ["transfer.exit"] = "Beenden",
+  ["transfer.retry"] = "Nochmal",
+  ["transfer.expired"] = "Der Code ist abgelaufen: Die Daten wurden nicht übertragen.",
+  ["transfer.badCode"] = "Falscher Code: Prüfe die 8 Ziffern.",
+  ["transfer.noAnswer"] = "Das andere Gerät antwortet nicht. Seid ihr im selben WLAN? Gilt der Code noch?",
+  ["transfer.used"] = "Dieser Code wurde schon benutzt.",
+  ["transfer.version"] = "Unterschiedliche Versionen: Aktualisiere Bisca auf beiden Geräten.",
+  ["transfer.dropped"] = "Verbindung unterbrochen: Es wurden keine Daten gelöscht.",
+  ["transfer.bad"] = "Die Daten kamen beschädigt an: Nichts wurde gelöscht.",
+  ["transfer.noNet"] = "Kein lokales Netz: Verbinde dich mit dem WLAN und versuch es nochmal.",
 }

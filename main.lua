@@ -9,7 +9,7 @@ local defaultErrorHandler = love.errorhandler or love.errhand
 
 -- In modalità automatiche un errore stampa il messaggio ed esce con codice 1.
 function love.errorhandler(msg)
-  if mode == "smoke" or mode == "screenshot" or mode == "icon" or mode == "netplay" or mode == "server" then
+  if mode == "smoke" or mode == "screenshot" or mode == "icon" or mode == "icons" or mode == "netplay" or mode == "server" then
     print("ERRORE: " .. tostring(msg))
     print(debug.traceback())
     os.exit(1)
@@ -23,10 +23,11 @@ local function setupWindow(a)
     return
   end
   if mode == "screenshot" then
-    love.window.setMode(a.w or 1920, a.h or 1080, {resizable = false, vsync = 0, borderless = true})
+    local w, h = a.w or (a.phone and 1600 or 1920), a.h or (a.phone and 720 or 1080)
+    love.window.setMode(w, h, {resizable = false, vsync = 0, borderless = true})
     return
   end
-  if G.settings.get("fullscreen") then
+  if G.display.fullscreen(G.settings.get("fullscreen")) then
     love.window.setFullscreen(true, "desktop")
     return
   end
@@ -66,7 +67,7 @@ end
 -- Registra le scene e apre la prima (dopo che le immagini sono pronte).
 local function startScenes(a)
   local scenes = require("src.ui.scenes")
-  for _, name in ipairs({"title", "options", "rules", "pause", "language"}) do
+  for _, name in ipairs({"title", "options", "rules", "pause", "language", "update", "transfer"}) do
     scenes.register(name, require("src.ui." .. name))
   end
   scenes.register("table", require("src.ui.table.table"))
@@ -116,6 +117,22 @@ function love.load(argv)
     love.event.quit(fails > 0 and 1 or 0)
     return
   end
+  if a.mode == "icons" then
+    -- icone delle app per Android e iPhone, dal disegno del gioco
+    local Icon = require("src.gfx.icon")
+    local dir = a.path or "icons"
+    for _, n in ipairs(Icon.SIZES) do
+      local data = Icon.art(n)
+      if Icon.IOS[n] then data = Icon.opaque(data) end
+      local png = data:encode("png"):getString()
+      local f = assert(io.open(dir .. "/icon-" .. n .. ".png", "wb"))
+      f:write(png)
+      f:close()
+    end
+    print(("icone scritte: %d in %s"):format(#Icon.SIZES, dir))
+    love.event.quit(0)
+    return
+  end
   if a.mode == "icon" then
     -- l'icona si disegna dai dati (serve solo love.image): 16, 32, 48 e 256 px
     local Icon = require("src.gfx.icon")
@@ -134,6 +151,8 @@ function love.load(argv)
   love.graphics.setLineStyle("rough")
 
   G.mode = mode
+  if a.phone then require("src.platform").force("Android") end
+  if a.prefix then require("src.save").prefix = a.prefix end
   G.settings = require("src.settings")
   G.settings.load()
   local I18n = require("src.i18n")
@@ -152,9 +171,13 @@ function love.load(argv)
   G.fx = require("src.gfx.fx").new()
   G.sprites = require("src.gfx.sprites")
   if mode == "game" then
+    -- si chiede subito a GitHub qual è l'ultima versione (anche mentre si sceglie la lingua)
+    G.updateChecked = true
+    require("src.net.latest").check()
     -- le immagini si disegnano poco per volta, dietro la schermata di caricamento
     G.loading = require("src.ui.loading").new(G.sprites.build, function()
       G.loading = nil
+      print("Bisca: pronto")       -- nel log (su Android: logcat), per le prove
       startScenes(a)
     end)
   else
@@ -187,6 +210,7 @@ function love.update(dt)
   G.tween:update(dt)
   G.fx:update(dt)
   if G.loading then G.loading:update(dt); return end
+  if mode == "game" then require("src.net.latest").update() end
   if G.online then G.online:update(dt) end
   if G.scenes then G.scenes.update(dt) end
   if G.tour then G.tour.update(dt) end
@@ -209,6 +233,7 @@ function love.draw()
   if G.loading then G.loading:draw() elseif G.scenes then G.scenes.draw() end
   G.fx:draw()
   love.graphics.pop()
+  require("src.ui.widgets").drawTyping()     -- su telefono: il campo sopra la tastiera
   if G.debugDraw then G.debugDraw() end
   G.display.finish()
 end

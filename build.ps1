@@ -1,6 +1,7 @@
 ﻿# Build di Bisca: test, icona, bisca.love, eseguibile in dist\Bisca e smoke test.
-# Uso:  powershell -ExecutionPolicy Bypass -File build.ps1 [-Installer]
-param([switch]$Installer)
+# Uso:  powershell -ExecutionPolicy Bypass -File build.ps1 [-Installer] [-LoveDir <cartella>] [-SkipSmoke]
+# Su GitHub Actions: -LoveDir con LÖVE scaricato e -SkipSmoke (lì non c'è uno schermo).
+param([switch]$Installer, [string]$LoveDir = 'C:\Program Files\LOVE', [switch]$SkipSmoke)
 
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
@@ -16,7 +17,7 @@ $version = [regex]::Match([IO.File]::ReadAllText((Join-Path $root 'src\version.l
 if (-not $version) { Fail 'versione non trovata in src\version.lua' }
 
 # 1. LÖVE
-$loveDir = 'C:\Program Files\LOVE'
+$loveDir = $LoveDir
 $love = Join-Path $loveDir 'love.exe'
 $lovec = Join-Path $loveDir 'lovec.exe'
 if (-not (Test-Path $love) -or -not (Test-Path $lovec)) {
@@ -29,9 +30,13 @@ Write-Host '[1/7] Test...'
 if ($LASTEXITCODE -ne 0) { Fail 'i test non passano' }
 
 # 3. Icona
-Write-Host '[2/7] Icona...'
+Write-Host '[2/7] Icone...'
 & $lovec . --make-icon assets\bisca.ico
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path assets\bisca.ico)) { Fail "l'icona non è stata creata" }
+# icone delle app per Android e iPhone (le usano gli script in tools\)
+New-Item -ItemType Directory -Force build\icons | Out-Null
+& $lovec . --make-icons build\icons
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path build\icons\icon-1024.png)) { Fail "le icone dei telefoni non sono state create" }
 
 # 4. bisca.love: main.lua, conf.lua, src\ e assets\ (nomi con "/")
 Write-Host '[3/7] bisca.love...'
@@ -86,8 +91,12 @@ Copy-Item assets\bisca.ico $dist
 
 # 6. Smoke test dell'eseguibile
 Write-Host '[5/7] Smoke test...'
-$p = Start-Process -FilePath $exe -ArgumentList '--smoke' -Wait -PassThru
-if ($p.ExitCode -ne 0) { Fail "lo smoke test dell'eseguibile è fallito (codice $($p.ExitCode))" }
+if ($SkipSmoke) {
+  Write-Host '      saltato (-SkipSmoke)'
+} else {
+  $p = Start-Process -FilePath $exe -ArgumentList '--smoke' -Wait -PassThru
+  if ($p.ExitCode -ne 0) { Fail "lo smoke test dell'eseguibile è fallito (codice $($p.ExitCode))" }
+}
 
 # 7. Versione portatile: lo zip della cartella. Contiene solo i file del gioco,
 #    quindi estrarlo sopra quella vecchia la aggiorna. I salvataggi stanno in

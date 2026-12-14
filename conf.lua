@@ -27,16 +27,19 @@ function love.conf(t)
   t.window.minheight = 270
   t.window.vsync = 1
   t.window.highdpi = false
+  -- sul telefono la finestra è fissa: con una finestra ridimensionabile SDL
+  -- segue il sensore e il gioco si girerebbe in verticale
+  if love._os == "Android" or love._os == "iOS" then t.window.resizable = false end
 
   t.modules.joystick = false
   t.modules.physics = false
   t.modules.video = false
   t.modules.touch = false
 
-  -- test e creazione dell'icona: niente finestra, grafica né audio
+  -- test e creazione delle icone: niente finestra, grafica né audio
   -- server per internet: solo una console con i messaggi
   if hasArg("--server") then t.console = true end
-  if hasArg("--test") or hasArg("--make-icon") or hasArg("--server") then
+  if hasArg("--test") or hasArg("--make-icon") or hasArg("--make-icons") or hasArg("--server") then
     t.window = false
     t.modules.window = false
     t.modules.graphics = false

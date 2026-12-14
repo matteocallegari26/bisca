@@ -314,7 +314,7 @@ return {
   ["rules.one.4"] = "Solo se dice si te la llevas (1) o no (0). El último en hablar depende de los demás: si nadie se la lleva, no puede llevársela; si al menos uno se la lleva, debe llevársela.",
 
   -- multigiocatore
-  ["update.title"] = "HAY QUE ACTUALIZAR",
+  ["update.title"] = "¡Hay una versión nueva!",
   ["update.body"] = "Para jugar con los demás hace falta la {new}: tienes la {mine}. Descárgala de GitHub e instálala encima, no pierdes nada. Contra los bots puedes jugar igualmente.",
   ["update.download"] = "Descargar",
   ["update.checking"] = "Compruebo tu versión…",
@@ -332,4 +332,39 @@ return {
   ["card.lowest"] = "la más baja",
   ["rules.strength.ace"] = "Solo el As de Oros es especial: al jugarlo eliges si es la carta más alta, por encima del Rey de Oros, o la más baja, por debajo del As de Bastos. O te llevas la baza o no.",
   ["rules.one.5"] = "Si tu carta es el As de Oros, se descubre en tu turno y eliges si es la más alta o la más baja.",
+
+  -- multigiocatore
+  ["update.versions"] = "Bisca {new}  (tienes la {mine})",
+  ["update.update"] = "Actualizar",
+  ["update.later"] = "Más tarde",
+  ["update.skip"] = "Omitir",
+
+  -- multigiocatore
+  ["transfer.button"] = "Transferir datos",
+  ["transfer.title"] = "TRANSFERIR DATOS",
+  ["transfer.note"] = "Mueve la partida en curso y los récords a otro dispositivo, en la misma Wi-Fi. Cada uno conserva sus opciones.",
+  ["transfer.send"] = "Enviar desde aquí",
+  ["transfer.receive"] = "Recibir aquí",
+  ["transfer.sendHint"] = "En el dispositivo nuevo: Opciones → Transferir datos → Recibir, y escribe este código. Misma Wi-Fi.",
+  ["transfer.valid"] = "Válido {t} más",
+  ["transfer.sending"] = "Enviando…",
+  ["transfer.cancel"] = "Cancelar",
+  ["transfer.codeHint"] = "Escribe el código de 8 cifras que ves en el otro dispositivo.",
+  ["transfer.go"] = "Recibir",
+  ["transfer.connecting"] = "Conectando con el otro dispositivo…",
+  ["transfer.replaceQ"] = "La partida en curso aquí será reemplazada. ¿Continuar?",
+  ["transfer.replace"] = "Sí, reemplazar",
+  ["transfer.sent"] = "Datos transferidos. Se han borrado de este dispositivo.",
+  ["transfer.received"] = "Datos recibidos",
+  ["transfer.ok"] = "OK",
+  ["transfer.exit"] = "Salir",
+  ["transfer.retry"] = "Reintentar",
+  ["transfer.expired"] = "El código ha caducado: los datos no se han transferido.",
+  ["transfer.badCode"] = "Código incorrecto: revisa las 8 cifras.",
+  ["transfer.noAnswer"] = "El otro dispositivo no responde. ¿Estáis en la misma Wi-Fi? ¿El código sigue valiendo?",
+  ["transfer.used"] = "Este código ya se ha usado.",
+  ["transfer.version"] = "Versiones distintas: actualiza Bisca en los dos dispositivos.",
+  ["transfer.dropped"] = "Conexión interrumpida: no se ha borrado ningún dato.",
+  ["transfer.bad"] = "Los datos llegaron dañados: no se ha borrado nada.",
+  ["transfer.noNet"] = "Sin red local: conéctate a la Wi-Fi y vuelve a intentarlo.",
 }

@@ -114,7 +114,7 @@ function Tour.defineSteps()
   Tour.add("10b_record", function()
     titleDone(); G.scenes.current():openRecord(); return 70
   end)
-  Tour.add("11_opzioni", function() titleDone(); G.scenes.push("options"); return 70 end)
+  Tour.add("11_opzioni", function() titleDone(); G.scenes.push("options", {fromTitle = true}); return 70 end)
   Tour.add("12a_regole", function() titleDone(); G.scenes.push("rules", {page = 1}); return 70 end)
   Tour.add("12_regole", function() titleDone(); G.scenes.push("rules", {page = 2}); return 70 end)
   Tour.add("12d_regole", function() titleDone(); G.scenes.push("rules", {page = 3}); return 70 end)
@@ -123,6 +123,22 @@ function Tour.defineSteps()
   Tour.add("13_pausa", function()
     titleDone(); G.scenes.push("pause", {confirm = true}); return 70
   end)
+  -- avviso di aggiornamento e finestra del trasferimento (1.4)
+  Tour.add("14_aggiornamento", function() titleDone(); G.scenes.push("update", {version = "1.5"}); return 70 end)
+  local function transfer()
+    titleDone(); G.scenes.push("options", {fromTitle = true}); G.scenes.push("transfer")
+    return G.scenes.current()
+  end
+  local function fakeSender(state)
+    return {state = state or "waiting", code = "48210937", left = function() return 582 end, update = function() end, cancel = function() end}
+  end
+  Tour.add("15_trasferimento_scelta", function() transfer(); return 70 end)
+  Tour.add("15b_invio", function() local sc = transfer(); sc.mode, sc.view, sc.sender = "send", "send", fakeSender(); return 70 end)
+  Tour.add("15c_ricevi", function() local sc = transfer(); sc:showReceive(); sc.field:set("48210937"); return 70 end)
+  Tour.add("15d_scaduto", function() local sc = transfer(); sc.mode = "send"; sc:fail("transfer.expired"); return 70 end)
+  Tour.add("15e_fatto", function() local sc = transfer(); sc.view, sc.doneKey = "done", "transfer.sent"; return 70 end)
+  Tour.add("15f_conferma", function() local sc = transfer(); sc.view = "confirm"; return 70 end)
+  Tour.add("15g_non_risponde", function() local sc = transfer(); sc.mode = "receive"; sc:fail("transfer.noAnswer"); return 70 end)
 
   local Run = require("src.core.run")
   local J = require("src.core.jokers")

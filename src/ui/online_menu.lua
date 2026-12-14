@@ -82,6 +82,7 @@ function Menu:enter(params)
 end
 
 function Menu:leave()
+  for _, f in ipairs(self.fields or {}) do f:setFocus(false) end
   if love.keyboard then love.keyboard.setKeyRepeat(false) end
 end
 
@@ -121,7 +122,7 @@ function Menu:layout()
 end
 
 function Menu:blur()
-  for _, f in ipairs(self.fields) do f.focus = false end
+  for _, f in ipairs(self.fields) do f:setFocus(false) end
   self:applyServer()
 end
 
@@ -278,15 +279,16 @@ function Menu:key(k, ctrl)
   end
   if k == "tab" then
     local at = 0
-    for i, f in ipairs(self.fields) do if f.focus then at = i end; f.focus = false end
+    for i, f in ipairs(self.fields) do if f.focus then at = i end end
     repeat at = at % #self.fields + 1 until self.fields[at].visible
-    self.fields[at].focus, self.fields[at].blink = true, 0
+    for i, f in ipairs(self.fields) do if i ~= at then f:setFocus(false) end end
+    self.fields[at]:setFocus(true)
     return
   end
   for _, f in ipairs(self.fields) do
     if f.focus then
       f:key(k, ctrl)
-      if k == "return" or k == "kpenter" then f.focus = false end
+      if k == "return" or k == "kpenter" then f:setFocus(false) end
       return
     end
   end

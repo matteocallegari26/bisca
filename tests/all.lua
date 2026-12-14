@@ -1,6 +1,6 @@
 -- Elenco dei moduli di test, nell'ordine di esecuzione.
 return {
-  "tests.test_args",
+  "tests.test_args", "tests.test_platform",
   "tests.test_cards",
   "tests.test_fmt",
   "tests.test_rng",
@@ -19,10 +19,10 @@ return {
   "tests.test_scoring_anim",
   "tests.test_shop_ui",
   "tests.test_icon",
-  "tests.test_record",
+  "tests.test_record", "tests.test_bundle", "tests.test_transfer_code", "tests.test_transfer", "tests.test_transfer_ui",
   "tests.test_table_ui", "tests.test_latest", "tests.test_installer", "tests.test_version",
   "tests.test_joker_info",
-  "tests.test_title",
+  "tests.test_title", "tests.test_update",
   "tests.test_i18n",
   "tests.test_language_ui",
   "tests.test_codec", "tests.test_match", "tests.test_rooms", "tests.test_net", "tests.test_netflow", "tests.test_net_ui",

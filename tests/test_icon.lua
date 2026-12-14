@@ -25,3 +25,16 @@ T.it("disegno dell'icona: angoli trasparenti, centro pieno, ogni misura", functi
   end
 end)
 end)
+T.describe("icone per telefono", function()
+T.it("l'icona senza trasparenza ha ogni pixel pieno e il centro uguale", function()
+  local art = Icon.art(64); local o = Icon.opaque(art)
+  for y = 0, 63 do for x = 0, 63 do local _, _, _, a = o:getPixel(x, y); T.ok(a == 1, x .. "," .. y) end end
+  T.eq({o:getPixel(32, 32)}, {art:getPixel(32, 32)})
+  local P = require("src.gfx.palette"); local r, g, b = o:getPixel(0, 0)
+  T.ok(math.abs(r - P.ink[1]) < 0.01 and math.abs(g - P.ink[2]) < 0.01 and math.abs(b - P.ink[3]) < 0.01, "angolo color bordo")
+end)
+T.it("misure delle icone di Android e iPhone", function()
+  T.eq(Icon.SIZES, {20, 29, 40, 48, 58, 60, 72, 76, 80, 87, 96, 120, 144, 152, 167, 180, 192, 512, 1024})
+  T.ok(Icon.IOS[1024]); T.ok(Icon.IOS[180]); T.ok(not Icon.IOS[192]); T.ok(not Icon.IOS[512])
+end)
+end)

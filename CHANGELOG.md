@@ -2,6 +2,27 @@
 
 Per ogni versione: cosa è stato aggiunto, cosa è cambiato e cosa è stato tolto.
 
+## 1.4 (14 dicembre 2026)
+
+### Aggiunto
+
+- **Bisca su Android**: un file `.apk` da installare sul telefono, con il nome e l'icona del gioco. Si gioca col dito: tocchi una carta per sceglierla e di nuovo per tirarla; quando c'è da scrivere compare la tastiera del telefono, e il tasto Indietro fa da Esc.
+- **Bisca su iPhone e iPad**: un file `.ipa` non firmato, da installare con AltStore o Sideloadly. È stato provato solo nel simulatore, non ancora su un iPhone vero.
+- **Trasferisci dati**, nelle Opzioni del titolo: sposti la partita in corso e i record su un altro dispositivo. Sul vecchio premi *Invia da qui* e compare un codice di 8 cifre, che vale una volta sola e per 10 minuti; sul nuovo premi *Ricevi qui* e lo scrivi. Il nuovo controlla e salva i dati, e solo allora il vecchio li cancella: se qualcosa va storto non si perde niente. Del record si tiene il meglio dei due, partite e sorsi si sommano. Funziona tra PC, Android e iPhone in ogni direzione, sulla stessa Wi-Fi.
+- **Avviso di aggiornamento**: all'avvio, se su GitHub c'è una versione più nuova, compare "È uscita una nuova versione!" con *Aggiorna* (apre la pagina da cui scaricarla), *Dopo* (te lo richiede al prossimo avvio) e *Salta* (per questa versione non lo chiede più, per la successiva sì).
+- **Tasto GitHub** in basso a sinistra nel titolo, accanto al numero di versione: apre la pagina del gioco. L'icona è un ramo di codice in pixel art.
+
+### Modificato
+
+- **Il controllo dell'ultima versione parte all'avvio**, anche mentre scegli la lingua, e ora funziona anche su Android e iPhone.
+- **Multigiocatore: serve la 1.4 per tutti**, anche per chi tiene acceso il server. PC, Android e iPhone giocano insieme nelle stesse stanze.
+- Su telefono le Opzioni non hanno la riga Schermo (il gioco è sempre a tutto schermo), i suggerimenti compaiono sopra il dito e su iPhone il titolo non ha *Esci*.
+- **Le release le prepara GitHub Actions**: installer, zip portatile, APK, IPA e `bisca.love` escono tutti dallo stesso script.
+
+### Tolto
+
+- Niente.
+
 ## 1.3 (10 dicembre 2026)
 
 ### Aggiunto

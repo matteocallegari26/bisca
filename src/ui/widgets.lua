@@ -1,6 +1,7 @@
 -- Widget in pixel art: pulsanti, pannelli, testo con ombra, tooltip.
 local P = require("src.gfx.palette")
 local Font = require("src.gfx.font")
+local Platform = require("src.platform")
 local Sfx = require("src.audio.sfx")
 local I18n = require("src.i18n")
 local Frames = require("src.gfx.frames")
@@ -306,7 +307,11 @@ end
 ---------------------------------------------------------------- tooltip
 
 -- Posizione del riquadro w×h vicino al punto (x, y), sempre dentro lo schermo.
+-- Sul PC accanto al puntatore; su telefono sopra il dito, che altrimenti lo copre.
 function Widgets.tooltipBox(x, y, w, h)
+  if Platform.mobile() and y - 12 - h >= 2 then
+    return math.max(2, math.min(SCREEN_W - 2 - w, x - math.floor(w / 2))), y - 12 - h
+  end
   local bx, by = x + 8, y + 8
   if bx + w > SCREEN_W - 2 then bx = x - 8 - w end
   if by + h > SCREEN_H - 2 then by = y - 8 - h end
@@ -363,9 +368,28 @@ function Field:set(text)
   if self.onChange then self.onChange(text) end
 end
 
+-- Prende o lascia il cursore. Su telefono apre e chiude la tastiera a schermo:
+-- la chiude solo il campo che l'aveva aperta (passando da un campo all'altro
+-- resta aperta).
+local keyboardOwner = nil
+function Field:setFocus(on)
+  on = (on and self.visible) and true or false
+  self.blink = 0
+  if on == self.focus then return end
+  self.focus = on
+  if not Platform.mobile() or not (love.keyboard and love.keyboard.setTextInput) then return end
+  if on then
+    keyboardOwner = self
+    love.keyboard.setTextInput(true)
+  elseif keyboardOwner == self then
+    keyboardOwner = nil
+    love.keyboard.setTextInput(false)
+  end
+end
+
 -- Un clic dentro prende il cursore, fuori lo lascia.
 function Field:press(x, y)
-  self.focus = self.visible and x >= self.x and x < self.x + self.w and y >= self.y and y < self.y + self.h
+  self:setFocus(x >= self.x and x < self.x + self.w and y >= self.y and y < self.y + self.h)
   self.blink = 0
   return self.focus
 end
@@ -381,7 +405,7 @@ function Field:key(k, ctrl)
   elseif k == "return" or k == "kpenter" then
     if self.onSubmit then self.onSubmit(self.value) end
   elseif k == "escape" then
-    self.focus = false
+    self:setFocus(false)
   else
     return false
   end
@@ -410,6 +434,27 @@ function Field:draw(dt)
     lg.setColor(P.gold); lg.rectangle("fill", self.x + 6.5 + (shown ~= "" and font:getWidth(shown) + 1 or 0), ty + m.top - 1, 1, m.capH + 2)
     lg.setColor(1, 1, 1, 1)
   end
+end
+
+-- Su telefono la tastiera a schermo copre la metà bassa: mentre si scrive,
+-- il campo si vede anche in alto, più grande, sopra la tastiera.
+function Widgets.typing()
+  local f = keyboardOwner
+  if f and f.focus and f.visible and Platform.mobile() then return f end
+  return nil
+end
+
+function Widgets.typingBox() return 90, 6, 300, 20 end
+
+function Widgets.drawTyping()
+  local f = Widgets.typing()
+  if not f then return end
+  local x, y, w, h = Widgets.typingBox()
+  Widgets.panel(x - 6, y - 5, w + 12, h + 10, "dark")
+  local saved = {f.x, f.y, f.w, f.h, f.font}
+  f.x, f.y, f.w, f.h, f.font = x, y, w, h, fonts() and fonts().big or f.font
+  f:draw(0)
+  f.x, f.y, f.w, f.h, f.font = saved[1], saved[2], saved[3], saved[4], saved[5]
 end
 
 return Widgets

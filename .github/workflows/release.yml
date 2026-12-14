@@ -1,0 +1,175 @@
+# Costruisce Bisca per Windows, Android e iPhone.
+# - Etichetta vX.Y: crea la release IN BOZZA con i cinque file; si pubblica a
+#   mano dopo le prove.
+# - Rami versione-* e avvio a mano: costruisce e basta (i file restano tra i
+#   risultati del workflow).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+    branches: ['versione-*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  LOVE_WIN_URL: https://github.com/love2d/love/releases/download/11.5/love-11.5-win64.zip
+  LOVE_WIN_SHA256: ba6e56be2685e53c817749c4a5007f51137136fe5a3ab64920508babc2e74369
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versione
+        id: version
+        shell: bash
+        run: |
+          v=$(sed -nE 's/^return "([0-9.]+)".*/\1/p' src/version.lua)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF#refs/tags/v}" != "$v" ]]; then
+            echo "ERRORE: etichetta ${GITHUB_REF#refs/tags/} ma il gioco è la $v"; exit 1
+          fi
+          echo "Bisca $v"
+
+      - name: LÖVE 11.5
+        shell: pwsh
+        run: |
+          Invoke-WebRequest $env:LOVE_WIN_URL -OutFile "$env:RUNNER_TEMP\love.zip"
+          $h = (Get-FileHash "$env:RUNNER_TEMP\love.zip" -Algorithm SHA256).Hash.ToLower()
+          Write-Host "impronta di love-11.5-win64.zip: $h"
+          if ($env:LOVE_WIN_SHA256 -and $h -ne $env:LOVE_WIN_SHA256) { throw "impronta diversa da quella attesa" }
+          if (-not $env:LOVE_WIN_SHA256) { Write-Host "ATTENZIONE: impronta non ancora fissata nel workflow" }
+          Expand-Archive "$env:RUNNER_TEMP\love.zip" -DestinationPath "$env:RUNNER_TEMP\love"
+          $dir = (Get-ChildItem "$env:RUNNER_TEMP\love" -Recurse -Filter lovec.exe | Select-Object -First 1).DirectoryName
+          "LOVE_DIR=$dir" >> $env:GITHUB_ENV
+
+      - name: Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Test, icone, exe, zip portatile e installer
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File build.ps1 -Installer -LoveDir "$env:LOVE_DIR" -SkipSmoke
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          if-no-files-found: error
+          path: |
+            build/bisca.love
+            build/icons/
+            dist/BiscaSetup.exe
+            dist/Bisca-*-portatile.zip
+
+  android:
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: APK
+        env:
+          VERSION: ${{ needs.windows.outputs.version }}
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: tools/android/build-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          if-no-files-found: error
+          path: dist/Bisca-*.apk
+
+  # Prova dell'APK in un emulatore Android; questa macchina fa da PC
+  # (trasferimento dei dati e stanza del multigiocatore tra PC e telefono).
+  # Non blocca la release: foto e log si guardano prima di pubblicarla.
+  android-prova:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: android
+          path: dist
+      - name: KVM, LÖVE per Linux e schermo virtuale
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q
+          sudo apt-get install -y -q love xvfb
+      - name: Prova nell'emulatore
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash tools/android/prova-emulatore.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-prova
+          if-no-files-found: warn
+          path: dist/android-prova/
+
+  ios:
+    needs: windows
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - name: IPA e prova nel simulatore
+        env:
+          VERSION: ${{ needs.windows.outputs.version }}
+        run: tools/ios/build-ipa.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          if-no-files-found: error
+          path: dist/Bisca-*.ipa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-simulatore
+          if-no-files-found: warn
+          path: |
+            dist/ios-simulatore.png
+            dist/ios-simulatore.log
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - name: Release in bozza
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.windows.outputs.version }}
+        run: |
+          pick() { f=$(find out -name "$1" -type f | head -1); [ -n "$f" ] || { echo "ERRORE: manca $1" >&2; exit 1; }; echo "$f"; }
+          files="$(pick BiscaSetup.exe) $(pick "Bisca-$V-portatile.zip") $(pick "Bisca-$V.apk") $(pick "Bisca-$V.ipa") $(pick bisca.love)"
+          tools/note-release.sh "$V" > note.md
+          gh release create "$GITHUB_REF_NAME" --draft --title "Bisca $V" --notes-file note.md $files

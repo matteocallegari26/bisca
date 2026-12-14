@@ -17,6 +17,8 @@ local valid = {
   name = function(v) return type(v) == "string" and #v <= 48 end,
   netMode = function(v) return v == "lan" or v == "net" end,
   server = function(v) return type(v) == "string" and #v <= 80 end,
+  -- avviso di aggiornamento: la versione per cui si è premuto "Salta"
+  skipVersion = function(v) return type(v) == "string" and #v <= 16 and v:match("^%d[%d%.]*$") ~= nil end,
 }
 
 Settings.values = {}

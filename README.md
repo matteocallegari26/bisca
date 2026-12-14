@@ -6,11 +6,14 @@
 
 ### [⬇ Download for Windows (free)](https://github.com/matteocallegari26/bisca/releases/latest/download/BiscaSetup.exe)
 
+Also for **Android** ([`.apk`](https://github.com/matteocallegari26/bisca/releases/latest)) and **iPhone/iPad** ([`.ipa`](https://github.com/matteocallegari26/bisca/releases/latest), to sideload): see [Installation](#installation).
+
 [Portable version, no install](https://github.com/matteocallegari26/bisca/releases/latest) · [All releases](https://github.com/matteocallegari26/bisca/releases) · [Changelog (in Italian)](CHANGELOG.md) · [Report a bug or suggest an idea](https://github.com/matteocallegari26/bisca/issues)
 
 - 🃏 **Easy to learn:** 40 Italian cards, one number to bid, and the rules are inside the game.
 - 🎭 **22 jokers and 8 bosses** that make every run different.
 - 🍷 **Solo or multiplayer:** bots at the table, or public and private rooms for up to 8 people.
+- 📱 **Windows, Android and iPhone:** move your run and records from one device to another with an 8-digit code.
 - 🎨 **Original pixel art** with animated cards and an optional old-screen effect.
 - 🌍 **Five languages:** English, Italiano, Français, Español, Deutsch.
 
@@ -50,18 +53,24 @@ You sit at the table with the bots and a 40-card Italian deck.
 
 2 to 8 people, classic Bisca rules: 5 lives each, a missed bid costs one life for each trick of difference, the first to reach 0 comes back with 1 (the Fool's life), and the last one standing wins. No jokers, no shop.
 
+- **Cross-platform:** PC, Android and iPhone play in the same rooms, in any mix.
 - **Host a room or join one.** *Public* rooms are in the list and can also be joined with a code; *private* rooms only open with their 5-letter code.
 - **Switch between public and private whenever you like**: before creating the room, while waiting, even during a game.
 - **Arrive mid-game and you watch**, then play the next one. If you run out of lives you stay and watch.
 - **Local network:** same Wi-Fi or same cable, and rooms find each other. Nothing else needed.
 - **Internet:** one computer has to act as the server. It's the game itself, started with `server.bat`. How to set it up: [docs/server.md](docs/server.md) (in Italian).
 - **You need the latest version.** Opening multiplayer, the game asks GitHub which release is the latest: if yours is older, it stops you and takes you to the download. Everyone in a room, server included, must have the same version. If GitHub can't be reached, for example on a local network with no internet, you can still play together as long as your versions match.
+- **On iPhone**, iOS doesn't let apps search the local network for rooms, so local rooms probably won't show up: play through an internet server.
 
 The first time you open a room, Windows may ask for network permission: allow it, or the others won't find you.
 
 ![The room](docs/img/stanza.jpg)
 
 ![The Fool's life](docs/img/vita-del-matto.jpg)
+
+### New versions
+
+When the game starts it asks GitHub for the latest release. If a newer one is out, a notice offers **Update** (opens the download page), **Later** (asks again next time) or **Skip** (stops asking for that version; the next one will be offered). The **GitHub** button at the bottom left of the title screen opens this page.
 
 ### Graphics
 
@@ -73,6 +82,8 @@ Italiano, English, Français, Español and Deutsch. You pick one the first time 
 
 ## Installation
 
+### Windows
+
 1. Download [`BiscaSetup.exe`](https://github.com/matteocallegari26/bisca/releases/latest/download/BiscaSetup.exe) from the latest release.
 2. Run it and choose whether to install the game **just for you** (no administrator rights needed) or **for all users**.
 3. You'll find Bisca in the Start menu and, if you ask for it, on the desktop. Uninstall it from *Settings → Apps*.
@@ -83,12 +94,39 @@ Requires 64-bit Windows 10 or 11.
 
 > The installer isn't digitally signed: the first time you run it, Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
 
+### Android
+
+1. On your phone, download `Bisca-….apk` from the [latest release](https://github.com/matteocallegari26/bisca/releases/latest).
+2. Open it. Android asks to allow installing apps from that source (your browser or file manager): allow it, then tap **Install**.
+3. Play Protect may warn that the app doesn't come from the Play Store: choose **Install anyway**.
+
+Tap a card to pick it and tap it again to play it; the phone's keyboard appears when there's something to type, and the Back button works like Esc.
+
+### iPhone and iPad
+
+The `.ipa` isn't signed by Apple, so it can't be installed by just opening it: you sideload it with [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io) and your Apple ID. With a free Apple ID the app has to be refreshed every 7 days. The first time you play with others or transfer your data, iOS asks for the **Local Network** permission: allow it.
+
+> The iPhone version has only been tested in the iOS simulator, not yet on a real iPhone. If something doesn't work, please [open an issue](https://github.com/matteocallegari26/bisca/issues).
+
+### Moving your data to another device
+
+In **Options → Transfer data** (from the title screen) you can move your current run and your records to another device: PC, Android or iPhone, in any direction, on the same Wi-Fi.
+
+1. On the old device choose **Send from here**: an 8-digit code appears. It works once and for 10 minutes.
+2. On the new device choose **Receive here** and type the code.
+3. The new device checks and saves the data, and only then does the old one delete it. If anything goes wrong (wrong code, connection lost, different versions), nothing is deleted.
+
+Your records are merged: the best score and round of the two devices, games and sips added up. Settings (language, volume, screen) stay with each device. Both devices need the same version of the game. Guest and school Wi-Fi networks often keep devices from seeing each other: in that case use a home network.
+
+![Transfer data](docs/img/trasferimento.jpg)
+
 ### Updating without losing anything
 
 - **With the installer:** run the new `BiscaSetup.exe`. It recognises the installed version, offers **Update** and replaces only the game files, in the same folder.
 - **With the portable version:** close the game, extract the new zip over the old folder and overwrite.
+- **On Android:** install the new `.apk` over the old one. **On iPhone:** install the new `.ipa` with AltStore or Sideloadly over the old one.
 
-Your saves (current run, high score and options) are in `%APPDATA%\Bisca`, outside the game folder: they survive every update, and uninstalling too.
+On Windows your saves (current run, high score and options) are in `%APPDATA%\Bisca`, outside the game folder: they survive every update, and uninstalling too. **On a phone, uninstalling the app deletes your saves**: transfer them to another device first.
 
 ## For developers
 
@@ -114,19 +152,25 @@ powershell -ExecutionPolicy Bypass -File tests\prova-rete.ps1 -Giocatori 4
 
 # executable in dist\Bisca and installer dist\BiscaSetup.exe (needs Inno Setup 6)
 powershell -ExecutionPolicy Bypass -File build.ps1 -Installer
+
+# pretend to be a phone (touch layout, 20:9 screenshots), or use separate saves
+& "C:\Program Files\LOVE\lovec.exe" . --screenshot shots --telefono
+& "C:\Program Files\LOVE\love.exe" . --prefisso test-
 ```
+
+**Releases** are built by GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)). Pushing a `vX.Y` tag builds the installer and the portable zip on Windows, the `.apk` on Linux (repackaging the official LÖVE 11.5 Android build) and the `.ipa` on macOS (with a launch test in the iOS simulator), then creates a **draft** release with the notes from the changelog. The Android signing key comes from the repository secrets `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASS`.
 
 | Folder | Contents |
 |---|---|
 | `src/core` | rules, bots, jokers, bosses, scoring, runs |
 | `src/flow` | order of events between rules and screens |
-| `src/ui` | scenes: title, table, shop, end of round, options, rules, language, multiplayer |
-| `src/net` | multiplayer: network rules, rooms, server, local network search, latest version check |
+| `src/ui` | scenes: title, table, shop, end of round, options, rules, language, multiplayer, update notice, data transfer |
+| `src/net` | multiplayer: network rules, rooms, server, local network search, latest version check, data transfer |
 | `src/gfx` | screen with CRT effect, fonts, sprites, animations, particles |
 | `src/audio` | synthesised sound effects |
 | `src/lang` | texts in the five languages |
 | `tests` | automated tests |
-| `tools` | puts the game's icon and name into the executable |
+| `tools` | icon and name in the executable, Android and iPhone packages, release notes |
 | `installer` | Inno Setup script |
 
 ## Feedback

@@ -4,6 +4,7 @@
 -- Prova in rete con più copie del gioco: --netplay host:3 | join[:CODICE],
 -- con --address host:porta per passare da un server (vedi tests/prova-rete.ps1).
 -- Giro di screenshot: --lang xx la lingua, --only a,b le tappe, --size LxA la finestra.
+-- --telefono: fa finta di essere su Android; --prefisso xx: salvataggi a parte.
 
 local Args = {}
 
@@ -45,8 +46,17 @@ function Args.parse(list)
       r.mode = "server"
       local port = nxtIsValue and tonumber(nxt)
       if port and port >= 1 and port <= 65535 and port == math.floor(port) then r.port = port; i = i + 1 end
+    elseif a == "--telefono" then
+      r.phone = true
+    elseif a == "--prefisso" then
+      -- salvataggi separati: due copie sullo stesso PC (prova del trasferimento)
+      if nxtIsValue then r.prefix = nxt; i = i + 1 end
     elseif a == "--smoke" then
       r.mode = "smoke"
+    elseif a == "--make-icons" then
+      -- icone delle app per telefono (PNG) in una cartella
+      r.mode = "icons"
+      if nxtIsValue then r.path = nxt; i = i + 1 end
     elseif a == "--make-icon" then
       r.mode = "icon"
       if nxtIsValue then r.path = nxt; i = i + 1 end

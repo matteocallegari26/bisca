@@ -9,6 +9,10 @@ local Record = require("src.core.record")
 local Fmt = require("src.core.fmt")
 local I18n = require("src.i18n")
 local Language = require("src.ui.language")
+local Latest = require("src.net.latest")
+local Update = require("src.net.update")
+local Settings = require("src.settings")
+local Platform = require("src.platform")
 
 local Title = {}
 
@@ -39,6 +43,8 @@ function Title:enter()
   self.showRecord = false
   self.confirmNew = false
   self.canContinue = Title.hasSavedRun()
+  -- una volta per avvio si chiede a GitHub se c'è una versione nuova (non nei test)
+  if G.mode == "game" and not G.updateChecked then G.updateChecked = true; Latest.check() end
   local function newGame() if G.startGame then G.startGame(false) end end
   -- con la partita da continuare i pulsanti sono sette: si stringono un po'
   local step = self.canContinue and 19 or 21
@@ -59,14 +65,19 @@ function Title:enter()
     end, self.canContinue),
     add("title.online", "primary", function() Scenes.go("online") end),
     add("common.rules", "secondary", function() Scenes.push("rules") end),
-    add("common.options", "secondary", function() Scenes.push("options") end),
+    add("common.options", "secondary", function() Scenes.push("options", {fromTitle = true}) end),
     add("title.record", "secondary", function() self:openRecord() end),
-    add("title.quit", "danger", function() love.event.quit() end),
+    -- su iPhone le app non si chiudono da sole (regola di Apple)
+    add("title.quit", "danger", function() love.event.quit() end, Platform.os() ~= "iOS"),
   }
   -- in basso a destra: bandiera e sigla della lingua, apre la scelta
   self.langButton = W.button{x = 436, y = 250, w = 38, h = 14, style = "ghost",
     labelFn = function() return "    " .. I18n.current:upper() end,
     onClick = function() Scenes.push("language") end}
+  -- in basso a sinistra, accanto alla versione: apre la pagina del gioco su GitHub
+  self.githubButton = W.button{x = 26, y = 250, w = 50, h = 14, style = "ghost",
+    labelFn = function() return "    GitHub" end,
+    onClick = function() love.system.openURL(Latest.REPO) end}
   self.recordButtons = {
     W.button{x = 205, y = 192, w = 70, h = 14, tkey = "title.close", style = "secondary",
              onClick = function() self.showRecord = false end},
@@ -86,7 +97,18 @@ function Title:activeButtons()
   local list = {}
   for i, b in ipairs(self.buttons) do list[i] = b end
   list[#list + 1] = self.langButton
+  list[#list + 1] = self.githubButton
   return list
+end
+
+-- Tornando al titolo (per esempio dopo un trasferimento dei dati) Continua
+-- segue i salvataggi; l'animazione d'entrata non riparte.
+function Title:resume()
+  if Title.hasSavedRun() ~= self.canContinue then
+    local t = self.t
+    self:enter()
+    self.t = t
+  end
 end
 
 function Title:openRecord()
@@ -99,6 +121,13 @@ function Title:update(dt)
   for _, m in ipairs(self.motes) do
     m.y = m.y - m.v * dt
     if m.y < -4 then m.y = 274; m.x = (m.x + 137) % 480 end
+  end
+  -- avviso di aggiornamento: al massimo una volta per avvio
+  Latest.update()
+  if not G.updateShown and Latest.state ~= "checking"
+     and Update.shouldShow(Latest.version, VERSION, Settings.get("skipVersion")) then
+    G.updateShown = true
+    Scenes.push("update", {version = Latest.version})
   end
 end
 
@@ -187,6 +216,16 @@ function Title:draw(isTop)
     lg.translate(lb.x + lb.w / 2, lb.y + lb.h / 2); lg.scale(kl, kl); lg.translate(-lb.x - lb.w / 2, -lb.y - lb.h / 2)
     W.drawButton(lb)
     Language.flagOn(lb, I18n.current, 5, 12, 8)
+    lg.pop()
+  end
+  -- GitHub: compare insieme alla lingua, icona a sinistra della scritta
+  local gb = self.githubButton
+  if kl > 0 then
+    lg.push()
+    lg.translate(gb.x + gb.w / 2, gb.y + gb.h / 2); lg.scale(kl, kl); lg.translate(-gb.x - gb.w / 2, -gb.y - gb.h / 2)
+    W.drawButton(gb)
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(S.github, gb.x + 5, gb.y + 2 - (gb.hk or 0))
     lg.pop()
   end
   if self.showRecord then

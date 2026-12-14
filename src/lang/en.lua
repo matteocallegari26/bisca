@@ -314,7 +314,7 @@ return {
   ["rules.one.4"] = "You only say whether you take it (1) or not (0). The last to speak is bound by the others: if nobody takes it they can't, if at least one does they must.",
 
   -- multigiocatore
-  ["update.title"] = "UPDATE NEEDED",
+  ["update.title"] = "A new version is out!",
   ["update.body"] = "To play with others you need {new}: you have {mine}. Download it from GitHub and install it over this one, you won't lose anything. You can still play against the bots.",
   ["update.download"] = "Download",
   ["update.checking"] = "Checking for the latest version…",
@@ -332,4 +332,39 @@ return {
   ["card.lowest"] = "the lowest",
   ["rules.strength.ace"] = "Only the Ace of Coins is special: when you play it, you choose whether it's the highest card, above the King of Coins, or the lowest, below the Ace of Batons. You either take or you don't.",
   ["rules.one.5"] = "If your card is the Ace of Coins, it's revealed on your turn and you choose whether it's the highest or the lowest.",
+
+  -- multigiocatore
+  ["update.versions"] = "Bisca {new}  (you have {mine})",
+  ["update.update"] = "Update",
+  ["update.later"] = "Later",
+  ["update.skip"] = "Skip",
+
+  -- multigiocatore
+  ["transfer.button"] = "Transfer data",
+  ["transfer.title"] = "TRANSFER DATA",
+  ["transfer.note"] = "Move your run in progress and your records to another device on the same Wi-Fi. Each device keeps its own settings.",
+  ["transfer.send"] = "Send from here",
+  ["transfer.receive"] = "Receive here",
+  ["transfer.sendHint"] = "On the new device: Options → Transfer data → Receive, and type this code. Same Wi-Fi.",
+  ["transfer.valid"] = "Valid for {t}",
+  ["transfer.sending"] = "Sending…",
+  ["transfer.cancel"] = "Cancel",
+  ["transfer.codeHint"] = "Type the 8-digit code shown on the other device.",
+  ["transfer.go"] = "Receive",
+  ["transfer.connecting"] = "Connecting to the other device…",
+  ["transfer.replaceQ"] = "The run in progress here will be replaced. Continue?",
+  ["transfer.replace"] = "Yes, replace",
+  ["transfer.sent"] = "Data transferred. It has been deleted from this device.",
+  ["transfer.received"] = "Data received",
+  ["transfer.ok"] = "OK",
+  ["transfer.exit"] = "Exit",
+  ["transfer.retry"] = "Try again",
+  ["transfer.expired"] = "The code expired: your data was not transferred.",
+  ["transfer.badCode"] = "Wrong code: check the 8 digits.",
+  ["transfer.noAnswer"] = "The other device isn't answering. Are you on the same Wi-Fi? Is the code still valid?",
+  ["transfer.used"] = "This code has already been used.",
+  ["transfer.version"] = "Different versions: update Bisca on both devices.",
+  ["transfer.dropped"] = "Connection lost: no data was deleted.",
+  ["transfer.bad"] = "The data arrived damaged: nothing was deleted.",
+  ["transfer.noNet"] = "No local network: connect to Wi-Fi and try again.",
 }
