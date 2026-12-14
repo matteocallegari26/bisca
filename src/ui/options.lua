@@ -15,7 +15,7 @@ local CX = 190
 
 local function settings() return G.settings end
 
-function Options:enter()
+function Options:enter(params)
   local S = settings()
   self.buttons = {}
   self.groups = {}
@@ -58,6 +58,14 @@ function Options:enter()
     onClick = function() Scenes.push("language") end}
   self.buttons[#self.buttons + 1] = self.langButton
   self.back = W.button{x = 200, y = 206, w = 80, h = 16, tkey = "common.back", style = "primary", onClick = function() Scenes.pop() end}
+  -- Trasferisci dati: solo dal titolo (con una partita aperta i salvataggi
+  -- verrebbero riscritti subito dopo). Accanto a Indietro, centrati insieme.
+  if params and params.fromTitle then
+    self.transferButton = W.button{x = 138, y = 206, w = 120, h = 16, tkey = "transfer.button", style = "secondary",
+      onClick = function() Scenes.push("transfer") end}
+    self.back.x = 266
+    self.buttons[#self.buttons + 1] = self.transferButton
+  end
   self.buttons[#self.buttons + 1] = self.back
   self:refresh()
 end

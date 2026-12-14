@@ -64,7 +64,7 @@ function Title:enter()
     end, self.canContinue),
     add("title.online", "primary", function() Scenes.go("online") end),
     add("common.rules", "secondary", function() Scenes.push("rules") end),
-    add("common.options", "secondary", function() Scenes.push("options") end),
+    add("common.options", "secondary", function() Scenes.push("options", {fromTitle = true}) end),
     add("title.record", "secondary", function() self:openRecord() end),
     add("title.quit", "danger", function() love.event.quit() end),
   }
@@ -97,6 +97,16 @@ function Title:activeButtons()
   list[#list + 1] = self.langButton
   list[#list + 1] = self.githubButton
   return list
+end
+
+-- Tornando al titolo (per esempio dopo un trasferimento dei dati) Continua
+-- segue i salvataggi; l'animazione d'entrata non riparte.
+function Title:resume()
+  if Title.hasSavedRun() ~= self.canContinue then
+    local t = self.t
+    self:enter()
+    self.t = t
+  end
 end
 
 function Title:openRecord()

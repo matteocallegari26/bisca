@@ -40,6 +40,8 @@ end)
 T.it("il font ha la lineetta lunga usata nei testi dell'interfaccia", function()
   local Font = require("src.gfx.font")
   T.ok(Font.CHARSET:find("—", 1, true) ~= nil)
+  -- la freccia delle istruzioni del trasferimento (Opzioni → Trasferisci dati)
+  T.ok(Font.SMALL.glyphs["→"] ~= nil); T.ok(Font.BIG.glyphs["→"] ~= nil)
 end)
 T.it("le lettere piccole con l'occhio hanno il buco aperto e la esse no", function()
   -- conta i pixel vuoti che non si raggiungono dal bordo: sono i buchi
