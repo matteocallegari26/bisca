@@ -19,3 +19,11 @@ T.it("nella stanza si entra solo con la stessa versione di chi ospita", function
   T.eq(got[1].t, "welcome"); for id = 2, 4 do T.eq(got[id], {t = "error", key = "net.version"}) end
 end)
 end)
+T.describe("ultima versione sui telefoni", function()
+T.it("il thread sceglie il modo giusto per ogni sistema; quelli dei telefoni si caricano anche qui", function()
+  T.eq(type(require("src.net.https_windows")), "function")
+  T.eq(type(require("src.net.https_android")), "function")
+  T.eq(type(require("src.net.https_ios")), "function")
+  T.eq(require("src.net.latest").REPO, "https://github.com/matteocallegari26/bisca")
+end)
+end)

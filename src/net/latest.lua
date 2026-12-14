@@ -1,5 +1,6 @@
 -- Il multigiocatore vuole l'ultima versione uscita su GitHub. Qui si chiede
--- qual è, in un thread a parte (src/net/latest_thread.lua), senza mandare
+-- qual è, in un thread a parte (src/net/latest_thread.lua, che usa il modo
+-- https di ogni sistema: src/net/https_*.lua), senza mandare
 -- nessun dato di chi gioca.
 --
 -- state: "idle" (mai chiesto), "checking", "ok", "old" (ce n'è una più nuova:
@@ -8,7 +9,8 @@
 -- stessa versione, vedi Rooms.VERSION). version: l'ultima uscita.
 local VERSION = require("src.version")
 
-local Latest = {state = "idle", URL = "https://github.com/matteocallegari26/bisca/releases/latest"}
+local Latest = {state = "idle", REPO = "https://github.com/matteocallegari26/bisca",
+  URL = "https://github.com/matteocallegari26/bisca/releases/latest"}
 
 local GIVE_UP, FRESH = 8, 600     -- secondi: quanto si aspetta, quanto vale una risposta buona
 
@@ -52,6 +54,8 @@ function Latest.update()
   if url == nil and not Latest.thread:getError() and now() - Latest.at < GIVE_UP then return end
   Latest.version = Latest.fromLocation(url)
   Latest.state, Latest.at, Latest.thread = Latest.judge(Latest.version, VERSION), now(), nil
+  -- nel gioco (non nei test) lo si scrive: serve alle prove su emulatore e simulatore
+  if G and G.mode then print(("Bisca: ultima versione %s (%s)"):format(Latest.version or "?", Latest.state)) end
 end
 
 return Latest
