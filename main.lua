@@ -23,7 +23,8 @@ local function setupWindow(a)
     return
   end
   if mode == "screenshot" then
-    love.window.setMode(a.w or 1920, a.h or 1080, {resizable = false, vsync = 0, borderless = true})
+    local w, h = a.w or (a.phone and 1600 or 1920), a.h or (a.phone and 720 or 1080)
+    love.window.setMode(w, h, {resizable = false, vsync = 0, borderless = true})
     return
   end
   if G.settings.get("fullscreen") then
@@ -134,6 +135,8 @@ function love.load(argv)
   love.graphics.setLineStyle("rough")
 
   G.mode = mode
+  if a.phone then require("src.platform").force("Android") end
+  if a.prefix then require("src.save").prefix = a.prefix end
   G.settings = require("src.settings")
   G.settings.load()
   local I18n = require("src.i18n")

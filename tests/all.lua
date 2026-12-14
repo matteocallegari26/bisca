@@ -1,6 +1,6 @@
 -- Elenco dei moduli di test, nell'ordine di esecuzione.
 return {
-  "tests.test_args",
+  "tests.test_args", "tests.test_platform",
   "tests.test_cards",
   "tests.test_fmt",
   "tests.test_rng",
