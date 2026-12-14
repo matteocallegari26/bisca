@@ -44,15 +44,16 @@ fetch "$LIBS_URL" "$WORK/libs.zip" "$LIBS_SHA256"
 # 1. Sorgente di LÖVE e librerie (al posto che dice il README del sorgente:
 #    platform/xcode/ios/libraries)
 mkdir -p "$WORK/src" "$WORK/libs"
-unzip -q "$WORK/source.zip" -d "$WORK/src"
-unzip -q "$WORK/libs.zip" -d "$WORK/libs"
-LOVE=$(dirname "$(find "$WORK/src" -name love.xcodeproj -type d | head -1)")
+unzip -q "$WORK/source.zip" -d "$WORK/src" -x '__MACOSX/*'
+unzip -q "$WORK/libs.zip" -d "$WORK/libs" -x '__MACOSX/*'
+LOVE=$(dirname "$(find "$WORK/src" -name love.xcodeproj -type d -not -path '*/__MACOSX/*' | head -1)")
 [ -d "$LOVE" ] || fail "progetto Xcode di LÖVE non trovato"
 LOVE=$(cd "$LOVE/../.." && pwd)           # la cartella principale del sorgente
 echo "sorgente: $LOVE"
-LIBDIR=$(find "$WORK/libs" -type d -name libraries -path "*iOS*" | head -1)
-[ -n "$LIBDIR" ] || LIBDIR=$(find "$WORK/libs" -type d -name libraries | head -1)
+LIBDIR=$(find "$WORK/libs" -type d -name libraries -path "*iOS*" -not -path '*/__MACOSX/*' | head -1)
+[ -n "$LIBDIR" ] || LIBDIR=$(find "$WORK/libs" -type d -name libraries -not -path '*/__MACOSX/*' | head -1)
 [ -n "$LIBDIR" ] || fail "librerie per iOS non trovate nello zip"
+echo "librerie: $LIBDIR"; ls "$LIBDIR" | head -20
 rm -rf "$LOVE/platform/xcode/ios/libraries"
 cp -R "$LIBDIR" "$LOVE/platform/xcode/ios/libraries"
 
@@ -61,7 +62,7 @@ grep -q 'ResourcesOfType:@"love"' "$LOVE/src/common/ios.mm" \
   || fail "in src/common/ios.mm non trovo dove LÖVE cerca il file .love: va controllato a mano"
 
 # 3. Icone: ogni immagine dell'AppIcon di iPhone e iPad prende la nostra misura
-ICONSET=$(find "$LOVE/platform/xcode" -name "*.appiconset" -type d | while read -r d; do
+ICONSET=$(find "$LOVE/platform/xcode" -name "*.appiconset" -type d -not -path '*/__MACOSX/*' | while read -r d; do
   grep -q '"iphone"' "$d/Contents.json" && echo "$d"; done | head -1)
 [ -n "$ICONSET" ] || fail "AppIcon di iOS non trovato"
 echo "icone: $ICONSET"
