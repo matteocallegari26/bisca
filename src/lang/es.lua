@@ -314,7 +314,7 @@ return {
   ["rules.one.4"] = "Solo se dice si te la llevas (1) o no (0). El último en hablar depende de los demás: si nadie se la lleva, no puede llevársela; si al menos uno se la lleva, debe llevársela.",
 
   -- multigiocatore
-  ["update.title"] = "HAY QUE ACTUALIZAR",
+  ["update.title"] = "¡Hay una versión nueva!",
   ["update.body"] = "Para jugar con los demás hace falta la {new}: tienes la {mine}. Descárgala de GitHub e instálala encima, no pierdes nada. Contra los bots puedes jugar igualmente.",
   ["update.download"] = "Descargar",
   ["update.checking"] = "Compruebo tu versión…",
@@ -332,4 +332,10 @@ return {
   ["card.lowest"] = "la más baja",
   ["rules.strength.ace"] = "Solo el As de Oros es especial: al jugarlo eliges si es la carta más alta, por encima del Rey de Oros, o la más baja, por debajo del As de Bastos. O te llevas la baza o no.",
   ["rules.one.5"] = "Si tu carta es el As de Oros, se descubre en tu turno y eliges si es la más alta o la más baja.",
+
+  -- multigiocatore
+  ["update.versions"] = "Bisca {new}  (tienes la {mine})",
+  ["update.update"] = "Actualizar",
+  ["update.later"] = "Más tarde",
+  ["update.skip"] = "Omitir",
 }

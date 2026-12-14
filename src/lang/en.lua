@@ -314,7 +314,7 @@ return {
   ["rules.one.4"] = "You only say whether you take it (1) or not (0). The last to speak is bound by the others: if nobody takes it they can't, if at least one does they must.",
 
   -- multigiocatore
-  ["update.title"] = "UPDATE NEEDED",
+  ["update.title"] = "A new version is out!",
   ["update.body"] = "To play with others you need {new}: you have {mine}. Download it from GitHub and install it over this one, you won't lose anything. You can still play against the bots.",
   ["update.download"] = "Download",
   ["update.checking"] = "Checking for the latest version…",
@@ -332,4 +332,10 @@ return {
   ["card.lowest"] = "the lowest",
   ["rules.strength.ace"] = "Only the Ace of Coins is special: when you play it, you choose whether it's the highest card, above the King of Coins, or the lowest, below the Ace of Batons. You either take or you don't.",
   ["rules.one.5"] = "If your card is the Ace of Coins, it's revealed on your turn and you choose whether it's the highest or the lowest.",
+
+  -- multigiocatore
+  ["update.versions"] = "Bisca {new}  (you have {mine})",
+  ["update.update"] = "Update",
+  ["update.later"] = "Later",
+  ["update.skip"] = "Skip",
 }

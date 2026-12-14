@@ -328,7 +328,7 @@ return {
   ["rules.one.4"] = "Si dice solo se si prende (1) o no (0). L'ultimo a parlare è legato agli altri: se nessuno prende non può prendere, se almeno uno prende deve prendere.",
 
   -- multigiocatore
-  ["update.title"] = "SERVE L'ULTIMA VERSIONE",
+  ["update.title"] = "È uscita una nuova versione!",
   ["update.body"] = "Per giocare insieme agli altri serve la {new}: tu hai la {mine}. Scaricala da GitHub e installala sopra, non perdi nulla. Contro i bot puoi giocare anche così.",
   ["update.download"] = "Scarica",
   ["update.checking"] = "Controllo se hai l'ultima versione…",
@@ -346,4 +346,10 @@ return {
   ["card.lowest"] = "la più bassa",
   ["rules.strength.ace"] = "Solo l'Asso di Denari è speciale: quando lo tiri scegli tu se è la carta più alta, sopra il Re di Denari, o la più bassa, sotto l'Asso di Bastoni. O prendi o no.",
   ["rules.one.5"] = "Se la tua carta è l'Asso di Denari, quando tocca a te si scopre e scegli se è la più alta o la più bassa.",
+
+  -- multigiocatore
+  ["update.versions"] = "Bisca {new}  (tu hai la {mine})",
+  ["update.update"] = "Aggiorna",
+  ["update.later"] = "Dopo",
+  ["update.skip"] = "Salta",
 }

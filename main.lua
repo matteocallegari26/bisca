@@ -67,7 +67,7 @@ end
 -- Registra le scene e apre la prima (dopo che le immagini sono pronte).
 local function startScenes(a)
   local scenes = require("src.ui.scenes")
-  for _, name in ipairs({"title", "options", "rules", "pause", "language"}) do
+  for _, name in ipairs({"title", "options", "rules", "pause", "language", "update"}) do
     scenes.register(name, require("src.ui." .. name))
   end
   scenes.register("table", require("src.ui.table.table"))

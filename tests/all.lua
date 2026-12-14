@@ -22,7 +22,7 @@ return {
   "tests.test_record",
   "tests.test_table_ui", "tests.test_latest", "tests.test_installer", "tests.test_version",
   "tests.test_joker_info",
-  "tests.test_title",
+  "tests.test_title", "tests.test_update",
   "tests.test_i18n",
   "tests.test_language_ui",
   "tests.test_codec", "tests.test_match", "tests.test_rooms", "tests.test_net", "tests.test_netflow", "tests.test_net_ui",

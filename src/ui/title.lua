@@ -9,6 +9,9 @@ local Record = require("src.core.record")
 local Fmt = require("src.core.fmt")
 local I18n = require("src.i18n")
 local Language = require("src.ui.language")
+local Latest = require("src.net.latest")
+local Update = require("src.net.update")
+local Settings = require("src.settings")
 
 local Title = {}
 
@@ -39,6 +42,8 @@ function Title:enter()
   self.showRecord = false
   self.confirmNew = false
   self.canContinue = Title.hasSavedRun()
+  -- una volta per avvio si chiede a GitHub se c'è una versione nuova (non nei test)
+  if G.mode == "game" and not G.updateChecked then G.updateChecked = true; Latest.check() end
   local function newGame() if G.startGame then G.startGame(false) end end
   -- con la partita da continuare i pulsanti sono sette: si stringono un po'
   local step = self.canContinue and 19 or 21
@@ -99,6 +104,13 @@ function Title:update(dt)
   for _, m in ipairs(self.motes) do
     m.y = m.y - m.v * dt
     if m.y < -4 then m.y = 274; m.x = (m.x + 137) % 480 end
+  end
+  -- avviso di aggiornamento: al massimo una volta per avvio
+  Latest.update()
+  if not G.updateShown and Latest.state ~= "checking"
+     and Update.shouldShow(Latest.version, VERSION, Settings.get("skipVersion")) then
+    G.updateShown = true
+    Scenes.push("update", {version = Latest.version})
   end
 end
 

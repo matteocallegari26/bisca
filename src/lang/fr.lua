@@ -314,7 +314,7 @@ return {
   ["rules.one.4"] = "On dit seulement si l'on prend (1) ou non (0). Le dernier à parler dépend des autres : si personne ne prend, il ne peut pas prendre ; si au moins un prend, il doit prendre.",
 
   -- multigiocatore
-  ["update.title"] = "MISE À JOUR REQUISE",
+  ["update.title"] = "Une nouvelle version est sortie !",
   ["update.body"] = "Pour jouer avec les autres, il faut la {new} : tu as la {mine}. Télécharge-la sur GitHub et installe-la par-dessus, tu ne perds rien. Contre les bots, tu peux jouer quand même.",
   ["update.download"] = "Télécharger",
   ["update.checking"] = "Je vérifie ta version…",
@@ -332,4 +332,10 @@ return {
   ["card.lowest"] = "la plus basse",
   ["rules.strength.ace"] = "Seul l'As de Deniers est spécial : en le jouant, tu choisis s'il est la carte la plus haute, au-dessus du Roi de Deniers, ou la plus basse, sous l'As de Bâtons. Tu prends ou tu ne prends pas.",
   ["rules.one.5"] = "Si ta carte est l'As de Deniers, elle se dévoile à ton tour et tu choisis si c'est la plus haute ou la plus basse.",
+
+  -- multigiocatore
+  ["update.versions"] = "Bisca {new}  (tu as la {mine})",
+  ["update.update"] = "Mettre à jour",
+  ["update.later"] = "Plus tard",
+  ["update.skip"] = "Ignorer",
 }

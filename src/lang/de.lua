@@ -314,7 +314,7 @@ return {
   ["rules.one.4"] = "Man sagt nur, ob man sticht (1) oder nicht (0). Der Letzte hängt von den anderen ab: Sticht keiner, darf er nicht stechen; sticht mindestens einer, muss er stechen.",
 
   -- multigiocatore
-  ["update.title"] = "UPDATE NÖTIG",
+  ["update.title"] = "Eine neue Version ist da!",
   ["update.body"] = "Um mit anderen zu spielen, brauchst du die {new}: Du hast die {mine}. Lade sie von GitHub und installiere sie darüber, nichts geht verloren. Gegen die Bots kannst du weiterspielen.",
   ["update.download"] = "Herunterladen",
   ["update.checking"] = "Version wird geprüft…",
@@ -332,4 +332,10 @@ return {
   ["card.lowest"] = "die niedrigste",
   ["rules.strength.ace"] = "Nur das Ass der Münzen ist besonders: Beim Ausspielen wählst du, ob es die höchste Karte ist, über dem König der Münzen, oder die niedrigste, unter dem Ass der Stäbe. Stich oder kein Stich.",
   ["rules.one.5"] = "Ist deine Karte das Ass der Münzen, wird sie aufgedeckt, wenn du dran bist, und du wählst, ob sie die höchste oder die niedrigste ist.",
+
+  -- multigiocatore
+  ["update.versions"] = "Bisca {new}  (du hast {mine})",
+  ["update.update"] = "Aktualisieren",
+  ["update.later"] = "Später",
+  ["update.skip"] = "Überspringen",
 }
