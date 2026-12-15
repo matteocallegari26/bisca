@@ -64,6 +64,8 @@ tap() {   # x y nel gioco (la finestra può cambiare: tastiera a schermo)
   adb shell input tap $p; sleep 2
 }
 key() { adb shell input keyevent "$@"; sleep 2; }
+# scrive un carattere alla volta: l'emulatore senza scheda video perde i tasti mandati di fila
+typeslow() { local s=$1 i; for ((i = 0; i < ${#s}; i++)); do adb shell input text "${s:i:1}"; sleep 0.5; done; sleep 1; }
 
 # 1. avvio e prima scelta della lingua (Italiano, la prima)
 shot 01-avvio
@@ -137,7 +139,7 @@ shot 05-trasferisci
 tap 303 144                # Ricevi qui: il campo si apre con la tastiera
 shot 06-campo
 check "si apre la tastiera del telefono (log)" logwait "showSoftInput" 10
-adb shell input text "$CODE"; sleep 2
+typeslow "$CODE"
 shot 07-codice-scritto
 key 66                     # Invio
 sleep 8
@@ -161,7 +163,7 @@ shot 10-multigiocatore
 tap 151 91                 # Internet
 tap 108 112                # indirizzo del server
 key $(printf '67 %.0s' $(seq 1 40))
-adb shell input text "$PC:$PORT"; sleep 1
+typeslow "$PC:$PORT"
 key 66
 sleep 6
 shot 11-stanze
