@@ -43,4 +43,33 @@ T.it("Windows non ingrandisce il gioco da sé: un pixel del gioco è un pixel de
   require("src.gfx.dpi").enable()              -- chiamarla due volte non dà errori
 end)
 T.it("opzioni di default", function() T.eq(Settings.defaults, {speed = 1, volume = 0.7, crt = "pieno", fullscreen = false}) end)
+
+-- Sui telefoni gli shader fanno i conti a mezza precisione (mediump): oltre
+-- 65504 un numero diventa infinito e il pixel nero.
+local Shaders = require("src.gfx.shaders")
+T.it("su telefono gli effetti chiedono la precisione piena, dove c'è", function()
+  for name, src in pairs({SWIRL = Shaders.SWIRL, CRT = Shaders.CRT, SHINE = Shaders.SHINE}) do
+    local at = src:find("precision highp float;", 1, true)
+    T.ok(at and src:find("GL_FRAGMENT_PRECISION_HIGH", 1, true), name .. ": manca precision highp")
+    T.ok(at < src:find("extern", 1, true), name .. ": la precisione va prima delle variabili")
+  end
+end)
+T.it("filtro CRT: nessun conto cresce col tempo (il nero si allargava sullo schermo)", function()
+  T.ok(not Shaders.CRT:find("time", 1, true), "il tempo non entra nello shader")
+  T.ok(not Shaders.CRT:find("sin(dot", 1, true), "niente hash con sin di numeri grandi")
+  for _, t in ipairs({0, 17.3, 3600, 86400 * 7}) do
+    local sx, sy, flicker = Display.crtNoise(t)
+    T.ok(sx >= 0 and sx <= 256 and sy >= 0 and sy <= 256, "grana piccola a t=" .. t)
+    T.ok(flicker >= 0 and flicker <= 1, "sfarfallio tra 0 e 1 a t=" .. t)
+  end
+  local a1, b1 = Display.crtNoise(1.00); local a2, b2 = Display.crtNoise(1.05)
+  T.ok(a1 ~= a2 or b1 ~= b2, "la grana cambia da un fotogramma all'altro")
+end)
+T.it("retino dello sfondo: stessi toni con conti piccoli", function()
+  T.ok(Shaders.SWIRL:find("mod(floor(a), 2.0)", 1, true), "bayer2 lavora su 0 e 1")
+  local function fract(x) return x - math.floor(x) end
+  local function old(x, y) return fract(x / 2 + y * y * 0.75) end
+  local function new(x, y) x, y = x % 2, y % 2; return fract(x / 2 + y * y * 0.75) end
+  for x = 0, 99 do for y = 0, 99 do T.eq(new(x, y), old(x, y)) end end
+end)
 end)

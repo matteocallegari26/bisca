@@ -183,6 +183,15 @@ function Display.begin()
   lg.scale(Display.RES, Display.RES)
 end
 
+-- Grana e sfarfallio del filtro CRT a un dato tempo. Si calcolano qui, dove i
+-- numeri sono precisi, e arrivano allo shader già piccoli: sui telefoni lo
+-- shader conta a mezza precisione e un numero che cresce col tempo diventava
+-- infinito, e lo schermo nero.
+function Display.crtNoise(t)
+  local frame = math.floor(t * 24) % 61
+  return (frame * 3.7) % 256, (frame * 1.3) % 256, 0.5 + 0.5 * math.sin((t * 47) % (2 * math.pi))
+end
+
 -- Chiude il fotogramma: canvas a schermo, con il CRT se attivo.
 function Display.finish()
   local lg = love.graphics
@@ -196,7 +205,9 @@ function Display.finish()
   if useCrt then
     lg.setShader(Display.crtShader)
     Display.crtShader:send("intensity", INTENSITY[Display.crt] or 1)
-    Display.crtShader:send("time", Display.time)
+    local gx, gy, flicker = Display.crtNoise(Display.time)
+    Display.crtShader:send("grain", {gx, gy})
+    Display.crtShader:send("flicker", flicker)
     Display.crtShader:send("line", math.max(2, math.floor(l.scale + 0.5)))
   end
   lg.draw(Display.canvas, l.ox, l.oy, 0, l.scale / Display.RES, l.scale / Display.RES)

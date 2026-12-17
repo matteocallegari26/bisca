@@ -1,12 +1,23 @@
 -- Sorgenti GLSL (linguaggio shader di LÖVE).
 local S = {}
 
+-- Sui telefoni LÖVE fa girare gli shader a mezza precisione (mediump): spesso
+-- 16 bit, e oltre 65504 un numero diventa infinito e il pixel nero. Dove il
+-- telefono la ha, si chiede la precisione piena.
+local HIGHP = [[
+#ifdef GL_ES
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#endif
+#endif
+]]
+
 -- Sfondo: carta marmorizzata che scorre lenta, come i fogli dei rilegatori.
 -- Si disegna in un canvas 960x540 ingrandito a pixel netti. Ogni tema ha
 -- quattro colori (fondo, campo, vena, filo) e quattro numeri di forma:
 --   shape = (scala, turbolenza, pettine, velocità)
 -- "pettine" piega le vene ad archi ripetuti, come fa il pettine nella vasca.
-S.SWIRL = [[
+S.SWIRL = HIGHP .. [[
 extern float time;
 extern vec3 colA;
 extern vec3 colB;
@@ -29,7 +40,7 @@ float noise(vec2 p) {
 }
 
 float bayer2(vec2 a) {
-  a = floor(a);
+  a = mod(floor(a), 2.0);   // stessi toni: conta solo pari o dispari, e i conti restano piccoli
   return fract(a.x / 2.0 + a.y * a.y * 0.75);
 }
 
@@ -79,13 +90,18 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
 -- Filtro CRT leggero, applicato mentre il canvas arriva a schermo. Lo schermo
 -- resta piatto: niente curvatura, gli angoli sono dritti.
 --   line = altezza in pixel dello schermo di una riga (sempre intera)
-S.CRT = [[
+--   grain, flicker = grana e sfarfallio di questo fotogramma, già piccoli
+--   (Display.crtNoise): il tempo non entra, a mezza precisione crescerebbe troppo
+S.CRT = HIGHP .. [[
 extern float intensity;
-extern float time;
+extern vec2 grain;
+extern float flicker;
 extern float line;
 
 float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
 }
 
 vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
@@ -112,14 +128,14 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
   col *= 1.0 + intensity * (0.035 - 0.15 * dark);
 
   col *= 1.0 - dot(c, c) * 0.42 * intensity;
-  col += (hash(floor(sc * 0.5) + vec2(floor(time * 24.0) * 3.7, floor(time * 24.0) * 1.3)) - 0.5) * 0.018 * intensity;
-  col *= 1.0 - 0.010 * intensity * (0.5 + 0.5 * sin(time * 47.0));
+  col += (hash(floor(sc * 0.5) + grain) - 0.5) * 0.018 * intensity;
+  col *= 1.0 - 0.010 * intensity * flicker;
   return vec4(col, 1.0) * color;
 }
 ]]
 
 -- Riflesso che scorre in diagonale sopra uno sprite (jolly rari, carte in evidenza).
-S.SHINE = [[
+S.SHINE = HIGHP .. [[
 extern float time;
 extern float strength;
 
