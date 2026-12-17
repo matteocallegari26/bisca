@@ -14,7 +14,9 @@ local Ports = require("src.net.ports")
 local Bundle = require("src.core.bundle")
 local Save = require("src.save")
 
-local Transfer = {LIFE = 600, CONNECT = 6, WAIT = 15}
+-- TRIES: codici sbagliati che chi invia accetta prima di buttare il codice (il
+-- numero a caso dentro il codice va da 0 a 149: chi li prova tutti si ferma qui).
+local Transfer = {LIFE = 600, CONNECT = 6, WAIT = 15, TRIES = 10}
 
 local KEYS = {["transfer.badCode"] = true, ["transfer.noAnswer"] = true, ["transfer.used"] = true,
   ["transfer.version"] = true, ["transfer.dropped"] = true, ["transfer.bad"] = true, ["transfer.expired"] = true}
@@ -94,7 +96,16 @@ end
 function Sender:receive(peer, m)
   if m.t == "want" then
     if self.used then return send(peer, {t = "error", key = "transfer.used"}) end
-    if m.n ~= self.nonce then return send(peer, {t = "error", key = "transfer.badCode"}) end
+    if m.n ~= self.nonce then
+      send(peer, {t = "error", key = "transfer.badCode"})
+      self.wrong = (self.wrong or 0) + 1
+      if self.wrong >= Transfer.TRIES then
+        -- il codice non vale più; la porta si chiude appena "codice sbagliato" è arrivato
+        self.state, self.errKey, self.closing, self.closedAt = "error", "transfer.locked", peer, self.now()
+        peer:disconnect_later()
+      end
+      return
+    end
     if m.v ~= version() then return send(peer, {t = "error", key = "transfer.version"}) end
     -- il codice è consumato: da qui in poi vale solo per questo collegamento
     self.used, self.active = true, peer
@@ -116,6 +127,12 @@ function Sender:receive(peer, m)
 end
 
 function Sender:update()
+  if self.closing then
+    local gone = false
+    service(self.host, function(ev) if ev.type == "disconnect" and ev.peer == self.closing then gone = true end end)
+    if gone or self.now() - self.closedAt >= 2 then shut(self); self.closing = nil end
+    return
+  end
   if self.state ~= "waiting" and self.state ~= "sending" then return end
   service(self.host, function(ev)
     if ev.type == "connect" then
@@ -138,6 +155,7 @@ end
 -- Annullare non cancella niente e libera la porta.
 function Sender:cancel()
   if self.state == "waiting" or self.state == "sending" then self.state = "cancelled" end
+  self.closing = nil
   shut(self)
 end
 

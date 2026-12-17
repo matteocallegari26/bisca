@@ -367,4 +367,5 @@ return {
   ["transfer.dropped"] = "Connection lost: no data was deleted.",
   ["transfer.bad"] = "The data arrived damaged: nothing was deleted.",
   ["transfer.noNet"] = "No local network: connect to Wi-Fi and try again.",
+  ["transfer.locked"] = "Too many wrong codes: for safety this code no longer works. Press \"Try again\" to get a new one.",
 }

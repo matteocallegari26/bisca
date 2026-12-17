@@ -43,6 +43,25 @@ T.it("trasferimento completo: il nuovo ha i dati, il vecchio li cancella", funct
   T.eq(on("test-a-", function() return Save.readText("record") end), nil)
   close({s, r}); wipe()
 end)
+T.it("10 codici sbagliati: il codice non vale più, niente cancellato", function()
+  prepare(runText(14), nil)
+  local s = sender(); local tried = {}
+  for k = 1, Transfer.TRIES do
+    local r = receiver(Code.make("127.0.0.1", s.offset, (s.nonce + k) % 150))
+    tried[#tried + 1] = r
+    T.ok(pump({s, r}, function() return r.state == "error" end), "tentativo " .. k .. " respinto")
+    T.eq(r.errKey, "transfer.badCode")
+    if k < Transfer.TRIES then T.eq(s.state, "waiting", "dopo " .. k .. " errori il codice vale ancora") end
+  end
+  T.eq(s.state, "error"); T.eq(s.errKey, "transfer.locked"); T.eq(s:left(), 0)
+  T.ok(pump({s, tried[#tried]}, function() return s.host == nil end), "chi invia chiude la porta")
+  -- anche il codice giusto ormai non apre niente, e la partita resta qui
+  local r = receiver(s.code); tried[#tried + 1] = r
+  pump({s, r}, function() return r.state == "error" end)
+  clock = 7; r:update(); T.eq(r.state, "error"); T.eq(r.errKey, "transfer.noAnswer")
+  T.eq(on("test-a-", function() return Save.readText("run") end), runText(14))
+  tried[#tried + 1] = s; close(tried); wipe()
+end)
 T.it("codice scaduto dopo 10 minuti: errore, niente cancellato", function()
   prepare(runText(12), nil)
   local s = sender(); clock = 599; s:update(); T.eq(s.state, "waiting"); T.ok(s:left() > 0)

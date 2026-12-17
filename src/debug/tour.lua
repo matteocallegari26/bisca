@@ -139,6 +139,7 @@ function Tour.defineSteps()
   Tour.add("15e_fatto", function() local sc = transfer(); sc.view, sc.doneKey = "done", "transfer.sent"; return 70 end)
   Tour.add("15f_conferma", function() local sc = transfer(); sc.view = "confirm"; return 70 end)
   Tour.add("15g_non_risponde", function() local sc = transfer(); sc.mode = "receive"; sc:fail("transfer.noAnswer"); return 70 end)
+  Tour.add("15h_bloccato", function() local sc = transfer(); sc.mode = "send"; sc:fail("transfer.locked"); return 70 end)
 
   local Run = require("src.core.run")
   local J = require("src.core.jokers")

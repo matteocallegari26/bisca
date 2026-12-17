@@ -367,4 +367,5 @@ return {
   ["transfer.dropped"] = "Conexión interrumpida: no se ha borrado ningún dato.",
   ["transfer.bad"] = "Los datos llegaron dañados: no se ha borrado nada.",
   ["transfer.noNet"] = "Sin red local: conéctate a la Wi-Fi y vuelve a intentarlo.",
+  ["transfer.locked"] = "Demasiados códigos incorrectos: por seguridad, este código ya no vale. Pulsa \"Reintentar\" para obtener uno nuevo.",
 }

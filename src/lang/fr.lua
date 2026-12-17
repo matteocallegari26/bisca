@@ -367,4 +367,5 @@ return {
   ["transfer.dropped"] = "Connexion interrompue : aucune donnée n'a été effacée.",
   ["transfer.bad"] = "Les données sont arrivées abîmées : rien n'a été effacé.",
   ["transfer.noNet"] = "Pas de réseau local : connecte-toi au Wi-Fi et réessaie.",
+  ["transfer.locked"] = "Trop de codes erronés : par sécurité, ce code n'est plus valable. Appuie sur \"Réessayer\" pour en avoir un nouveau.",
 }

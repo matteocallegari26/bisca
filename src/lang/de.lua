@@ -367,4 +367,5 @@ return {
   ["transfer.dropped"] = "Verbindung unterbrochen: Es wurden keine Daten gelöscht.",
   ["transfer.bad"] = "Die Daten kamen beschädigt an: Nichts wurde gelöscht.",
   ["transfer.noNet"] = "Kein lokales Netz: Verbinde dich mit dem WLAN und versuch es nochmal.",
+  ["transfer.locked"] = "Zu viele falsche Codes: Aus Sicherheitsgründen gilt dieser Code nicht mehr. Tippe auf \"Nochmal\" für einen neuen.",
 }
