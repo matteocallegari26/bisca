@@ -18,6 +18,7 @@ Per ogni versione: cosa è stato aggiunto, cosa è cambiato e cosa è stato tolt
 - **Multigiocatore: serve la 1.4 per tutti**, anche per chi tiene acceso il server. PC, Android e iPhone giocano insieme nelle stesse stanze.
 - Su telefono le Opzioni non hanno la riga Schermo (il gioco è sempre a tutto schermo), i suggerimenti compaiono sopra il dito e su iPhone il titolo non ha *Esci*.
 - **Le release le prepara GitHub Actions**: installer, zip portatile, APK, IPA e `bisca.love` escono tutti dallo stesso script.
+- **17 dicembre: APK corretto.** Su molti telefoni, pochi secondi dopo l'avvio, il nero si allargava fino a coprire tutto lo schermo: gli effetti grafici facevano conti troppo grandi per la precisione del telefono. Se avevi già installato l'APK, installa quello nuovo sopra: partita e record restano.
 
 ### Tolto
 
